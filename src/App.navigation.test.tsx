@@ -88,7 +88,7 @@ describe("App.navigation", () => {
 			expect(getHeader()).toHaveTextContent("Inbox");
 		});
 		// This flow mounts the editor twice and is slower in the full parallel run.
-	}, 30_000);
+	}, 60_000);
 
 	it("opens favorites directly into Neighborhood mode", async () => {
 		configureNeighborhoodFavoritesVault();
