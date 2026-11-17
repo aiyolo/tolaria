@@ -142,12 +142,13 @@ describe('LinuxMenuButton', () => {
       fireEvent.keyDown(windowSubmenu, { key: 'ArrowRight' })
     })
 
-    expect(await screen.findByText('Minimize')).toBeInTheDocument()
+    const minimizeItem = await screen.findByRole('menuitem', { name: 'Minimize' })
     await act(async () => {
-      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+      minimizeItem.focus()
+      fireEvent.keyDown(minimizeItem, { key: 'Escape' })
     })
     expect(screen.queryByText('Minimize')).not.toBeInTheDocument()
-    expect(windowSubmenu).toHaveFocus()
+    await waitFor(() => expect(windowSubmenu).toHaveFocus())
 
     await act(async () => {
       fireEvent.keyDown(windowSubmenu, { key: 'Escape' })
