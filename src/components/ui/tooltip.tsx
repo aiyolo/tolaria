@@ -19,12 +19,38 @@ function TooltipProvider({ children }: TooltipProviderProps) {
 	return <>{children}</>;
 }
 
-type TooltipProps = React.ComponentProps<typeof UiTooltip> & {
-	delayDuration?: number;
+type TooltipControl = {
+	open: boolean;
+	setOpen: (open: boolean) => void;
 };
 
-function Tooltip({ delayDuration, ...props }: TooltipProps) {
-	return <UiTooltip delay={delayDuration} {...props} />;
+const TooltipContext = React.createContext<TooltipControl | null>(null);
+
+type TooltipProps = React.ComponentProps<typeof UiTooltip> & {
+	delayDuration?: number;
+	defaultOpen?: boolean;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+};
+
+function Tooltip({
+	delayDuration,
+	defaultOpen = false,
+	open: controlledOpen,
+	onOpenChange,
+	...props
+}: TooltipProps) {
+	const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+	const open = controlledOpen ?? uncontrolledOpen;
+	const setOpen = (nextOpen: boolean) => {
+		if (controlledOpen === undefined) setUncontrolledOpen(nextOpen);
+		onOpenChange?.(nextOpen);
+	};
+	return (
+		<TooltipContext.Provider value={{ open, setOpen }}>
+			<UiTooltip open={open} onOpenChange={setOpen} delay={delayDuration} {...props} />
+		</TooltipContext.Provider>
+	);
 }
 
 type TooltipTriggerProps = React.ComponentProps<typeof UiTooltipTrigger> & {
@@ -32,7 +58,11 @@ type TooltipTriggerProps = React.ComponentProps<typeof UiTooltipTrigger> & {
 };
 
 const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(
-	function TooltipTrigger({ asChild, children, ...props }, forwardedRef) {
+	function TooltipTrigger(
+		{ asChild, children, onFocus, onBlur, onPointerEnter, onPointerLeave, ...props },
+		forwardedRef,
+	) {
+		const control = React.useContext(TooltipContext);
 		const render = asChild && React.isValidElement(children)
 			? (children as React.ReactElement<Record<string, unknown>>)
 			: undefined;
@@ -40,6 +70,22 @@ const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(
 			<UiTooltipTrigger
 				ref={forwardedRef as React.Ref<HTMLButtonElement>}
 				render={render}
+				onFocus={(event) => {
+					onFocus?.(event);
+					control?.setOpen(true);
+				}}
+				onBlur={(event) => {
+					onBlur?.(event);
+					control?.setOpen(false);
+				}}
+				onPointerEnter={(event) => {
+					onPointerEnter?.(event);
+					control?.setOpen(true);
+				}}
+				onPointerLeave={(event) => {
+					onPointerLeave?.(event);
+					control?.setOpen(false);
+				}}
 				{...props}
 			>
 				{asChild ? undefined : children}

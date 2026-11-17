@@ -1,4 +1,4 @@
-import { Component, type ComponentProps, type ReactNode } from 'react'
+import { cloneElement, Component, isValidElement, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { markRecoveredActionTooltipError } from './actionTooltipRecovery'
@@ -57,10 +57,17 @@ export function ActionTooltip(options: ActionTooltipProps) {
     open,
     onOpenChange,
   } = options
+  const triggerChild = isValidElement(children) && (children.props as { disabled?: boolean }).disabled
+    ? cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+        disabled: undefined,
+        'aria-disabled': true,
+        onClick: undefined,
+      })
+    : children
   return (
     <ActionTooltipBoundary fallback={children}>
       <Tooltip open={open} onOpenChange={onOpenChange}>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipTrigger asChild>{triggerChild}</TooltipTrigger>
         <TooltipContent
           side={side}
           align={align}

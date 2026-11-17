@@ -41,14 +41,14 @@ function renderDenseStatusBar() {
 
 async function expectTooltip(trigger: HTMLElement, ...parts: string[]) {
   act(() => {
-    fireEvent.focus(trigger)
+    trigger.focus()
   })
   const tooltip = await screen.findByRole('tooltip')
   for (const part of parts) {
     expect(tooltip).toHaveTextContent(part)
   }
   act(() => {
-    fireEvent.blur(trigger)
+    trigger.blur()
   })
 }
 

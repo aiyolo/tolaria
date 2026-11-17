@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { DynamicPropertiesPanel, containsWikilinks } from './DynamicPropertiesPanel'
 import type { VaultEntry } from '../types'
 import { bindVaultConfigStore, getVaultConfig, resetVaultConfigStore } from '../utils/vaultConfigStore'
@@ -410,7 +410,9 @@ describe('DynamicPropertiesPanel', () => {
       const warningButton = screen.getByTestId('missing-type-warning')
       expect(warningButton).toBeInTheDocument()
 
-      fireEvent.focus(warningButton)
+      act(() => {
+        warningButton.focus()
+      })
       await waitFor(() => {
         expect(screen.getByRole('tooltip')).toHaveTextContent('Missing type')
       })
