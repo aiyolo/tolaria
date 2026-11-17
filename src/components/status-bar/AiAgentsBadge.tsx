@@ -1,5 +1,17 @@
-import { CaretUpDown as ChevronsUpDown, Sparkle, Warning as AlertTriangle } from '@phosphor-icons/react'
+import { CaretUpDown as ChevronsUpDown, Check, Sparkle, Warning as AlertTriangle } from '@phosphor-icons/react'
 import { forwardRef, type ComponentPropsWithoutRef } from 'react'
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/react/menu'
 import { Button } from '@/components/ui/button'
 import { AiAgentIcon } from '@/components/AiAgentIcon'
 import {
@@ -23,16 +35,6 @@ import {
   type VaultAiGuidanceStatus,
 } from '../../lib/vaultAiGuidance'
 import { translate, type AppLocale } from '../../lib/i18n'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { ICON_STYLE, SEP_STYLE } from './styles'
 
 interface AiAgentsBadgeProps {
@@ -47,6 +49,22 @@ interface AiAgentsBadgeProps {
   onOpenWorkspace?: () => void
   compact?: boolean
   locale?: AppLocale
+}
+
+const MENU_CONTENT_CLASS =
+  'z-50 min-w-[18rem] max-h-(--available-height) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md transition-opacity data-[starting-style]:opacity-0 data-[ending-style]:opacity-0'
+const RADIO_ITEM_CLASS =
+  "relative flex cursor-default select-none items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const MENU_ITEM_CLASS =
+  'relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50'
+const INDICATOR_CLASS = 'pointer-events-none absolute left-2 flex size-3.5 items-center justify-center'
+
+function RadioCheckIndicator() {
+  return (
+    <MenuItemIndicator className={INDICATOR_CLASS}>
+      <Check className="size-3.5" aria-hidden="true" />
+    </MenuItemIndicator>
+  )
 }
 
 function resolvedGuidance(status?: VaultAiGuidanceStatus) {
@@ -221,18 +239,22 @@ function GuidanceMenuSection({
   if (!guidanceStatus || isVaultAiGuidanceStatusChecking(guidanceStatus)) return null
 
   return (
-    <>
-      <DropdownMenuSeparator />
-      <DropdownMenuLabel>{translate(locale, 'status.ai.vaultGuidance')}</DropdownMenuLabel>
-      <DropdownMenuItem disabled data-testid="status-ai-guidance-summary">
+    <MenuGroup>
+      <MenuSeparator />
+      <MenuGroupLabel>{translate(locale, 'status.ai.vaultGuidance')}</MenuGroupLabel>
+      <MenuItem disabled className={MENU_ITEM_CLASS} data-testid="status-ai-guidance-summary">
         {getVaultAiGuidanceSummary(guidanceStatus)}
-      </DropdownMenuItem>
+      </MenuItem>
       {vaultAiGuidanceNeedsRestore(guidanceStatus) && guidanceStatus.canRestore && (
-        <DropdownMenuItem onSelect={() => onRestoreGuidance?.()} data-testid="status-ai-guidance-restore">
+        <MenuItem
+          className={MENU_ITEM_CLASS}
+          onSelect={() => onRestoreGuidance?.()}
+          data-testid="status-ai-guidance-restore"
+        >
           {translate(locale, 'status.ai.restoreGuidance')}
-        </DropdownMenuItem>
+        </MenuItem>
       )}
-    </>
+    </MenuGroup>
   )
 }
 
@@ -252,25 +274,26 @@ function InstalledAgentsMenu({
   onSetDefaultTarget?: (target: string) => void
 }) {
   if (agents.length === 0) {
-    return <DropdownMenuItem disabled>{translate(locale, 'status.ai.noAgents')}</DropdownMenuItem>
+    return <MenuItem disabled className={MENU_ITEM_CLASS}>{translate(locale, 'status.ai.noAgents')}</MenuItem>
   }
 
   return (
-    <DropdownMenuRadioGroup
-      value={selectedValue}
+    <MenuRadioGroup
+      value={selectedValue ?? null}
       onValueChange={(value) => {
         onSetDefaultAgent?.(value as AiAgentId)
         onSetDefaultTarget?.(`agent:${value}`)
       }}
     >
       {agents.map((definition) => (
-        <DropdownMenuRadioItem key={definition.id} value={definition.id} className="gap-2">
+        <MenuRadioItem key={definition.id} className={RADIO_ITEM_CLASS} value={definition.id}>
+          <RadioCheckIndicator />
           <AiAgentIcon agent={definition.id} size={16} />
           <span>{definition.label}</span>
           <span className="ml-auto text-xs text-muted-foreground">{statusText(statuses, definition)}</span>
-        </DropdownMenuRadioItem>
+        </MenuRadioItem>
       ))}
-    </DropdownMenuRadioGroup>
+    </MenuRadioGroup>
   )
 }
 
@@ -296,16 +319,18 @@ function AgentMenuContent(
   const selectedAgentValue = selectedTarget.kind === 'agent' && selectedAgentReady ? selectedTarget.agent : undefined
 
   return (
-    <DropdownMenuContent align="start" side="top" className="min-w-[18rem]" data-testid="status-ai-agents-menu">
-      <DropdownMenuLabel>{menuHeading(locale, selectedTarget, selectedAgentReady)}</DropdownMenuLabel>
-      <InstalledAgentsMenu
-        agents={installedAgents}
-        locale={locale}
-        selectedValue={selectedAgentValue}
-        statuses={statuses}
-        onSetDefaultAgent={onSetDefaultAgent}
-        onSetDefaultTarget={onSetDefaultTarget}
-      />
+    <MenuContent align="start" side="top" className={MENU_CONTENT_CLASS} data-testid="status-ai-agents-menu">
+      <MenuGroup>
+        <MenuGroupLabel>{menuHeading(locale, selectedTarget, selectedAgentReady)}</MenuGroupLabel>
+        <InstalledAgentsMenu
+          agents={installedAgents}
+          locale={locale}
+          selectedValue={selectedAgentValue}
+          statuses={statuses}
+          onSetDefaultAgent={onSetDefaultAgent}
+          onSetDefaultTarget={onSetDefaultTarget}
+        />
+      </MenuGroup>
       <ModelTargetMenuSection
         targets={modelTargets}
         selectedTarget={selectedTarget}
@@ -313,7 +338,7 @@ function AgentMenuContent(
         onSetDefaultTarget={onSetDefaultTarget}
       />
       <GuidanceMenuSection guidanceStatus={guidanceStatus} locale={locale} onRestoreGuidance={onRestoreGuidance} />
-    </DropdownMenuContent>
+    </MenuContent>
   )
 }
 
@@ -331,25 +356,26 @@ function ModelTargetMenuSection({
   if (targets.length === 0) return null
 
   return (
-    <>
-      <DropdownMenuSeparator />
-      <DropdownMenuLabel>{translate(locale, 'status.ai.modelTargets')}</DropdownMenuLabel>
-      <DropdownMenuRadioGroup
-        value={selectedTarget.kind === 'api_model' ? selectedTarget.id : undefined}
+    <MenuGroup>
+      <MenuSeparator />
+      <MenuGroupLabel>{translate(locale, 'status.ai.modelTargets')}</MenuGroupLabel>
+      <MenuRadioGroup
+        value={selectedTarget.kind === 'api_model' ? selectedTarget.id : null}
         onValueChange={(value) => onSetDefaultTarget?.(value)}
       >
         {targets.map((target) => (
-          <DropdownMenuRadioItem key={target.id} value={target.id}>
+          <MenuRadioItem key={target.id} className={RADIO_ITEM_CLASS} value={target.id}>
+            <RadioCheckIndicator />
             <span>{target.label}</span>
             <span className="ml-auto text-xs text-muted-foreground">
               {target.provider.kind === 'ollama' || target.provider.kind === 'lm_studio'
                 ? translate(locale, 'status.ai.localChat')
                 : translate(locale, 'status.ai.apiChat')}
             </span>
-          </DropdownMenuRadioItem>
+          </MenuRadioItem>
         ))}
-      </DropdownMenuRadioGroup>
-    </>
+      </MenuRadioGroup>
+    </MenuGroup>
   )
 }
 
@@ -369,12 +395,15 @@ function AiAgentsBadgeMenu(menuOptions: AiAgentsBadgeMenuProps) {
   return (
     <>
       <CompactSeparator compact={compact} />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild={true}>
-          <AiAgentsBadgeButton ariaLabel={translate(locale, 'status.ai.openOptions')} compact={compact} defaultAgent={options.defaultAgent} selectedTarget={selectedTarget} showSwitcherCue={showSwitcherCue} showWarning={showWarning} title={tooltip} />
-        </DropdownMenuTrigger>
+      <Menu>
+        <MenuTrigger
+          aria-label={translate(locale, 'status.ai.openOptions')}
+          render={
+            <AiAgentsBadgeButton ariaLabel={translate(locale, 'status.ai.openOptions')} compact={compact} defaultAgent={options.defaultAgent} selectedTarget={selectedTarget} showSwitcherCue={showSwitcherCue} showWarning={showWarning} title={tooltip} />
+          }
+        />
         <AgentMenuContent statuses={options.statuses} guidanceStatus={options.guidanceStatus} defaultAgent={options.defaultAgent} defaultTarget={options.defaultTarget} providers={options.providers ?? []} onSetDefaultAgent={options.onSetDefaultAgent} onSetDefaultTarget={options.onSetDefaultTarget} onRestoreGuidance={options.onRestoreGuidance} selectedTarget={selectedTarget} selectedAgentReady={selectedAgentReady} locale={locale} />
-      </DropdownMenu>
+      </Menu>
     </>
   )
 }

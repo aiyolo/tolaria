@@ -1,15 +1,17 @@
-import { Fragment } from 'react'
-import { CaretDown } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { CaretDown, Check } from '@phosphor-icons/react'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/react/menu'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { translate, type AppLocale } from '../lib/i18n'
 import type { AiAgentId } from '../lib/aiAgents'
 import { modelOptionsForAgent, type AiAgentModelCatalog, type AiAgentModelOption } from '../lib/aiAgentModels'
@@ -45,6 +47,20 @@ interface SelectedModelPresentation {
 
 type AgentTarget = Extract<AiTarget, { kind: 'agent' }>
 
+const MENU_CONTENT_CLASS =
+  'z-50 max-h-(--available-height) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md transition-opacity data-[starting-style]:opacity-0 data-[ending-style]:opacity-0'
+const RADIO_ITEM_CLASS =
+  "relative flex cursor-default select-none items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const INDICATOR_CLASS = 'pointer-events-none absolute left-2 flex size-3.5 items-center justify-center'
+
+function RadioCheckIndicator() {
+  return (
+    <MenuItemIndicator className={INDICATOR_CLASS}>
+      <Check className="size-3.5" aria-hidden="true" />
+    </MenuItemIndicator>
+  )
+}
+
 function choiceValue(targetId: string, modelId: string | null): string {
   return JSON.stringify([targetId, modelId])
 }
@@ -71,19 +87,37 @@ function targetModelChoices(
   return [...agentChoices, ...modelChoices]
 }
 
-function DirectTargetGroup({ label, targets }: { label: string; targets: AiTarget[] }) {
+function DirectTargetGroup({
+  label,
+  name,
+  targets,
+  value,
+  onValueChange,
+}: {
+  label: string
+  name: string
+  targets: AiTarget[]
+  value: string
+  onValueChange: (value: string) => void
+}) {
   if (targets.length === 0) return null
   return (
-    <>
-      <DropdownMenuLabel>{label}</DropdownMenuLabel>
+    <MenuRadioGroup name={name} value={value} onValueChange={onValueChange}>
+      <MenuGroupLabel>{label}</MenuGroupLabel>
       {targets.map((target) => (
-        <DropdownMenuRadioItem key={target.id} value={choiceValue(target.id, null)}>
+        <MenuRadioItem
+          key={target.id}
+          className={RADIO_ITEM_CLASS}
+          value={choiceValue(target.id, null)}
+          aria-label={target.label}
+        >
+          <RadioCheckIndicator />
           <span className="truncate" title={target.label}>
             {target.label}
           </span>
-        </DropdownMenuRadioItem>
+        </MenuRadioItem>
       ))}
-    </>
+    </MenuRadioGroup>
   )
 }
 
@@ -136,23 +170,25 @@ function AiTargetModelTrigger({
   selectedTarget: AiTarget
 }) {
   return (
-    <DropdownMenuTrigger asChild>
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className="min-w-0 max-w-full flex-1 !flex-none justify-start gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground hover:text-foreground"
-        disabled={disabled}
-        aria-label={presentation.accessibleLabel}
-        aria-busy={busy}
-        title={presentation.accessibleLabel}
-        data-testid="ai-workspace-target-trigger"
-      >
-        {selectedTarget.kind === 'agent' ? <AiAgentIcon agent={selectedTarget.agent} size={14} /> : null}
-        <span className="truncate">{presentation.label}</span>
-        <CaretDown size={12} className="shrink-0" />
-      </Button>
-    </DropdownMenuTrigger>
+    <MenuTrigger
+      aria-label={presentation.accessibleLabel}
+      render={
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="min-w-0 max-w-full flex-1 !flex-none justify-start gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground hover:text-foreground"
+          disabled={disabled}
+          aria-busy={busy}
+          title={presentation.accessibleLabel}
+          data-testid="ai-workspace-target-trigger"
+        >
+          {selectedTarget.kind === 'agent' ? <AiAgentIcon agent={selectedTarget.agent} size={14} /> : null}
+          <span className="truncate">{presentation.label}</span>
+          <CaretDown size={12} className="shrink-0" />
+        </Button>
+      }
+    />
   )
 }
 
@@ -161,41 +197,51 @@ function AgentTargetGroup({
   defaultLabel,
   index,
   target,
+  value,
+  onValueChange,
 }: {
   catalog: AiAgentModelCatalog
   defaultLabel: string
   index: number
   target: AgentTarget
+  value: string
+  onValueChange: (value: string) => void
 }) {
   return (
-    <Fragment key={target.id}>
-      {index > 0 && <DropdownMenuSeparator />}
-      <DropdownMenuLabel className="flex items-center gap-2">
-        <AiAgentIcon agent={target.agent} size={16} />
-        {target.label}
-      </DropdownMenuLabel>
-      {modelOptionsForAgent(target.agent, catalog[target.agent] ?? [], defaultLabel).map((model) => (
-        <DropdownMenuRadioItem
-          key={choiceValue(target.id, model.id)}
-          value={choiceValue(target.id, model.id)}
-          aria-label={`${target.label}, ${model.label}`}
-        >
-          <span className="truncate" title={model.label}>
-            {model.label}
-          </span>
-        </DropdownMenuRadioItem>
-      ))}
-    </Fragment>
+    <MenuGroup key={target.id}>
+      {index > 0 && <MenuSeparator />}
+      <MenuRadioGroup name={target.id} value={value} onValueChange={onValueChange}>
+        <MenuGroupLabel className="flex items-center gap-2">
+          <AiAgentIcon agent={target.agent} size={16} />
+          {target.label}
+        </MenuGroupLabel>
+        {modelOptionsForAgent(target.agent, catalog[target.agent] ?? [], defaultLabel).map((model) => (
+          <MenuRadioItem
+            key={choiceValue(target.id, model.id)}
+            className={RADIO_ITEM_CLASS}
+            value={choiceValue(target.id, model.id)}
+            aria-label={`${target.label}, ${model.label}`}
+          >
+            <RadioCheckIndicator />
+            <span className="truncate" title={model.label}>
+              {model.label}
+            </span>
+          </MenuRadioItem>
+        ))}
+      </MenuRadioGroup>
+    </MenuGroup>
   )
 }
 
-function AgentTargetGroups({ catalog, defaultLabel, targets }: {
+function AgentTargetGroups({ catalog, defaultLabel, targets, value, onValueChange }: {
   catalog: AiAgentModelCatalog
   defaultLabel: string
   targets: AiTarget[]
+  value: string
+  onValueChange: (value: string) => void
 }) {
   return targets.filter(isAgentTarget).map((target, index) => (
-    <AgentTargetGroup key={target.id} {...{ catalog, defaultLabel, index, target }} />
+    <AgentTargetGroup key={target.id} {...{ catalog, defaultLabel, index, target, value, onValueChange }} />
   ))
 }
 
@@ -256,28 +302,46 @@ export function AiTargetModelPicker(options: AiTargetModelPickerProps) {
   }
 
   return (
-    <DropdownMenu>
+    <Menu>
       <AiTargetModelTrigger
         busy={!catalogReady}
         disabled={disabled || choices.length === 0}
         presentation={presentation}
         selectedTarget={selectedTarget}
       />
-      <DropdownMenuContent
+      <MenuContent
         align="start"
         side={side}
-        className="max-w-[min(340px,var(--radix-dropdown-menu-content-available-width))] min-w-[220px]"
+        className={cn(MENU_CONTENT_CLASS, 'max-w-[min(340px,var(--available-width))] min-w-[220px]')}
       >
-        <DropdownMenuRadioGroup value={selectedValue} onValueChange={handleChange}>
-          <AgentTargetGroups catalog={catalog} defaultLabel={defaultLabel} targets={groups.localAgents} />
-          {groups.localAgents.length > 0 && (groups.localModels.length > 0 || groups.apiModels.length > 0) && (
-            <DropdownMenuSeparator />
-          )}
-          <DirectTargetGroup label={translate(locale, 'ai.workspace.targetLocalModels')} targets={groups.localModels} />
-          {groups.localModels.length > 0 && groups.apiModels.length > 0 && <DropdownMenuSeparator />}
-          <DirectTargetGroup label={translate(locale, 'ai.workspace.targetApiModels')} targets={groups.apiModels} />
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <AgentTargetGroups
+          catalog={catalog}
+          defaultLabel={defaultLabel}
+          targets={groups.localAgents}
+          value={selectedValue}
+          onValueChange={handleChange}
+        />
+        {groups.localAgents.length > 0 && (groups.localModels.length > 0 || groups.apiModels.length > 0) && (
+          <MenuSeparator />
+        )}
+        <DirectTargetGroup
+          key="local-models"
+          label={translate(locale, 'ai.workspace.targetLocalModels')}
+          name="local-models"
+          targets={groups.localModels}
+          value={selectedValue}
+          onValueChange={handleChange}
+        />
+        {groups.localModels.length > 0 && groups.apiModels.length > 0 && <MenuSeparator />}
+        <DirectTargetGroup
+          key="api-models"
+          label={translate(locale, 'ai.workspace.targetApiModels')}
+          name="api-models"
+          targets={groups.apiModels}
+          value={selectedValue}
+          onValueChange={handleChange}
+        />
+      </MenuContent>
+    </Menu>
   )
 }

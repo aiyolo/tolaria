@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CaretDown, GearSix } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from '@ui-sdk/react/menu'
 import { cn } from '@/lib/utils'
 import { DEFAULT_AI_AGENT, type AiAgentId, type AiAgentReadiness, type AiAgentsStatus } from '../lib/aiAgents'
 import { resolveAiTargetReadiness, targetAgent, type AiModelProvider, type AiTarget } from '../lib/aiTargets'
@@ -116,32 +121,47 @@ function PermissionPicker({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant={compact ? 'ghost' : 'outline'}
-          size={compact ? 'xs' : 'sm'}
-          className={cn(
-            'justify-between text-muted-foreground hover:text-foreground',
-            compact ? 'rounded-full px-2 text-[12px]' : 'gap-2',
-          )}
-          disabled={disabled}
-          aria-label={translate(locale, 'ai.workspace.permissionMode')}
-          data-testid="ai-workspace-permission-trigger"
-        >
-          {aiAgentPermissionModeLabels(permissionMode, locale).control}
-          <CaretDown size={compact ? 12 : 13} />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side={side} className="min-w-[180px]">
-        {(['safe', 'power_user'] as const).map((mode) => (
-          <DropdownMenuItem key={mode} onSelect={() => onChange(mode)}>
-            {aiAgentPermissionModeLabels(mode, locale).control}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Menu>
+      <MenuTrigger
+        aria-label={translate(locale, 'ai.workspace.permissionMode')}
+        render={
+          <Button
+            type="button"
+            variant={compact ? 'ghost' : 'outline'}
+            size={compact ? 'xs' : 'sm'}
+            className={cn(
+              'justify-between text-muted-foreground hover:text-foreground',
+              compact ? 'rounded-full px-2 text-[12px]' : 'gap-2',
+            )}
+            disabled={disabled}
+            data-testid="ai-workspace-permission-trigger"
+          >
+            {aiAgentPermissionModeLabels(permissionMode, locale).control}
+            <CaretDown size={compact ? 12 : 13} />
+          </Button>
+        }
+      />
+      <MenuContent
+        align="start"
+        side={side}
+        className="z-50 max-h-(--available-height) min-w-[180px] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md transition-opacity data-[starting-style]:opacity-0 data-[ending-style]:opacity-0"
+      >
+        {(['safe', 'power_user'] as const).map((mode) => {
+          const label = aiAgentPermissionModeLabels(mode, locale).control
+          return (
+            <MenuItem
+              key={mode}
+              value={mode}
+              aria-label={label}
+              className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50"
+              onSelect={() => onChange(mode)}
+            >
+              {label}
+            </MenuItem>
+          )
+        })}
+      </MenuContent>
+    </Menu>
   )
 }
 
