@@ -2,14 +2,16 @@ import { type ChangeEvent, type FormEvent, useCallback, useRef, useState } from 
 import { invoke } from '@tauri-apps/api/core'
 import {
   Dialog,
+  DialogBackdrop,
+  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+} from '@ui-sdk/react/dialog'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 import { isTauri, mockInvoke } from '../mock-tauri'
 
 type CloneStatus = 'idle' | 'cloning' | 'error'
@@ -213,14 +215,18 @@ function CloneVaultForm(form: CloneVaultFormState) {
       {form.cloneError && (
         <p className="text-xs text-destructive" data-testid="clone-vault-error">{form.cloneError}</p>
       )}
-      <DialogFooter className="flex-row items-center justify-end sm:justify-end">
-        <Button type="button" variant="outline" onClick={form.handleClose} disabled={form.isCloning} data-testid="clone-vault-cancel">
+      <div className="flex flex-row items-center justify-end gap-2 sm:justify-end">
+        <DialogClose
+          disabled={form.isCloning}
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="clone-vault-cancel"
+        >
           Cancel
-        </Button>
+        </DialogClose>
         <Button type="submit" disabled={form.isCloneDisabled} data-testid="clone-vault-submit">
           {form.cloneStatus === 'cloning' ? 'Cloning...' : 'Clone & Open'}
         </Button>
-      </DialogFooter>
+      </div>
     </form>
   )
 }
@@ -228,20 +234,29 @@ function CloneVaultForm(form: CloneVaultFormState) {
 export function CloneVaultModal({ open, onClose, onVaultCloned }: CloneVaultModalProps) {
   const form = useCloneVaultForm(onClose, onVaultCloned)
   const { handleClose, isCloning } = form
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
   const handleOpenChange = useCallback((isOpen: boolean) => {
     if (!isOpen && !isCloning) handleClose()
   }, [handleClose, isCloning])
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[520px]" data-testid="clone-vault-modal">
-        <DialogHeader>
-          <DialogTitle>Clone Git Repo</DialogTitle>
-          <DialogDescription>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        ref={surfaceRef}
+        initialFocus="#clone-repo-url"
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[520px]',
+        )}
+        data-testid="clone-vault-modal"
+      >
+        <div className="flex flex-col gap-2 text-center sm:text-left">
+          <DialogTitle className="text-lg leading-none font-semibold">Clone Git Repo</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm">
             Clone any remote repository into a local vault folder. Tolaria uses your existing system git
             configuration for authentication.
           </DialogDescription>
-        </DialogHeader>
+        </div>
 
         <CloneVaultForm {...form} />
       </DialogContent>

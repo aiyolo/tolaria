@@ -2,14 +2,15 @@ import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from 
 import { invoke } from '@tauri-apps/api/core'
 import {
   Dialog,
+  DialogBackdrop,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from '@ui-sdk/react/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 import type { GitAddRemoteResult } from '../types'
 import { isTauri, mockInvoke } from '../mock-tauri'
 
@@ -75,6 +76,7 @@ export function AddRemoteModal(
   const [connectState, setConnectState] = useState<ConnectState>('idle')
   const [connectError, setConnectError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
 
   const resetState = useCallback(() => {
     setRemoteUrl('')
@@ -124,14 +126,22 @@ export function AddRemoteModal(
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[520px]" data-testid="add-remote-modal">
-        <DialogHeader>
-          <DialogTitle>Add Remote</DialogTitle>
-          <DialogDescription>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        ref={surfaceRef}
+        initialFocus={() => inputRef.current}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[520px]',
+        )}
+        data-testid="add-remote-modal"
+      >
+        <div className="flex flex-col gap-2 text-center sm:text-left">
+          <DialogTitle className="text-lg leading-none font-semibold">Add Remote</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm">
             Connect this local vault to a git remote. Your existing local commits stay intact; Tolaria
             will only connect the vault when the remote history is safe to use.
           </DialogDescription>
-        </DialogHeader>
+        </div>
 
         <form className="flex flex-col gap-4 py-2" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-1.5">
@@ -139,7 +149,6 @@ export function AddRemoteModal(
             <Input
               id="add-remote-url"
               ref={inputRef}
-              autoFocus
               placeholder="git@host:owner/repo.git or https://host/owner/repo.git"
               value={remoteUrl}
               onChange={handleRemoteUrlChange}
@@ -156,11 +165,11 @@ export function AddRemoteModal(
             <p className="text-xs text-destructive" data-testid="add-remote-error">{connectError}</p>
           )}
 
-          <DialogFooter className="flex-row items-center justify-end sm:justify-end">
+          <div className="flex flex-row items-center justify-end gap-2 sm:justify-end">
             <Button type="submit" disabled={connectDisabled} data-testid="add-remote-submit">
               {connectState === 'connecting' ? 'Connecting...' : 'Connect Remote'}
             </Button>
-          </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

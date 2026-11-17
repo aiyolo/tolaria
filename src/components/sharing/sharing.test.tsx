@@ -36,6 +36,9 @@ function shareApi(handlers: Partial<Record<string, (init: RequestInit) => Respon
 }
 
 beforeAll(() => {
+  if (!CSS.supports) {
+    Object.assign(CSS, { supports: () => false })
+  }
   Element.prototype.hasPointerCapture ??= () => false
   Element.prototype.releasePointerCapture ??= () => {}
 })

@@ -4,6 +4,10 @@ import { NoteList } from './NoteList'
 import type { ModifiedFile, SidebarSelection, VaultEntry } from '../types'
 import { allSelection, mockEntries, renderNoteList } from '../test-utils/noteListTestUtils'
 
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
 const changesSelection: SidebarSelection = { kind: 'filter', filter: 'changes' }
 
 function changeFile(

@@ -1,7 +1,17 @@
 import { useEffect } from 'react'
+import { X } from '@phosphor-icons/react'
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@ui-sdk/react/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 import { useSharing } from '../../hooks/useSharing'
 import { translate, type AppLocale } from '../../lib/i18n'
 import { currentSharedVaultId } from '../../lib/sharing/sharedVaultLocation'
@@ -62,28 +72,43 @@ function SharedWithMeFooter({ onShareVault, locale }: Pick<SharedWithMeDialogPro
   const inSharedVault = currentSharedVaultId() !== null
   if (!inSharedVault && !onShareVault) return null
   return (
-    <DialogFooter>
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
       {inSharedVault
         ? <Button type="button" variant="outline" onClick={() => window.location.assign('/')} data-testid="shared-with-me-home">{translate(locale, 'sharing.sharedWithMe.myVault')}</Button>
         : <Button type="button" variant="outline" onClick={onShareVault} data-testid="shared-with-me-share-vault">{translate(locale, 'sharing.sharedWithMe.shareVault')}</Button>}
-    </DialogFooter>
+    </div>
   )
 }
 
 /** What other people shared with the user, to open in the shell (TOL-237). */
 export function SharedWithMeDialog({ open, onOpenChange, onShareVault, locale }: SharedWithMeDialogProps) {
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
   useEffect(() => {
     if (open) void refreshSharing()
   }, [open])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="shared-with-me-dialog">
-        <DialogHeader>
-          <DialogTitle>{translate(locale, 'sharing.sharedWithMe.title')}</DialogTitle>
-          <DialogDescription>{translate(locale, 'sharing.sharedWithMe.description')}</DialogDescription>
-        </DialogHeader>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        ref={surfaceRef}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-md',
+          'max-h-[calc(100dvh-2rem)] overflow-y-auto',
+        )}
+        data-testid="shared-with-me-dialog"
+      >
+        <div className="flex flex-col gap-2 text-center sm:text-left">
+          <DialogTitle className="text-lg leading-none font-semibold">{translate(locale, 'sharing.sharedWithMe.title')}</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm">{translate(locale, 'sharing.sharedWithMe.description')}</DialogDescription>
+        </div>
         <IncomingShares locale={locale} />
         <SharedWithMeFooter onShareVault={onShareVault} locale={locale} />
+        <DialogClose
+          aria-label="Close"
+          className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
+        >
+          <X aria-hidden="true" />
+        </DialogClose>
       </DialogContent>
     </Dialog>
   )

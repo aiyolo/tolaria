@@ -1,10 +1,18 @@
-import { Check, StackSimple } from '@phosphor-icons/react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { Check, StackSimple, X } from '@phosphor-icons/react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@ui-sdk/react/dialog'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 
 export interface RetargetOption {
   id: string
@@ -99,6 +107,8 @@ export function RetargetNoteDialog(functionOptions: RetargetNoteDialogProps) {
     functionOptions
   const [query, setQuery] = useState('')
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
 
   const filteredOptions = useMemo(() => options.filter((option) => matchesQuery(option, query)), [options, query])
 
@@ -146,17 +156,25 @@ export function RetargetNoteDialog(functionOptions: RetargetNoteDialogProps) {
         onClose()
       }}
     >
-      <DialogContent className="max-w-xl gap-3" showCloseButton={true}>
-        <DialogHeader className="gap-1">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        ref={surfaceRef}
+        initialFocus={() => searchRef.current}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-3 rounded-lg border bg-background p-6 shadow-lg outline-none',
+        )}
+      >
+        <div className="flex flex-col gap-1 text-center sm:text-left">
+          <DialogTitle className="text-lg leading-none font-semibold">{title}</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm">{description}</DialogDescription>
+        </div>
         <Input
-          autoFocus
+          ref={searchRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleSearchKeyDown}
           placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
           data-testid={`${testIdPrefix}-search`}
         />
         <ScrollArea className="max-h-80 rounded-md border">
@@ -169,6 +187,12 @@ export function RetargetNoteDialog(functionOptions: RetargetNoteDialogProps) {
             testIdPrefix={testIdPrefix}
           />
         </ScrollArea>
+        <DialogClose
+          aria-label="Close"
+          className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
+        >
+          <X aria-hidden="true" />
+        </DialogClose>
       </DialogContent>
     </Dialog>
   )

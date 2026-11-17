@@ -23,8 +23,10 @@ import {
   type Icon,
 } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBackdrop, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 import { APP_COMMAND_IDS, getAppCommandShortcutDisplay } from '../../hooks/appCommandCatalog'
 import { translate, type AppLocale } from '../../lib/i18n'
 import { trackEvent } from '../../lib/telemetry'
@@ -440,14 +442,14 @@ function NoteListRenameForm({
           data-testid="note-list-rename-input"
         />
       </div>
-      <DialogFooter>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
           {translate(locale, 'noteList.rename.cancel')}
         </Button>
         <Button type="submit" disabled={!renameDialogTargetFilenameStem(draftFilenameStem, initialFilenameStem)}>
           {translate(locale, 'noteList.rename.confirm')}
         </Button>
-      </DialogFooter>
+      </div>
     </form>
   )
 }
@@ -463,15 +465,23 @@ export function NoteListRenameDialog({
   onClose: () => void
   onRename: (newFilenameStem: string) => void
 }) {
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
   return (
     <Dialog open={Boolean(entry)} onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent showCloseButton={false} className="sm:max-w-[420px]" data-testid="note-list-rename-dialog">
-        <DialogHeader>
-          <DialogTitle>{translate(locale, 'noteList.rename.title')}</DialogTitle>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        ref={surfaceRef}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[420px]',
+        )}
+        data-testid="note-list-rename-dialog"
+      >
+        <div className="flex flex-col gap-2 text-center sm:text-left">
+          <DialogTitle className="text-lg leading-none font-semibold">{translate(locale, 'noteList.rename.title')}</DialogTitle>
           <DialogDescription className="sr-only">
             {translate(locale, 'noteList.rename.description')}
           </DialogDescription>
-        </DialogHeader>
+        </div>
         {entry && (
           <NoteListRenameForm
             key={entry.path}

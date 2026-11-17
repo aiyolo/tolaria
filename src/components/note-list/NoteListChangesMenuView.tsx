@@ -6,13 +6,15 @@ import {
 } from '@ui-sdk/react/menu'
 import {
   Dialog,
+  DialogBackdrop,
+  DialogClose,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+  DialogTitle,
+} from '@ui-sdk/react/dialog'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 import { translate, type AppLocale } from '../../lib/i18n'
 import type { ChangeActionTarget, ChangesContextMenuState } from './NoteListChangesMenu'
 
@@ -89,28 +91,35 @@ export function ChangeConfirmDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
+  const destructive = actionTarget?.action === 'discard'
   return (
     <Dialog open={!!actionTarget} onOpenChange={(open) => { if (!open) onCancel() }}>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
       <DialogContent
-        showCloseButton={false}
+        ref={surfaceRef}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-lg',
+        )}
         data-testid={actionTarget?.action === 'restore' ? 'restore-confirm-dialog' : 'discard-confirm-dialog'}
       >
         {actionTarget && (
           <>
-            <DialogHeader>
-              <DialogTitle>{changeActionLabel(locale, actionTarget.action)}</DialogTitle>
-              <DialogDescription>{changeDialogDescription(locale, actionTarget)}</DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={onCancel}>{translate(locale, 'noteList.changes.cancel')}</Button>
+            <div className="flex flex-col gap-2 text-center sm:text-left">
+              <DialogTitle className="text-lg leading-none font-semibold">{changeActionLabel(locale, actionTarget.action)}</DialogTitle>
+              <DialogDescription className="text-muted-foreground text-sm">{changeDialogDescription(locale, actionTarget)}</DialogDescription>
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <DialogClose className={buttonVariants({ variant: 'outline' })}>{translate(locale, 'noteList.changes.cancel')}</DialogClose>
               <Button
                 variant={actionTarget.action === 'restore' ? 'default' : 'destructive'}
                 onClick={onConfirm}
                 data-testid={actionTarget.action === 'restore' ? 'restore-confirm-button' : 'discard-confirm-button'}
+                data-agent-confirm={destructive ? changeDialogDescription(locale, actionTarget) : undefined}
               >
                 {changeConfirmLabel(locale, actionTarget.action)}
               </Button>
-            </DialogFooter>
+            </div>
           </>
         )}
       </DialogContent>

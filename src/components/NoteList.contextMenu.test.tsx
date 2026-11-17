@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { APP_COMMAND_IDS, getAppCommandShortcutDisplay } from '../hooks/appCommandCatalog'
 import { makeEntry, mockEntries, renderNoteList } from '../test-utils/noteListTestUtils'
 
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
 function setViewportSize(width: number, height: number) {
   Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
   Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })

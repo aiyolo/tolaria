@@ -6,6 +6,10 @@ import { useChangesContextMenu } from './note-list/NoteListChangesMenu'
 import { FolderContextMenu } from './folder-tree/FolderContextMenu'
 import type { ModifiedFile, VaultEntry } from '../types'
 
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
 const agent = createAgent()
 
 afterEach(cleanup)
