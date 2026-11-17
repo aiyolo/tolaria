@@ -67,7 +67,7 @@ import { DEFAULT_NOTE_WIDTH_MODE, normalizeNoteWidthMode } from '../utils/noteWi
 import { DEFAULT_DATE_DISPLAY_FORMAT, normalizeDateDisplayFormat, type DateDisplayFormat } from '../utils/dateDisplay'
 import { Button } from './ui/button'
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import type { NoteWidthMode } from '../types'
 import type { VaultOption } from './status-bar/types'
 import { SETTINGS_SECTION_IDS } from './settingsSectionIds'
@@ -1064,21 +1064,21 @@ function AiTargetManagementTabs({
 }) {
   return (
     <Tabs defaultValue="agents" className="gap-3">
-      <TabsList className="grid h-9 w-full grid-cols-3">
-        <TabsTrigger value="agents">{t('settings.aiAgents.agentGroup')}</TabsTrigger>
-        <TabsTrigger value="local">{t('settings.aiAgents.localGroup')}</TabsTrigger>
-        <TabsTrigger value="api">{t('settings.aiAgents.apiGroup')}</TabsTrigger>
+      <TabsList aria-label={t('settings.aiAgents.title')} className="grid h-9 w-full grid-cols-3">
+        <TabsTab value="agents">{t('settings.aiAgents.agentGroup')}</TabsTab>
+        <TabsTab value="local">{t('settings.aiAgents.localGroup')}</TabsTab>
+        <TabsTab value="api">{t('settings.aiAgents.apiGroup')}</TabsTab>
       </TabsList>
-      <TabsContent value="agents" className="space-y-3">
+      <TabsPanel value="agents" className="space-y-3">
         <AiAgentsInstalledSection t={t} aiAgentsStatus={aiAgentsStatus} />
         {onCopyMcpConfig && platformCapabilities?.mcp !== false ? <CopyMcpConfigButton t={t} onCopyMcpConfig={onCopyMcpConfig} /> : null}
-      </TabsContent>
-      <TabsContent value="local">
+      </TabsPanel>
+      <TabsPanel value="local">
         <AiProviderSettings t={t} mode="local" providers={aiModelProviders} onChange={setAiModelProviders} />
-      </TabsContent>
-      <TabsContent value="api">
+      </TabsPanel>
+      <TabsPanel value="api">
         <AiProviderSettings t={t} mode="api" providers={aiModelProviders} onChange={setAiModelProviders} />
-      </TabsContent>
+      </TabsPanel>
     </Tabs>
   )
 }
