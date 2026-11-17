@@ -28,10 +28,6 @@ vi.mock('../../utils/url', () => ({
   openExternalUrl: (...args: unknown[]) => openExternalUrlMock(...args),
 }))
 
-vi.mock('./useDismissibleLayer', () => ({
-  useDismissibleLayer: vi.fn(),
-}))
-
 import {
   CommitBadge,
   ConflictBadge,
