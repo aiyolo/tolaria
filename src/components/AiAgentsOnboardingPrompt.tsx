@@ -16,6 +16,7 @@ import {
 } from "../lib/aiAgents";
 import { type AppLocale, translate } from "../lib/i18n";
 import { openExternalUrl } from "../utils/url";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { AiAgentIcon } from "./AiAgentIcon";
 import { OnboardingShell } from "./OnboardingShell";
 import { Button } from "./ui/button";
@@ -26,12 +27,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "./ui/card";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
 
 interface AiAgentsOnboardingPromptProps {
 	statuses: AiAgentsStatus;
@@ -153,22 +148,25 @@ function DetectedAgentsList({
 
 function SupportedAgentsMenu({ locale }: { locale: AppLocale }) {
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					data-testid="ai-agents-onboarding-supported-menu"
-				>
-					{translate(locale, "onboarding.ai.supportedAgents")}
-					<CaretDown className="size-4" />
-				</Button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="center" className="min-w-[240px]">
+		<Menu>
+			<MenuTrigger
+				data-testid="ai-agents-onboarding-supported-menu"
+				render={
+					<Button
+						type="button"
+						variant="outline"
+					>
+						{translate(locale, "onboarding.ai.supportedAgents")}
+						<CaretDown className="size-4" />
+					</Button>
+				}
+			/>
+			<MenuContent align="center" className="min-w-[240px] rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
 				{AI_AGENT_DEFINITIONS.map((definition) => (
-					<DropdownMenuItem
+					<MenuItem
 						key={definition.id}
-						className="gap-2"
+						value={definition.id}
+						className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground"
 						onSelect={() =>
 							void openExternalUrl(
 								getAiAgentDefinition(definition.id).installUrl,
@@ -179,10 +177,10 @@ function SupportedAgentsMenu({ locale }: { locale: AppLocale }) {
 						<AiAgentIcon agent={definition.id} size={16} />
 						<span className="min-w-0 flex-1">{definition.label}</span>
 						<ArrowUpRight className="size-4" />
-					</DropdownMenuItem>
+					</MenuItem>
 				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</MenuContent>
+		</Menu>
 	);
 }
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LinuxMenuButton } from './LinuxMenuButton'
 
@@ -20,16 +20,22 @@ vi.mock('@tauri-apps/api/window', () => ({
 }))
 
 async function openSubmenu(label: string) {
-  fireEvent.pointerDown(screen.getByRole('button', { name: 'Application menu' }), { button: 0 })
+  await act(async () => {
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Application menu' }), { button: 0 })
+  })
   const trigger = await screen.findByRole('menuitem', {
     name: (accessibleName) => accessibleName.includes(label),
   })
-  fireEvent.pointerMove(trigger)
-  fireEvent.click(trigger)
+  await act(async () => {
+    fireEvent.pointerMove(trigger)
+    fireEvent.click(trigger)
+  })
 }
 
 async function openHorizontalMenu(label: string) {
-  fireEvent.pointerDown(screen.getByRole('button', { name: label }), { button: 0 })
+  await act(async () => {
+    fireEvent.pointerDown(screen.getByRole('button', { name: label }), { button: 0 })
+  })
 }
 
 describe('LinuxMenuButton', () => {
@@ -100,5 +106,52 @@ describe('LinuxMenuButton', () => {
     expect(minimize).toHaveBeenCalledOnce()
     expect(toggleMaximize).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
+  })
+
+  it('opens a submenu with the arrow keys and activates a command with Enter', async () => {
+    render(<LinuxMenuButton />)
+
+    const trigger = screen.getByRole('button', { name: 'Application menu' })
+    await act(async () => {
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    })
+    const editSubmenu = await screen.findByRole('menuitem', { name: 'Edit' })
+    await act(async () => {
+      editSubmenu.focus()
+      fireEvent.keyDown(editSubmenu, { key: 'ArrowRight' })
+    })
+
+    const pasteItem = await screen.findByRole('menuitem', { name: 'Paste without Formatting' })
+    await act(async () => {
+      pasteItem.focus()
+      fireEvent.keyDown(pasteItem, { key: 'Enter' })
+    })
+    expect(invoke).toHaveBeenCalledWith('trigger_menu_command', { id: 'edit-paste-plain-text' })
+  })
+
+  it('returns focus from the submenu to its trigger and then to the application button on Escape', async () => {
+    render(<LinuxMenuButton />)
+
+    const trigger = screen.getByRole('button', { name: 'Application menu' })
+    await act(async () => {
+      fireEvent.pointerDown(trigger, { button: 0 })
+    })
+    const windowSubmenu = await screen.findByRole('menuitem', { name: 'Window' })
+    await act(async () => {
+      windowSubmenu.focus()
+      fireEvent.keyDown(windowSubmenu, { key: 'ArrowRight' })
+    })
+
+    expect(await screen.findByText('Minimize')).toBeInTheDocument()
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    })
+    expect(screen.queryByText('Minimize')).not.toBeInTheDocument()
+    expect(windowSubmenu).toHaveFocus()
+
+    await act(async () => {
+      fireEvent.keyDown(windowSubmenu, { key: 'Escape' })
+    })
+    expect(trigger).toHaveFocus()
   })
 })
