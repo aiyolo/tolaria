@@ -10,8 +10,10 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "./ui/select";
+} from "@ui-sdk/react/select";
 import { useVaultExpressionContext } from "./VaultExpressionContext";
+import { useAppLocale } from "../hooks/useAppPreferences";
+import { translate } from "../lib/i18n";
 
 type CodeBlockLanguageEditor = ReturnType<typeof useCreateBlockNote>;
 
@@ -154,21 +156,23 @@ function CodeBlockLanguagePicker({
 	editor: CodeBlockLanguageEditor;
 	language: string;
 }) {
+	const locale = useAppLocale()
 	return (
 		<Select
 			disabled={!editable}
+			items={LANGUAGE_OPTIONS.map(({ id, name }) => ({ value: id, label: name }))}
 			value={language}
-			onValueChange={(nextLanguage) =>
-				updateCodeBlockLanguage(editor, blockId, nextLanguage)
-			}
+			onValueChange={(nextLanguage) => {
+				if (nextLanguage) updateCodeBlockLanguage(editor, blockId, nextLanguage)
+			}}
 		>
 			<SelectTrigger
-				size="sm"
+				aria-label={translate(locale, "editor.sourceBlock.language")}
 				className="editor__code-block-language-trigger h-7 max-w-72 border-transparent bg-transparent px-2 py-0 text-xs text-muted-foreground shadow-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-1"
 			>
 				<SelectValue />
 			</SelectTrigger>
-			<SelectContent position="popper" align="start">
+			<SelectContent align="start">
 				{LANGUAGE_OPTIONS.map(({ id, name }) => (
 					<SelectItem key={id} value={id}>
 						{name}

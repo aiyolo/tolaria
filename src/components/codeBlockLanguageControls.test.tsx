@@ -131,7 +131,11 @@ describe("CodeBlockLanguageControls", () => {
 
 		fireEvent.click(trigger);
 		expect(await screen.findByRole("option", { name: "Bash" })).toBeVisible();
-		fireEvent.click(await screen.findByRole("option", { name: "C++" }));
+		const cppOption = screen
+			.getAllByRole("option", { name: "C++" })
+			.find((option) => option.id.endsWith("-option-cpp"));
+		if (!cppOption) throw new Error("C++ option was unavailable");
+		fireEvent.click(cppOption);
 
 		expect(editor.updateBlock).toHaveBeenCalledWith("code-block-1", {
 			props: { language: "cpp" },
