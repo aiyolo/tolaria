@@ -259,7 +259,7 @@ describe('BreadcrumbBar — delete', () => {
     render(<BreadcrumbBar entry={baseEntry} {...defaultProps} onDelete={vi.fn()} />)
     const trigger = screen.getByRole('button', { name: 'More note actions' })
 
-    fireEvent.keyDown(trigger, { key: 'Enter' })
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     const menu = await screen.findByRole('menu')
     fireEvent.keyDown(menu, { key: 'Escape' })
 

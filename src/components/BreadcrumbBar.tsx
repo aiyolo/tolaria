@@ -27,11 +27,7 @@ import { ActionTooltip, type ActionTooltipCopy } from '@/components/ui/action-to
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { WorkspaceInitialsBadge } from './WorkspaceInitialsBadge'
 import { NotePresence } from './NotePresence'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu'
+import { Menu, MenuContent, MenuItem } from '@ui-sdk/react/menu'
 import {
   GitBranch,
   Code,
@@ -98,6 +94,13 @@ interface BreadcrumbBarProps {
 
 const BREADCRUMB_ICON_CLASS = 'size-[16px]'
 const TITLE_ACTION_GAP_PX = 24
+
+const BREADCRUMB_MENU_CONTENT_CLASS =
+  'z-50 min-w-44 max-h-(--available-height) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 transition-opacity'
+const BREADCRUMB_MENU_ITEM_CLASS =
+  "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground"
+const BREADCRUMB_MENU_ITEM_DESTRUCTIVE_CLASS =
+  'text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive [&_svg]:!text-destructive'
 
 const TOGGLE_ACTION_CONFIGS = {
   raw: {
@@ -1061,62 +1064,67 @@ function BreadcrumbOverflowMenu(options: Pick<
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-      <BreadcrumbOverflowMenuTrigger label={moreActionsLabel} setMenuOpen={setMenuOpen} tooltipControl={tooltipControl} />
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem disabled={!runDiffAction} onSelect={runDiffAction}>
+    <Menu open={menuOpen} onOpenChange={setMenuOpen} container={document.body}>
+      <BreadcrumbOverflowMenuTrigger label={moreActionsLabel} tooltipControl={tooltipControl} />
+      <MenuContent align="end" sideOffset={4} className={BREADCRUMB_MENU_CONTENT_CLASS}>
+        <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!runDiffAction} onSelect={runDiffAction}>
           <GitBranch size={16} />
           {diffLabel}
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!onExportPdf} onSelect={onExportPdf}>
+        </MenuItem>
+        <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!onExportPdf} onSelect={onExportPdf}>
           <FilePdf size={16} />
           {exportPdfLabel}
-        </DropdownMenuItem>
+        </MenuItem>
         {showResponsiveActions && showMarkdownActions && (
           <>
-            <DropdownMenuItem disabled={!runNeighborhoodAction} onSelect={runNeighborhoodAction}>
+            <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!runNeighborhoodAction} onSelect={runNeighborhoodAction}>
               <MapTrifold size={16} />
               {neighborhoodLabel}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!onToggleNoteWidth} onSelect={onToggleNoteWidth}>
+            </MenuItem>
+            <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!onToggleNoteWidth} onSelect={onToggleNoteWidth}>
               <NoteWidthMenuIcon noteWidth={noteWidth} />
               {noteWidthLabel}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!onToggleTableOfContents} onSelect={onToggleTableOfContents}>
+            </MenuItem>
+            <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!onToggleTableOfContents} onSelect={onToggleTableOfContents}>
               <ListBullets size={16} />
               {tableOfContentsLabel}
-            </DropdownMenuItem>
+            </MenuItem>
           </>
         )}
         {showResponsiveActions && (
           <>
-            <DropdownMenuItem disabled={!runRevealAction} onSelect={runRevealAction}>
+            <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!runRevealAction} onSelect={runRevealAction}>
               <FolderOpen size={16} />
               {translate(locale, 'editor.toolbar.revealFile')}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!runCopyPathAction} onSelect={runCopyPathAction}>
+            </MenuItem>
+            <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!runCopyPathAction} onSelect={runCopyPathAction}>
               <ClipboardText size={16} />
               {translate(locale, 'editor.toolbar.copyFilePath')}
-            </DropdownMenuItem>
+            </MenuItem>
           </>
         )}
-        <DropdownMenuItem disabled={!runCopyDeepLinkAction} onSelect={runCopyDeepLinkAction}>
+        <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!runCopyDeepLinkAction} onSelect={runCopyDeepLinkAction}>
           <Link size={16} />
           {translate(locale, 'editor.toolbar.copyNoteDeepLink')}
-        </DropdownMenuItem>
+        </MenuItem>
         <CopyGitUrlMenuItem action={entryAction(onCopyGitUrl, entry)} locale={locale} />
         {showMarkdownActions && (
-          <DropdownMenuItem disabled={!runArchiveAction} onSelect={runArchiveAction}>
+          <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} disabled={!runArchiveAction} onSelect={runArchiveAction}>
             <ArchiveMenuIcon archived={entry.archived} />
             {archiveLabel}
-          </DropdownMenuItem>
+          </MenuItem>
         )}
-        <DropdownMenuItem disabled={!onDelete} variant="destructive" onSelect={onDelete}>
+        <MenuItem
+          className={`${BREADCRUMB_MENU_ITEM_CLASS} ${BREADCRUMB_MENU_ITEM_DESTRUCTIVE_CLASS}`}
+          destructive
+          disabled={!onDelete}
+          onSelect={onDelete}
+        >
           <Trash size={16} />
           {translate(locale, 'editor.toolbar.delete')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   )
 }
 
@@ -1129,10 +1137,10 @@ function CopyGitUrlMenuItem({
 }) {
   if (!action) return null
   return (
-    <DropdownMenuItem onSelect={action}>
+    <MenuItem className={BREADCRUMB_MENU_ITEM_CLASS} onSelect={action}>
       <GitBranch size={16} />
       {translate(locale, 'editor.toolbar.copyNoteGitUrl')}
-    </DropdownMenuItem>
+    </MenuItem>
   )
 }
 
