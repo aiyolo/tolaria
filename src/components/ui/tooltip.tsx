@@ -1,81 +1,101 @@
 "use client";
 
-import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
+import {
+	Tooltip as UiTooltip,
+	TooltipArrow,
+	TooltipContent as UiTooltipContent,
+	TooltipTrigger as UiTooltipTrigger,
+} from "@ui-sdk/react/tooltip";
 
 import { cn } from "@/lib/utils";
 
-function TooltipProvider({
-	delayDuration = 0,
-	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-	return (
-		<TooltipPrimitive.Provider
-			data-slot="tooltip-provider"
-			delayDuration={delayDuration}
-			{...props}
-		/>
-	);
+type TooltipProviderProps = {
+	children?: React.ReactNode;
+	delayDuration?: number;
+};
+
+function TooltipProvider({ children }: TooltipProviderProps) {
+	return <>{children}</>;
 }
 
-function Tooltip({
-	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+type TooltipProps = React.ComponentProps<typeof UiTooltip> & {
+	delayDuration?: number;
+};
+
+function Tooltip({ delayDuration, ...props }: TooltipProps) {
+	return <UiTooltip delay={delayDuration} {...props} />;
 }
 
-function TooltipTrigger({
-	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-	return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
-}
+type TooltipTriggerProps = React.ComponentProps<typeof UiTooltipTrigger> & {
+	asChild?: boolean;
+};
 
-const TooltipContent = React.forwardRef<
-	React.ElementRef<typeof TooltipPrimitive.Content>,
-	React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(function TooltipContent(
-	{
-		className,
-		sideOffset = 0,
-		collisionPadding = 8,
-		children,
-		style,
-		...props
+const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(
+	function TooltipTrigger({ asChild, children, ...props }, forwardedRef) {
+		const render = asChild && React.isValidElement(children)
+			? (children as React.ReactElement<Record<string, unknown>>)
+			: undefined;
+		return (
+			<UiTooltipTrigger
+				ref={forwardedRef as React.Ref<HTMLButtonElement>}
+				render={render}
+				{...props}
+			>
+				{asChild ? undefined : children}
+			</UiTooltipTrigger>
+		);
 	},
-	forwardedRef,
-) {
-	return (
-		<TooltipPrimitive.Portal>
-			<TooltipPrimitive.Content
+);
+
+type TooltipContentProps = Omit<
+	React.ComponentProps<typeof UiTooltipContent>,
+	"children"
+> & {
+	children?: React.ReactNode;
+};
+
+const TooltipContent = React.forwardRef<HTMLDivElement, TooltipContentProps>(
+	function TooltipContent(
+		{
+			className,
+			sideOffset = 0,
+			collisionPadding = 8,
+			children,
+			style,
+			...props
+		},
+		forwardedRef,
+	) {
+		return (
+			<UiTooltipContent
 				ref={forwardedRef}
 				data-slot="tooltip-content"
 				sideOffset={sideOffset}
 				collisionPadding={collisionPadding}
-				className="z-[1400] origin-(--radix-tooltip-content-transform-origin)"
-				// Keep content wrapper unzoomed for correct positioning
+				className="z-[1400] origin-(--transform-origin)"
 				style={{ zoom: 1 }}
 				{...props}
 			>
 				<div
 					className={cn(
-						"bg-foreground text-background w-fit max-w-[min(calc(var(--radix-tooltip-content-available-width,22rem)/var(--tolaria-overlay-zoom-factor,1)),22rem)] rounded-md px-3 py-1.5 text-xs text-balance",
+						"bg-foreground text-background w-fit max-w-[min(calc(var(--tooltip-content-available-width,22rem)/var(--tolaria-overlay-zoom-factor,1)),22rem)] rounded-md px-3 py-1.5 text-xs text-balance",
 						className,
 					)}
-					// Apply zoom to inner content for correct visual size
 					style={{ zoom: "var(--tolaria-overlay-zoom-factor, 1)", ...style }}
 				>
 					{children}
 				</div>
-				<TooltipPrimitive.Arrow
-					className="bg-foreground fill-foreground z-50 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]"
+				<TooltipArrow
+					className="bg-foreground fill-foreground z-50 rotate-45 rounded-[2px]"
 					style={{
 						width: "calc(0.625rem * var(--tolaria-overlay-zoom-factor, 1))",
 						height: "calc(0.625rem * var(--tolaria-overlay-zoom-factor, 1))",
 					}}
 				/>
-			</TooltipPrimitive.Content>
-		</TooltipPrimitive.Portal>
-	);
-});
+			</UiTooltipContent>
+		);
+	},
+);
 
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger };
