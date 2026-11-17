@@ -219,8 +219,8 @@ describe('AiPanel', () => {
 
     render(<AiPanel onClose={vi.fn()} vaultPath="/tmp/vault" />)
 
-    expect(screen.getByRole('radio', { name: 'Vault Safe' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'Power User' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Vault Safe' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('radio', { name: 'Power User' })).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('replaces the composer send button with a stop button while the AI agent is running', () => {
@@ -249,17 +249,25 @@ describe('AiPanel', () => {
     expect(safeMode).toHaveClass('bg-background', 'text-foreground', 'shadow-xs')
     expect(powerUserMode).toHaveClass('text-muted-foreground')
 
-    fireEvent.focus(safeMode)
-
-    expect(await screen.findByTestId('ai-permission-mode-tooltip')).toHaveTextContent(
-      'Vault Safe keeps agents limited to file, search, and edit tools.',
-    )
-
-    fireEvent.blur(safeMode)
-    fireEvent.focus(powerUserMode)
+    safeMode.focus()
 
     await waitFor(() => {
-      expect(screen.getByTestId('ai-permission-mode-tooltip')).toHaveTextContent(
+      const tooltip = screen
+        .getAllByTestId('ai-permission-mode-tooltip')
+        .find((element) => element.hasAttribute('data-open'))
+      expect(tooltip).toHaveTextContent(
+        'Vault Safe keeps agents limited to file, search, and edit tools.',
+      )
+    })
+
+    safeMode.blur()
+    powerUserMode.focus()
+
+    await waitFor(() => {
+      const tooltip = screen
+        .getAllByTestId('ai-permission-mode-tooltip')
+        .find((element) => element.hasAttribute('data-open'))
+      expect(tooltip).toHaveTextContent(
         'Power User also allows local shell commands for this vault.',
       )
     })

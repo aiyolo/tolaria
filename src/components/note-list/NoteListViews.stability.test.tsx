@@ -45,8 +45,9 @@ describe("note list update stability", () => {
 		);
 		for (let index = 0; index < 60; index++)
 			fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
-		expect(
-			screen.getByText(`Untitled${" edited".repeat(60)}`),
-		).toBeInTheDocument();
+		const visibleTitles = screen
+			.getAllByText(`Untitled${" edited".repeat(60)}`)
+			.filter((element) => !element.closest("[hidden]"));
+		expect(visibleTitles.length).toBeGreaterThan(0);
 	});
 });
