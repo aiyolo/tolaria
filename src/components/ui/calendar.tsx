@@ -5,7 +5,9 @@ import {
   CaretDown as ChevronDownIcon,
   CaretLeft as ChevronLeftIcon,
   CaretRight as ChevronRightIcon,
+  Check as CheckIcon,
 } from '@phosphor-icons/react'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import {
   DayPicker,
   getDefaultClassNames,
@@ -18,7 +20,10 @@ import {
 
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+
+const SELECT_TRIGGER_CLASS = "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const SELECT_CONTENT_CLASS = "z-[12000] max-h-(--available-height) min-w-[8rem] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+const SELECT_ITEM_CLASS = "relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 const CALENDAR_START_MONTH = new Date(1900, 0)
 const CALENDAR_END_MONTH = new Date(2100, 11)
@@ -183,27 +188,42 @@ function CalendarWeekNumber({ children, ...props }: WeekNumberProps) {
 }
 
 function CalendarDropdown({ options, value, onChange, 'aria-label': ariaLabel }: DropdownProps) {
-  const handleValueChange = (newValue: string) => {
+  const handleValueChange = (newValue: string | null) => {
+    if (newValue === null) return
     const changeEvent = {
       target: { value: newValue },
     } as Parameters<NonNullable<DropdownProps['onChange']>>[0]
     onChange?.(changeEvent)
   }
 
+  const items = (options ?? []).map((option) => ({
+    value: option.value.toString(),
+    label: option.label,
+    disabled: option.disabled,
+  }))
+
   return (
-    <Select value={value?.toString()} onValueChange={handleValueChange}>
+    <Select<string> items={items} value={value?.toString() ?? null} onValueChange={handleValueChange}>
       <SelectTrigger
         aria-label={ariaLabel}
-        size="sm"
-        className="h-8 min-w-[88px] justify-center gap-1 bg-background px-2 py-0 text-sm font-medium"
+        className={cn(SELECT_TRIGGER_CLASS, "h-8 min-w-[88px] justify-center gap-1 bg-background px-2 py-0 text-sm font-medium")}
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="z-[13000] max-h-64">
+      <SelectContent className={cn(SELECT_CONTENT_CLASS, "z-[13000] max-h-64")}>
         <SelectGroup>
           {options?.map((option) => (
-            <SelectItem key={option.value} value={option.value.toString()} disabled={option.disabled}>
+            <SelectItem
+              key={option.value}
+              value={option.value.toString()}
+              label={option.label}
+              disabled={option.disabled}
+              className={SELECT_ITEM_CLASS}
+            >
               {option.label}
+              <SelectItemIndicator className="absolute right-2 flex size-3.5 items-center justify-center">
+                <CheckIcon className="size-4" aria-hidden="true" />
+              </SelectItemIndicator>
             </SelectItem>
           ))}
         </SelectGroup>
@@ -242,4 +262,4 @@ function CalendarDayButton({ className, day, modifiers, ...props }: React.Compon
   )
 }
 
-export { Calendar, CalendarDayButton }
+export { Calendar, CalendarDayButton, CalendarDropdown }

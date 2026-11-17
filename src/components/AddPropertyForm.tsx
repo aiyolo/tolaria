@@ -1,10 +1,16 @@
-import { CalendarBlank as CalendarIcon, Check, X } from '@phosphor-icons/react'
+import {
+  CalendarBlank as CalendarIcon,
+  CaretDown,
+  Check,
+  X,
+} from '@phosphor-icons/react'
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import {
   type PropertyDisplayMode,
   formatDateValue,
@@ -29,6 +35,14 @@ function dateToISO(day: Date): string {
 }
 
 const ADD_INPUT_CLASS = "h-[26px] min-w-[60px] flex-1 rounded border border-border bg-muted px-1.5 text-[12px] text-foreground outline-none focus:border-primary"
+
+const SELECT_TRIGGER_CLASS = "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const SELECT_CONTENT_CLASS = "z-[12000] max-h-(--available-height) min-w-[8rem] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+const SELECT_ITEM_CLASS = "relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+
+const DISPLAY_MODE_ITEMS = DISPLAY_MODE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))
+
+const PROPERTY_VALUE_LABEL = 'Property value'
 
 function isValidNumberValue(value: string): boolean {
   const trimmed = value.trim()
@@ -124,6 +138,7 @@ function AddNumberInput({ value, onChange, onKeyDown }: {
       className={`${ADD_INPUT_CLASS} font-mono tabular-nums`}
       type="text"
       inputMode="decimal"
+      aria-label={PROPERTY_VALUE_LABEL}
       placeholder="0"
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -145,12 +160,12 @@ function AddPropertyValueInput({ displayMode, value, onChange, onKeyDown, vaultS
     case 'date': return <AddDateInput value={value} locale={locale} onChange={onChange} />
     case 'status': return <AddStatusInput value={value} onChange={onChange} vaultStatuses={vaultStatuses} />
     case 'tags': return (
-      <Input className={ADD_INPUT_CLASS} type="text" placeholder="tag1, tag2, ..." value={value}
+      <Input className={ADD_INPUT_CLASS} type="text" aria-label={translate(locale, 'inspector.properties.valueKind.list')} placeholder="tag1, tag2, ..." value={value}
         onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown}
       />
     )
     default: return (
-      <Input className={ADD_INPUT_CLASS} type="text" placeholder={translate(locale, 'inspector.properties.valuePlaceholder')} value={value}
+      <Input className={ADD_INPUT_CLASS} type="text" aria-label={PROPERTY_VALUE_LABEL} placeholder={translate(locale, 'inspector.properties.valuePlaceholder')} value={value}
         onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown}
       />
     )
@@ -182,25 +197,29 @@ export function AddPropertyForm({ onAdd, onCancel, vaultStatuses, locale = 'en' 
     <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded px-1.5 py-1" data-testid="add-property-form">
       <Input
         className="h-[26px] w-20 shrink-0 rounded border border-border bg-muted px-1.5 text-[12px] text-foreground outline-none focus:border-primary"
-        type="text" placeholder={translate(locale, 'inspector.properties.propertyName')} value={newKey}
+        type="text" aria-label={translate(locale, 'inspector.properties.propertyName')} placeholder={translate(locale, 'inspector.properties.propertyName')} value={newKey}
         onChange={(e) => setNewKey(e.target.value)} onKeyDown={handleKeyDown} autoFocus
       />
-      <Select value={displayMode} onValueChange={(v) => handleModeChange(v as PropertyDisplayMode)}>
+      <Select<string> items={DISPLAY_MODE_ITEMS} value={displayMode} onValueChange={(v) => handleModeChange(v as PropertyDisplayMode)}>
         <SelectTrigger
-          size="sm"
-          className="h-[26px] w-[72px] shrink-0 gap-1 border-border bg-muted px-1.5 py-0 shadow-none"
+          aria-label={translate(locale, 'inspector.properties.valueKind')}
+          className={cn(SELECT_TRIGGER_CLASS, "h-[26px] w-[72px] shrink-0 gap-1 border-border bg-muted px-1.5 py-0 shadow-none")}
           style={{ fontSize: 12, borderRadius: 4 }}
           data-testid="add-property-type-trigger"
         >
           <SelectValue />
+          <CaretDown className="size-4 opacity-50" aria-hidden="true" />
         </SelectTrigger>
-        <SelectContent position="popper" side="left">
+        <SelectContent className={SELECT_CONTENT_CLASS} side="left">
           {DISPLAY_MODE_OPTIONS.map(opt => {
             const OptIcon = DISPLAY_MODE_ICONS[opt.value]
             return (
-              <SelectItem key={opt.value} value={opt.value}>
-                <OptIcon className="size-3.5 text-muted-foreground" />
+              <SelectItem key={opt.value} value={opt.value} label={opt.label} className={SELECT_ITEM_CLASS}>
+                <OptIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                 {opt.label}
+                <SelectItemIndicator className="absolute right-2 flex size-3.5 items-center justify-center">
+                  <Check className="size-4" aria-hidden="true" />
+                </SelectItemIndicator>
               </SelectItem>
             )
           })}

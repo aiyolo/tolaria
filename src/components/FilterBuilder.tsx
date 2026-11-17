@@ -1,12 +1,16 @@
-import { Plus, X, WarningCircle } from '@phosphor-icons/react'
+import { Check, Plus, X, WarningCircle } from '@phosphor-icons/react'
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { FilterCondition, FilterOp, FilterGroup, FilterNode } from '../types'
 import { compileSafeUserRegex } from '../utils/safeRegex'
 import { FilterFieldCombobox } from './FilterFieldCombobox'
 import { DateValueInput } from './filter-builder/DateValueInput'
+
+const SELECT_TRIGGER_CLASS = "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const SELECT_CONTENT_CLASS = "z-[12000] max-h-(--available-height) min-w-[8rem] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+const SELECT_ITEM_CLASS = "relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 const OPERATORS: { value: FilterOp; label: string }[] = [
   { value: 'equals', label: 'equals' },
@@ -64,22 +68,28 @@ function keyedFilterNodes(children: FilterNode[]): Array<{ key: string; node: Fi
   })
 }
 
-function OperatorSelect({ value, onChange }: {
+function OperatorSelect({ value, label, onChange }: {
   value: FilterOp
+  label: string
   onChange: (v: FilterOp) => void
 }) {
   return (
-    <Select value={value} onValueChange={(v) => onChange(v as FilterOp)}>
+    <Select<string> items={OPERATORS} value={value} onValueChange={(v) => onChange(v as FilterOp)}>
       <SelectTrigger
-        size="sm"
-        className="h-8 shrink-0 gap-1 border-input bg-background px-2 text-sm shadow-none"
+        aria-label={`Operator for ${label}`}
+        className={cn(SELECT_TRIGGER_CLASS, "h-8 shrink-0 gap-1 border-input bg-background px-2 text-sm shadow-none")}
         style={{ minWidth: 120 }}
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper">
+      <SelectContent className={SELECT_CONTENT_CLASS}>
         {OPERATORS.map((o) => (
-          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+          <SelectItem key={o.value} value={o.value} label={o.label} className={SELECT_ITEM_CLASS}>
+            {o.label}
+            <SelectItemIndicator className="absolute right-2 flex size-3.5 items-center justify-center">
+              <Check size={14} aria-hidden="true" />
+            </SelectItemIndicator>
+          </SelectItem>
         ))}
       </SelectContent>
     </Select>
@@ -102,6 +112,7 @@ function TextValueInput({ value, onChange, regexEnabled, regexSupported, invalid
             'h-8 w-full min-w-0 text-sm',
             invalidRegex && 'border-destructive pr-7 focus-visible:ring-destructive/20',
           )}
+          aria-label="Filter value"
           placeholder="value"
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -157,6 +168,7 @@ function FilterRow({ condition, fields, onUpdate, onRemove }: {
       />
       <OperatorSelect
         value={condition.op}
+        label={condition.field}
         onChange={(op) => onUpdate({ ...condition, op, regex: normalizeRegexFlag(op, regexEnabled) })}
       />
       {!NO_VALUE_OPS.has(condition.op) && (
