@@ -3,12 +3,12 @@ import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogBackdrop,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from '@ui-sdk/react/dialog'
+import { useMacosDismissableEscapeSurfaceRef } from '../utils/macosDismissableEscapeSurface'
 import type { McpStatus } from '../hooks/useMcpStatus'
 import { createTranslator, type AppLocale } from '../lib/i18n'
 
@@ -98,7 +98,8 @@ function McpSetupActions(options: McpSetupActionsProps) {
   const t = createTranslator(locale)
 
   return (
-    <DialogFooter
+    <div
+      data-slot="dialog-footer"
       className="shrink-0 flex-row flex-wrap items-center justify-end gap-2 sm:justify-end"
       data-testid="mcp-setup-actions"
     >
@@ -112,6 +113,7 @@ function McpSetupActions(options: McpSetupActionsProps) {
           onClick={onDisconnect}
           disabled={buttonsDisabled}
           data-testid="mcp-setup-disconnect"
+          data-agent-confirm={secondaryLabel ?? undefined}
         >
           {disconnectBusy ? t('mcp.setup.disconnecting') : secondaryLabel}
         </Button>
@@ -119,7 +121,7 @@ function McpSetupActions(options: McpSetupActionsProps) {
       <Button type="button" autoFocus onClick={onConnect} disabled={buttonsDisabled} data-testid="mcp-setup-connect">
         {connectBusy ? t('mcp.setup.connecting') : primaryLabel}
       </Button>
-    </DialogFooter>
+    </div>
   )
 }
 
@@ -142,6 +144,7 @@ export function McpSetupDialog(options: McpSetupDialogProps) {
   } = options
   const t = createTranslator(locale)
   const copy = actionCopy(status, t)
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
   const connectBusy = busyAction === 'connect'
   const disconnectBusy = busyAction === 'disconnect'
   const buttonsDisabled = busyAction !== null || status === 'checking'
@@ -157,18 +160,19 @@ export function McpSetupDialog(options: McpSetupDialogProps) {
         if (!next) onClose()
       }}
     >
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
       <DialogContent
-        showCloseButton={false}
-        className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-[520px]"
+        ref={surfaceRef}
+        className="fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[520px]"
         data-testid="mcp-setup-dialog"
       >
-        <DialogHeader className="shrink-0">
+        <div data-slot="dialog-header" className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck size={18} />
             {copy.title}
           </DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
+        </div>
 
         <div
           className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 text-sm leading-6 text-muted-foreground"

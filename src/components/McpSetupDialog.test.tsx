@@ -1,6 +1,16 @@
-import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createAgent } from '@ui-sdk/react/agent'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { McpSetupDialog } from './McpSetupDialog'
+
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
+let approveDisconnect = false
+const agent = createAgent({ allow: (step) => !step.confirm || approveDisconnect })
+
+afterEach(cleanup)
 
 const MANUAL_CONFIG = JSON.stringify({
   mcpServers: {
@@ -166,5 +176,75 @@ describe('McpSetupDialog', () => {
     )
 
     expect(onLoadManualConfig).toHaveBeenCalledOnce()
+  })
+
+  it('lets an agent name the dialog, press real actions and gate disconnect behind confirmation', async () => {
+    const onConnect = vi.fn()
+    const onDisconnect = vi.fn()
+    const onCopyManualConfig = vi.fn()
+    render(
+      <McpSetupDialog
+        open
+        status="installed"
+        busyAction={null}
+        manualConfigSnippet={MANUAL_CONFIG}
+        onClose={vi.fn()}
+        onConnect={onConnect}
+        onDisconnect={onDisconnect}
+        onCopyManualConfig={onCopyManualConfig}
+      />,
+    )
+
+    const components = agent
+      .snapshot()
+      .filter((entry) => !entry.offPage && entry.component !== 'more')
+    for (const entry of components) {
+      expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy()
+    }
+    const labels = components.map((entry) => entry.label)
+    for (const label of [
+      'Manage External AI Tools',
+      'Cancel',
+      'Disconnect',
+      'Reconnect External AI Tools',
+      'Copy standard config',
+    ]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label)
+    }
+    const dialog = components.find((entry) => entry.component === 'dialog')
+    expect(dialog, 'MCP setup dialog is missing from the snapshot').toBeTruthy()
+
+    await act(async () => {
+      const result = await agent.act({
+        steps: [
+          { ref: dialog!.ref, action: 'press', args: ['Reconnect External AI Tools'] },
+          { ref: dialog!.ref, action: 'press', args: ['Copy standard config'] },
+        ],
+      })
+      expect(result.ok, result.error?.message).toBe(true)
+    })
+    expect(onConnect).toHaveBeenCalledOnce()
+    expect(onCopyManualConfig).toHaveBeenCalledOnce()
+
+    const disconnect = {
+      steps: [{ ref: dialog!.ref, action: 'press', args: ['Disconnect'] }],
+    }
+    let refusedOk = true
+    await act(async () => {
+      refusedOk = (await agent.act(disconnect)).ok
+    })
+    expect(refusedOk).toBe(false)
+    expect(onDisconnect).not.toHaveBeenCalled()
+
+    approveDisconnect = true
+    try {
+      await act(async () => {
+        const result = await agent.act(disconnect)
+        expect(result.ok, result.error?.message).toBe(true)
+      })
+    } finally {
+      approveDisconnect = false
+    }
+    expect(onDisconnect).toHaveBeenCalledOnce()
   })
 })

@@ -1,13 +1,16 @@
-import { ArrowsOut as Maximize2, PencilSimpleLine } from '@phosphor-icons/react'
+import { ArrowsOut as Maximize2, PencilSimpleLine, X } from '@phosphor-icons/react'
 import { useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogBackdrop,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
+} from '@ui-sdk/react/dialog'
+import { Button } from '@/components/ui/button'
+import { useMacosDismissableEscapeSurfaceRef } from '../utils/macosDismissableEscapeSurface'
 import { APP_COMMAND_EVENT_NAME, APP_COMMAND_IDS } from '../hooks/appCommandDispatcher'
 import { translate } from '../lib/i18n'
 import { trackEvent } from '../lib/telemetry'
@@ -209,25 +212,39 @@ function MermaidRawEditorButton() {
 }
 
 function MermaidLightbox({ svg }: { svg: string }) {
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          aria-label="Open Mermaid diagram"
-          className="mermaid-diagram__expand-button"
-          size="icon-sm"
-          title="Open diagram"
-          type="button"
-          variant="outline"
-        >
-          <Maximize2 aria-hidden="true" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="mermaid-diagram__dialog" showCloseButton>
+      <DialogTrigger
+        aria-label="Open Mermaid diagram"
+        render={
+          <Button
+            className="mermaid-diagram__expand-button"
+            size="icon-sm"
+            title="Open diagram"
+            type="button"
+            variant="outline"
+          >
+            <Maximize2 aria-hidden="true" />
+          </Button>
+        }
+      />
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        ref={surfaceRef}
+        initialFocus="content"
+        className="mermaid-diagram__dialog fixed top-[50%] left-[50%] z-50 grid max-h-[90vh] max-w-[90vw] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-auto rounded-lg border bg-background p-6 shadow-lg outline-none"
+      >
         <DialogTitle className="sr-only">Mermaid diagram</DialogTitle>
         <DialogDescription className="sr-only">
           Expanded view of the rendered Mermaid diagram.
         </DialogDescription>
+        <DialogClose
+          aria-label="Close"
+          className="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden"
+        >
+          <X aria-hidden="true" />
+        </DialogClose>
         <MermaidSvgViewport
           ariaLabel="Expanded Mermaid diagram"
           className="mermaid-diagram__dialog-viewport"
