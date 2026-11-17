@@ -2,6 +2,7 @@ import { closestCenter, DndContext, type DragEndEvent, type useSensors } from '@
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowLeft, ArrowRight, Palette, PencilSimple, Plus, SidebarSimple, Trash } from '@phosphor-icons/react'
+import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator } from '@ui-sdk/react/menu'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { ActionTooltip } from '@/components/ui/action-tooltip'
 import { Button } from '@/components/ui/button'
@@ -11,13 +12,13 @@ import { type AppLocale, translate } from '../../lib/i18n'
 import type { SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../../types'
 import { MACOS_TRAFFIC_LIGHT_SAFE_PADDING } from '../../utils/platform'
 import { viewIdentityKey, viewSelectionForView } from '../../utils/viewIdentity'
-import { getContextMenuPositionStyle } from '../contextMenuPosition'
 import { isSelectionActive } from '../SidebarParts'
 import { TypeCustomizePopover } from '../TypeCustomizePopover'
 import { SidebarGroupHeader } from './SidebarGroupHeader'
 import { SidebarViewItem } from './SidebarViewItem'
 import { computeReorder } from './sidebarHooks'
 import { SIDEBAR_SECTION_CONTENT_PADDING_BOTTOM } from './sidebarStyles'
+import { getSidebarMenuSessionKey, toSidebarMenuAnchor } from './SidebarViewActions'
 
 export { FavoritesSection } from './FavoritesSection'
 export { SidebarTopNav } from './SidebarTopNav'
@@ -32,8 +33,8 @@ const HISTORY_BACK_SHORTCUT = getAppCommandShortcutDisplay(APP_COMMAND_IDS.viewG
 const HISTORY_FORWARD_SHORTCUT = getAppCommandShortcutDisplay(APP_COMMAND_IDS.viewGoForward)
 const SIDEBAR_TYPE_CONTEXT_MENU_SURFACE_CLASSNAME =
   'fixed z-50 inline-flex w-fit max-w-[calc(100vw-16px)] flex-col rounded-md border bg-popover p-1 shadow-md'
-const SIDEBAR_TYPE_CONTEXT_MENU_BUTTON_CLASSNAME =
-  'h-auto w-auto max-w-full justify-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-normal'
+const SIDEBAR_TYPE_CONTEXT_MENU_ITEM_CLASSNAME =
+  'flex h-auto w-full max-w-full cursor-default items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-normal'
 
 export function ViewsSection(options: {
   views: ViewFile[]
@@ -296,45 +297,50 @@ export const ContextMenuOverlay = ({
 }) => {
   if (!pos || !type) return null
 
+  const anchor = toSidebarMenuAnchor(pos)
+  const runAction = (value: string) => {
+    if (value === 'rename') onStartRename(type)
+    else if (value === 'customize') onOpenCustomize(type)
+    else if (value === 'delete') onDelete(type)
+  }
+
   return (
-    <div
-      ref={innerRef}
-      className={SIDEBAR_TYPE_CONTEXT_MENU_SURFACE_CLASSNAME}
-      style={getContextMenuPositionStyle(pos)}
-      data-testid="sidebar-type-context-menu"
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={SIDEBAR_TYPE_CONTEXT_MENU_BUTTON_CLASSNAME}
-        onClick={() => onStartRename(type)}
+    <Menu key={getSidebarMenuSessionKey(pos)} defaultOpen onAction={runAction}>
+      <MenuContent
+        ref={innerRef}
+        anchor={anchor}
+        collisionPadding={8}
+        aria-label={translate(locale, 'sidebar.group.types')}
+        className={SIDEBAR_TYPE_CONTEXT_MENU_SURFACE_CLASSNAME}
+        data-testid="sidebar-type-context-menu"
+        data-anchor-x={anchor.x}
+        data-anchor-y={anchor.y}
       >
-        <PencilSimple size={14} />
-        {translate(locale, 'sidebar.action.renameType')}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={SIDEBAR_TYPE_CONTEXT_MENU_BUTTON_CLASSNAME}
-        onClick={() => onOpenCustomize(type)}
-      >
-        <Palette size={14} />
-        {translate(locale, 'sidebar.action.customizeIconColor')}
-      </Button>
-      <hr className="my-1 h-px border-0 bg-border" />
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={`${SIDEBAR_TYPE_CONTEXT_MENU_BUTTON_CLASSNAME} text-destructive hover:text-destructive`}
-        onClick={() => onDelete(type)}
-      >
-        <Trash size={14} />
-        {translate(locale, 'sidebar.action.deleteType')}
-      </Button>
-    </div>
+        <MenuItem value="rename" className={SIDEBAR_TYPE_CONTEXT_MENU_ITEM_CLASSNAME}>
+          <MenuItemIcon>
+            <PencilSimple size={14} />
+          </MenuItemIcon>
+          {translate(locale, 'sidebar.action.renameType')}
+        </MenuItem>
+        <MenuItem value="customize" className={SIDEBAR_TYPE_CONTEXT_MENU_ITEM_CLASSNAME}>
+          <MenuItemIcon>
+            <Palette size={14} />
+          </MenuItemIcon>
+          {translate(locale, 'sidebar.action.customizeIconColor')}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          value="delete"
+          destructive
+          className={`${SIDEBAR_TYPE_CONTEXT_MENU_ITEM_CLASSNAME} text-destructive hover:text-destructive`}
+        >
+          <MenuItemIcon>
+            <Trash size={14} />
+          </MenuItemIcon>
+          {translate(locale, 'sidebar.action.deleteType')}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   )
 }
 

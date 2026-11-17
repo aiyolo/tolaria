@@ -4,6 +4,7 @@
  * Desktop shows everything.
  */
 
+import { PRODUCT_FEATURES } from './productFeatures'
 import type { VaultBackendKind } from './vaultBackend/types'
 
 export interface PlatformCapabilities {
@@ -36,11 +37,11 @@ export function resolvePlatformCapabilities(backendKind: VaultBackendKind): Plat
 
   return {
     git: isDesktop,
-    mcp: isDesktop,
-    updater: isDesktop,
+    mcp: isDesktop && PRODUCT_FEATURES.mcp,
+    updater: isDesktop && PRODUCT_FEATURES.autoUpdate,
     multiWindow: isDesktop,
-    openCode: isDesktop,
-    cliAgents: isDesktop,
+    openCode: isDesktop && PRODUCT_FEATURES.aiAgents,
+    cliAgents: isDesktop && PRODUCT_FEATURES.aiAgents,
     perNoteEditors: !isDesktop,
     offlineRead: backendKind === 'remote',
   }

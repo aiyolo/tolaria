@@ -1,8 +1,7 @@
-import { useCallback, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { FolderNode } from '../../types'
 import type { FolderFileActions } from '../../hooks/useFileActions'
 import { requestCreateNoteInFolder } from '../../hooks/noteCreationRequests'
-import { useSidebarContextMenu } from '../sidebar/sidebarHooks'
 
 interface UseFolderContextMenuInput {
   onDeleteFolder?: (folderPath: string, rootPath?: string) => void
@@ -12,6 +11,46 @@ interface UseFolderContextMenuInput {
   canRenameDeleteFolder?: (folderPath: string, rootPath?: string) => boolean
 }
 
+interface FolderMenuTarget {
+  path: string
+  rootPath?: string
+}
+
+interface FolderMenuOpenState {
+  target: FolderMenuTarget
+  x: number
+  y: number
+}
+
+const MENU_VIEWPORT_PADDING = 8
+
+function readOverlayZoom(): number {
+  const styles = getComputedStyle(document.documentElement)
+  const candidates = [
+    styles.getPropertyValue('--tolaria-overlay-zoom-factor').trim(),
+    styles.getPropertyValue('zoom').trim(),
+    document.documentElement.style.getPropertyValue('zoom').trim(),
+  ]
+  for (const value of candidates) {
+    if (!value || value === 'normal') continue
+    const parsed = Number.parseFloat(value)
+    const zoom = value.endsWith('%') ? parsed / 100 : parsed
+    if (Number.isFinite(zoom) && zoom > 0) return zoom
+  }
+  return 1
+}
+
+function toMenuAnchor(event: { clientX: number; clientY: number }) {
+  const zoom = readOverlayZoom()
+  const width = (window.visualViewport?.width ?? window.innerWidth) / zoom
+  const height = (window.visualViewport?.height ?? window.innerHeight) / zoom
+  const clamp = (value: number, viewportSize: number) => Math.min(
+    Math.max(value / zoom, MENU_VIEWPORT_PADDING),
+    Math.max(MENU_VIEWPORT_PADDING, viewportSize - MENU_VIEWPORT_PADDING),
+  )
+  return { x: clamp(event.clientX, width), y: clamp(event.clientY, height) }
+}
+
 export function useFolderContextMenu({
   onDeleteFolder,
   folderFileActions,
@@ -19,16 +58,17 @@ export function useFolderContextMenu({
   onStartRenameFolder,
   canRenameDeleteFolder,
 }: UseFolderContextMenuInput) {
-  const {
-    closeContextMenu,
-    contextMenu,
-    contextMenuRef,
-    openContextMenuFromPointer,
-  } = useSidebarContextMenu<{ path: string; rootPath?: string }>()
+  const [contextMenu, setContextMenu] = useState<FolderMenuOpenState | null>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const closeContextMenu = useCallback(() => setContextMenu(null), [])
 
   const handleOpenMenu = useCallback((node: FolderNode, event: ReactMouseEvent<HTMLElement>) => {
-    openContextMenuFromPointer({ path: node.path, rootPath: node.rootPath }, event)
-  }, [openContextMenuFromPointer])
+    event.preventDefault()
+    event.stopPropagation()
+    const anchor = toMenuAnchor(event)
+    setContextMenu({ target: { path: node.path, rootPath: node.rootPath }, ...anchor })
+  }, [])
 
   const handleCreateNoteFromMenu = useCallback((folderPath: string, rootPath?: string) => {
     closeContextMenu()
@@ -59,13 +99,14 @@ export function useFolderContextMenu({
     closeContextMenu()
     folderFileActions?.copyFolderPath(folderPath, rootPath)
   }, [closeContextMenu, folderFileActions])
-  const menu = contextMenu ? {
+
+  const menu = useMemo(() => contextMenu ? {
     path: contextMenu.target.path,
     rootPath: contextMenu.target.rootPath,
-    x: contextMenu.pos.x,
-    y: contextMenu.pos.y,
+    x: contextMenu.x,
+    y: contextMenu.y,
     canRenameDelete: canRenameDeleteFolder?.(contextMenu.target.path, contextMenu.target.rootPath) ?? true,
-  } : null
+  } : null, [canRenameDeleteFolder, contextMenu])
 
   return {
     closeContextMenu,
@@ -77,6 +118,6 @@ export function useFolderContextMenu({
     handleOpenMenu,
     handleRevealFromMenu,
     handleRenameFromMenu,
-    menuRef: contextMenuRef,
+    menuRef,
   }
 }

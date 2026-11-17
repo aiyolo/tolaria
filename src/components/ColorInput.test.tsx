@@ -7,43 +7,26 @@ describe('ColorSwatch', () => {
     render(<ColorSwatch color="#3b82f6" />)
     const swatch = screen.getByTestId('color-swatch')
     expect(swatch).toBeTruthy()
-    // Browser normalizes hex to rgb() in computed style
-    expect(swatch.style.background).toBeTruthy()
+    expect((swatch as HTMLElement).style.background).toBe('rgb(59, 130, 246)')
   })
 
-  it('contains a hidden color input', () => {
+  it('uses a named ui-sdk color picker instead of a native color input', () => {
     render(<ColorSwatch color="#ff0000" />)
-    const input = screen.getByTestId('color-picker-input') as HTMLInputElement
-    expect(input.type).toBe('color')
-    expect(input.value).toBe('#ff0000')
+    expect(document.querySelector('input[type="color"]')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Selected color: #ff0000' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Selected color: #ff0000' }).length).toBeGreaterThan(0)
   })
 
-  it('calls onChange when color is picked', () => {
+  it('calls onChange when a color is committed in the picker', async () => {
     const onChange = vi.fn()
     render(<ColorSwatch color="#ff0000" onChange={onChange} />)
-    const input = screen.getByTestId('color-picker-input') as HTMLInputElement
-    fireEvent.change(input, { target: { value: '#00ff00' } })
+    fireEvent.click(screen.getByTestId('color-swatch'))
+
+    const hex = await screen.findByRole('textbox', { name: 'Color' })
+    fireEvent.change(hex, { target: { value: '#00ff00' } })
+    fireEvent.keyDown(hex, { key: 'Enter' })
+
     expect(onChange).toHaveBeenCalledWith('#00ff00')
-  })
-
-  it('opens color input on Enter key', () => {
-    const clickSpy = vi.fn()
-    render(<ColorSwatch color="#ff0000" />)
-    const input = screen.getByTestId('color-picker-input') as HTMLInputElement
-    input.click = clickSpy
-    const swatch = screen.getByTestId('color-swatch')
-    fireEvent.keyDown(swatch, { key: 'Enter' })
-    expect(clickSpy).toHaveBeenCalled()
-  })
-
-  it('opens color input on Space key', () => {
-    const clickSpy = vi.fn()
-    render(<ColorSwatch color="#ff0000" />)
-    const input = screen.getByTestId('color-picker-input') as HTMLInputElement
-    input.click = clickSpy
-    const swatch = screen.getByTestId('color-swatch')
-    fireEvent.keyDown(swatch, { key: ' ' })
-    expect(clickSpy).toHaveBeenCalled()
   })
 })
 
@@ -74,11 +57,15 @@ describe('ColorEditableValue', () => {
     expect(screen.getByTestId('color-text-input')).toBeTruthy()
   })
 
-  it('updates value when color is picked', () => {
+  it('updates value when color is picked', async () => {
     const onSave = vi.fn()
     render(<ColorEditableValue value="#ff0000" isEditing={false} onStartEdit={vi.fn()} onSave={onSave} onCancel={vi.fn()} />)
-    const input = screen.getByTestId('color-picker-input') as HTMLInputElement
-    fireEvent.change(input, { target: { value: '#00ff00' } })
+    fireEvent.click(screen.getByTestId('color-swatch'))
+
+    const hex = await screen.findByRole('textbox', { name: 'Color' })
+    fireEvent.change(hex, { target: { value: '#00ff00' } })
+    fireEvent.keyDown(hex, { key: 'Enter' })
+
     expect(onSave).toHaveBeenCalledWith('#00ff00')
   })
 

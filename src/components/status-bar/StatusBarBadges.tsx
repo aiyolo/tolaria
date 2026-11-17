@@ -10,7 +10,7 @@ import {
   Terminal,
   Warning as AlertTriangle,
 } from '@phosphor-icons/react'
-import { useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { ActionTooltip, type ActionTooltipCopy } from '@/components/ui/action-tooltip'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,8 @@ import type { GitRemoteStatus, LastCommitInfo, SyncStatus } from '../../types'
 import { openExternalUrl } from '../../utils/url'
 import { hasOfflineRead } from '../../lib/offline/offlineMode'
 import type { GitRepositoryOption } from '../../utils/gitRepositories'
-import { useDismissibleLayer } from './useDismissibleLayer'
+import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
+import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover'
 import { ICON_STYLE, SEP_STYLE } from './styles'
 
 const SYNC_LABEL_KEYS = new Map<SyncStatus, TranslationKey>([
@@ -549,14 +550,18 @@ function GitStatusPopup({
   onPull?: () => void
   onClose: () => void
 }) {
+  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
   return (
-    <div
+    <PopoverContent
+      ref={surfaceRef}
       data-testid="git-status-popup"
+      side="top"
+      align="start"
+      sideOffset={4}
+      aria-label={translate(locale, 'status.sync.status', {
+        status: syncStatusText(locale, status),
+      })}
       style={{
-        position: 'absolute',
-        bottom: '100%',
-        left: 0,
-        marginBottom: 4,
         background: 'var(--sidebar)',
         border: '1px solid var(--border)',
         borderRadius: 6,
@@ -583,7 +588,7 @@ function GitStatusPopup({
         })}
       </div>
       <PullAction remoteStatus={remoteStatus} locale={locale} onPull={onPull} onClose={onClose} />
-    </div>
+    </PopoverContent>
   )
 }
 
@@ -778,52 +783,50 @@ export function SyncBadge(options: {
     compact = false,
     locale = 'en',
   } = options
-  const [showPopup, setShowPopup] = useState(false)
-  const popupRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
   const isSyncing = status === 'syncing'
+  const tooltipCopy = syncBadgeTooltipCopy(locale, status)
 
-  useDismissibleLayer(showPopup, popupRef, () => setShowPopup(false))
-
-  const handleClick = () => {
-    if (status === 'conflict') {
-      onOpenConflictResolver?.()
+  const handleOpenChange = (next: boolean, details: { reason: string; cancel: () => void }) => {
+    if (next && (status === 'conflict' || status === 'pull_required')) {
+      details.cancel()
+      if (status === 'conflict') onOpenConflictResolver?.()
+      else onPullAndPush?.()
       return
     }
 
-    if (status === 'pull_required') {
-      onPullAndPush?.()
-      return
-    }
-
-    setShowPopup((value) => !value)
+    setOpen(next)
   }
 
   return (
-    <div ref={popupRef} style={{ position: 'relative' }}>
-      <StatusBarAction
-        copy={syncBadgeTooltipCopy(locale, status)}
-        onClick={handleClick}
-        testId="status-sync"
-        compact={compact}
-      >
-        <span style={ICON_STYLE}>
-          <SyncStatusIcon status={status} color={syncIconColor(status)} spinning={isSyncing} />
-          {compact ? null : formatSyncLabel(locale, status, lastSyncTime)}
-        </span>
-      </StatusBarAction>
-      {showPopup && (
-        <GitStatusPopup
-          status={status}
-          remoteStatus={remoteStatus ?? null}
-          repositories={repositories}
-          selectedRepositoryPath={selectedRepositoryPath}
-          onRepositoryChange={onRepositoryChange}
-          locale={locale}
-          onPull={onTriggerSync}
-          onClose={() => setShowPopup(false)}
-        />
-      )}
-    </div>
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <ActionTooltip copy={tooltipCopy} side="top">
+        <PopoverTrigger
+          type="button"
+          className={cn(
+            'h-auto gap-1 rounded-sm px-1 py-0.5 text-[12px] font-medium text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground data-[open]:bg-[var(--hover)]',
+            compact && 'h-6 gap-0.5 px-0.5',
+          )}
+          aria-label={tooltipCopy.label}
+          data-testid="status-sync"
+        >
+          <span style={ICON_STYLE}>
+            <SyncStatusIcon status={status} color={syncIconColor(status)} spinning={isSyncing} />
+            {compact ? null : formatSyncLabel(locale, status, lastSyncTime)}
+          </span>
+        </PopoverTrigger>
+      </ActionTooltip>
+      <GitStatusPopup
+        status={status}
+        remoteStatus={remoteStatus ?? null}
+        repositories={repositories}
+        selectedRepositoryPath={selectedRepositoryPath}
+        onRepositoryChange={onRepositoryChange}
+        locale={locale}
+        onPull={onTriggerSync}
+        onClose={() => setOpen(false)}
+      />
+    </Popover>
   )
 }
 

@@ -9,6 +9,7 @@ import {
 import type { NoteSearchResult } from "../hooks/useNoteSearch";
 import { useNoteSearch } from "../hooks/useNoteSearch";
 import type { AppLocale } from "../lib/i18n";
+import { translate } from "../lib/i18n";
 import type { VaultEntry } from "../types";
 import {
 	QuickOpenPaletteDialog,
@@ -39,25 +40,6 @@ function useQuickOpenInputFocus(inputRef: RefObject<HTMLInputElement | null>) {
 		const focusTimer = setTimeout(() => inputRef.current?.focus(), 50);
 		return () => clearTimeout(focusTimer);
 	}, [inputRef]);
-}
-
-function useQuickOpenBackdrop(
-	rootRef: RefObject<HTMLDivElement | null>,
-	onClose: () => void,
-) {
-	useEffect(() => {
-		const root = rootRef.current;
-		return root ? closeOnBackdrop(root, onClose) : undefined;
-	}, [rootRef, onClose]);
-}
-
-function useQuickOpenSurface(
-	inputRef: RefObject<HTMLInputElement | null>,
-	rootRef: RefObject<HTMLDivElement | null>,
-	onClose: () => void,
-) {
-	useQuickOpenInputFocus(inputRef);
-	useQuickOpenBackdrop(rootRef, onClose);
 }
 
 function useQuickOpenCreateAction({
@@ -129,17 +111,6 @@ function useQuickOpenKeyboard({
 	}, []);
 }
 
-function closeOnBackdrop(
-	root: HTMLDivElement,
-	onClose: () => void,
-): () => void {
-	const handleRootClick = (event: MouseEvent) => {
-		if (event.target === root) onClose();
-	};
-	root.addEventListener("click", handleRootClick);
-	return () => root.removeEventListener("click", handleRootClick);
-}
-
 export function QuickOpenPalette(props: QuickOpenPaletteProps) {
 	if (!props.open) return null;
 
@@ -156,30 +127,45 @@ function QuickOpenPaletteContent({
 }: QuickOpenPaletteProps) {
 	const [query, setQuery] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
-	const rootRef = useRef<HTMLDivElement>(null);
+	const closeRequestedRef = useRef(false);
+	const finalFocusRef = useRef<HTMLElement | null>(
+		typeof document === "undefined"
+			? null
+			: (document.activeElement as HTMLElement | null),
+	);
 	const { results, selectedIndex, setSelectedIndex, handleKeyDown } =
 		useNoteSearch(entries, query);
+	const requestClose = useCallback(() => {
+		if (closeRequestedRef.current) return;
+		closeRequestedRef.current = true;
+		onClose();
+	}, [onClose]);
 	const createAction = useQuickOpenCreateAction({
 		query,
 		isLoading,
 		resultCount: results.length,
 		onCreateNote,
-		onClose,
+		onClose: requestClose,
 	});
 
-	useQuickOpenSurface(inputRef, rootRef, onClose);
+	useQuickOpenInputFocus(inputRef);
 
 	useQuickOpenKeyboard({
 		results,
 		selectedIndex,
 		onSelect,
-		onClose,
+		onClose: requestClose,
 		handleKeyDown,
 		createFromQuery: createAction.create,
 	});
 
 	return (
-		<QuickOpenPaletteDialog rootRef={rootRef} onClose={onClose}>
+		<QuickOpenPaletteDialog
+			onClose={requestClose}
+			title={translate(locale, "noteList.searchPlaceholder")}
+			initialFocus={() => inputRef.current}
+			finalFocus={() => finalFocusRef.current}
+		>
 			<QuickOpenPalettePanel
 				inputRef={inputRef}
 				query={query}
@@ -188,7 +174,7 @@ function QuickOpenPaletteContent({
 				selectedIndex={selectedIndex}
 				isLoading={isLoading}
 				onQueryChange={setQuery}
-				onSelect={(entry) => selectAndClose(entry, onSelect, onClose)}
+				onSelect={(entry) => selectAndClose(entry, onSelect, requestClose)}
 				onSelectedIndexChange={setSelectedIndex}
 				createAction={{
 					canCreate: createAction.canCreate,

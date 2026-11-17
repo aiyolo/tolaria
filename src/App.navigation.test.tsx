@@ -54,10 +54,11 @@ describe("App.navigation", () => {
 		await waitFor(() => {
 			expect(getHeader()).toHaveTextContent("Alpha");
 		});
+		// The editor chunk can arrive after the initial app-ready wait in a full parallel run.
 		const editor = await screen.findByTestId(
 			"mock-editor",
 			{},
-			{ timeout: SLOW_APP_READY_TIMEOUT_MS },
+			{ timeout: SLOW_APP_READY_TIMEOUT_MS * 2 },
 		);
 		editor.focus();
 		expect(editor).toHaveFocus();
@@ -86,7 +87,8 @@ describe("App.navigation", () => {
 		await waitFor(() => {
 			expect(getHeader()).toHaveTextContent("Inbox");
 		});
-	}, 10_000);
+		// This flow mounts the editor twice and is slower in the full parallel run.
+	}, 30_000);
 
 	it("opens favorites directly into Neighborhood mode", async () => {
 		configureNeighborhoodFavoritesVault();
@@ -149,6 +151,7 @@ describe("App.navigation", () => {
 		});
 	});
 
+	// Organizing waits for the editor and a possible note switch; keep this long test explicit.
 	it("auto-advances to the next inbox item after organizing when the setting is enabled", async () => {
 		configureNeighborhoodVault();
 		mockCommandResults.get_settings = createSettings({
@@ -188,8 +191,9 @@ describe("App.navigation", () => {
 		await waitFor(() => {
 			expect(window.__laputaTest?.activeTabPath).toBe("/vault/beta.md");
 		});
-	}, 10_000);
+	}, 30_000);
 
+	// A delayed save must not race the manual selection; keep this long test explicit.
 	it("keeps the manually selected note after organizing finishes later", async () => {
 		configureNeighborhoodVault();
 		mockCommandResults.get_settings = createSettings({
@@ -248,7 +252,7 @@ describe("App.navigation", () => {
 		});
 
 		expect(window.__laputaTest?.activeTabPath).toBe("/vault/gamma.md");
-	}, 10_000);
+	}, 30_000);
 
 	it("renders status bar", async () => {
 		render(<App />);
@@ -407,7 +411,7 @@ describe("App.navigation", () => {
 	});
 
 	it("updates the main-window size constraints when the view mode changes", async () => {
-		const { invoke } = (await import("@tauri-apps/api/core")) as {
+		const { invoke } = (await import("@tauri-apps/api/core")) as unknown as {
 			invoke: ReturnType<typeof vi.fn>;
 		};
 
@@ -440,7 +444,7 @@ describe("App.navigation", () => {
 	});
 
 	it("does not ask Windows to grow the native window when toggling Properties", async () => {
-		const { invoke } = (await import("@tauri-apps/api/core")) as {
+		const { invoke } = (await import("@tauri-apps/api/core")) as unknown as {
 			invoke: ReturnType<typeof vi.fn>;
 		};
 		const originalUserAgent = navigator.userAgent;

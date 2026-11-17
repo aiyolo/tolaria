@@ -307,6 +307,12 @@ describe('DynamicPropertiesPanel', () => {
       makeEntry({ path: '/vault/topic.md', title: 'Topic', isA: 'Type' }),
     ]
 
+    function openTypeCombobox() {
+      const trigger = screen.getByTestId('type-selector').querySelector<HTMLButtonElement>('button[data-slot="combobox-trigger"]')
+      if (!trigger) throw new Error('type selector trigger is missing')
+      fireEvent.click(trigger)
+    }
+
     it('renders workspace selector before type selector when multiple workspaces are available', () => {
       const personalWorkspace = {
         id: 'personal',
@@ -348,12 +354,12 @@ describe('DynamicPropertiesPanel', () => {
     it('renders as dropdown when editable', () => {
       renderPanel({ entries: typeEntries, onUpdateProperty })
       expect(screen.getByTestId('type-selector')).toBeInTheDocument()
-      expect(screen.getByRole('combobox')).toBeInTheDocument()
+      expect(screen.getByTestId('type-selector').querySelector('button[data-slot="combobox-trigger"]')).toBeInTheDocument()
     })
 
     it('shows available types in dropdown', () => {
       renderPanel({ entries: typeEntries, onUpdateProperty })
-      fireEvent.click(screen.getByRole('combobox'))
+      openTypeCombobox()
       expect(screen.getByRole('option', { name: 'None' })).toBeInTheDocument()
       expect(screen.getByRole('option', { name: 'Person' })).toBeInTheDocument()
       expect(screen.getByRole('option', { name: 'Project' })).toBeInTheDocument()
@@ -361,7 +367,7 @@ describe('DynamicPropertiesPanel', () => {
     })
 
     function openAndSelect(optionName: string) {
-      fireEvent.click(screen.getByRole('combobox'))
+      openTypeCombobox()
       fireEvent.click(screen.getByRole('option', { name: optionName }))
     }
 
@@ -387,7 +393,7 @@ describe('DynamicPropertiesPanel', () => {
         entries: typeEntries,
         onUpdateProperty,
       })
-      fireEvent.click(screen.getByRole('combobox'))
+      openTypeCombobox()
       expect(screen.getByRole('option', { name: 'CustomType' })).toBeInTheDocument()
     })
 
@@ -410,7 +416,7 @@ describe('DynamicPropertiesPanel', () => {
       })
 
       fireEvent.click(warningButton)
-      expect(screen.getByDisplayValue('Hotel')).toBeInTheDocument()
+      expect(screen.getByPlaceholderText('e.g. Recipe, Book, Habit...')).toHaveValue('Hotel')
 
       fireEvent.click(screen.getByRole('button', { name: 'Create' }))
       await waitFor(() => expect(onCreateMissingType).toHaveBeenCalledWith('Hotel'))

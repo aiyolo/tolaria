@@ -89,7 +89,7 @@ describe('Sidebar View row actions', () => {
     openViewContextMenu({ clientX: 130, clientY: 260 })
 
     const menu = screen.getByTestId('sidebar-view-context-menu')
-    expect(menu.style.left).toBe('100px')
-    expect(menu.style.top).toBe('200px')
+    expect(menu).toHaveAttribute('data-anchor-x', '100')
+    expect(menu).toHaveAttribute('data-anchor-y', '200')
   })
 })

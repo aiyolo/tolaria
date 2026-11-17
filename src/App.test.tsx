@@ -18,6 +18,15 @@ import {
 import { formatShortcutDisplay } from "./hooks/appCommandCatalog";
 import type { ViewDefinition, ViewFile } from "./types";
 
+// jsdom has no Web Animations API; ui-sdk Tabs calls getAnimations when a
+// panel is switched, so report no running animations in this test file.
+if (typeof Element.prototype.getAnimations !== "function") {
+	Object.defineProperty(Element.prototype, "getAnimations", {
+		configurable: true,
+		value: () => [],
+	});
+}
+
 describe("App", () => {
 	it("renders the four-panel layout", async () => {
 		render(<App />);
@@ -48,7 +57,11 @@ describe("App", () => {
 		render(<App />);
 
 		await screen.findByText("All Notes");
-		fireEvent.click(screen.getByRole("button", { name: "Create view" }));
+		// The sidebar lives in the Folders tab of the single left pane.
+		fireEvent.click(await screen.findByRole("tab", { name: /folders/i }));
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Create view" }),
+		);
 		const dialog = await screen.findByRole("dialog");
 		fireEvent.change(
 			within(dialog).getByPlaceholderText(/Active Projects|Reading List/i),
@@ -133,6 +146,7 @@ describe("App", () => {
 		});
 	});
 
+	// The note window loads the editor chunk asynchronously; keep this long test explicit.
 	it(
 		"opens a note window after loading the active vault graph",
 		async () => {
@@ -175,12 +189,12 @@ describe("App", () => {
 				await screen.findByTestId(
 					"blocknote-view",
 					{},
-					{ timeout: SLOW_APP_READY_TIMEOUT_MS },
+					{ timeout: SLOW_APP_READY_TIMEOUT_MS * 2 },
 				),
 			).toHaveAttribute("data-editable", "true");
 			expect(listVault).toHaveBeenCalled();
 		},
-		SLOW_APP_READY_TIMEOUT_MS * 2,
+		SLOW_APP_READY_TIMEOUT_MS * 3,
 	);
 
 	it("shows keyboard shortcut hints", async () => {

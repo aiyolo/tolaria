@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 import {
-	CLAUDE_CODE_ONBOARDING_DISMISSED_STORAGE_NAME,
 	createSettings,
 	expectedDefaultVaultPath,
 	mockCommandResults,
@@ -184,14 +183,13 @@ describe("App.onboarding", () => {
 		);
 	});
 
-	it("persists an existing vault and shows AI onboarding after first-run open", async () => {
+	it("persists an existing vault without showing AI onboarding after first-run open", async () => {
 		const selectedVaultPath = "/Users/mock/Documents/Work Vault";
 		const saveVaultList = vi.fn();
 		const promptSpy = vi
 			.spyOn(window, "prompt")
 			.mockReturnValue("file:///Users/mock/Documents/Work%20Vault");
 
-		localStorage.removeItem(CLAUDE_CODE_ONBOARDING_DISMISSED_STORAGE_NAME);
 		mockCommandResults.load_vault_list = {
 			vaults: [],
 			active_vault: null,
@@ -199,7 +197,6 @@ describe("App.onboarding", () => {
 		};
 		mockCommandResults.check_vault_exists = (args?: { path?: string }) =>
 			args?.path === selectedVaultPath;
-		mockCommandResults.get_ai_agents_status = () => new Promise(() => {});
 		mockCommandResults.save_vault_list = (args?: {
 			list?: {
 				vaults?: Array<{ label: string; path: string }>;
@@ -244,20 +241,14 @@ describe("App.onboarding", () => {
 
 		await waitFor(
 			() => {
-				expect(
-					screen.getByTestId("ai-agents-onboarding-screen"),
-				).toBeInTheDocument();
+				expect(screen.getByTestId("status-settings")).toBeInTheDocument();
 			},
 			{ timeout: SLOW_APP_READY_TIMEOUT_MS },
 		);
-		expect(screen.getByText("Checking AI setup")).toBeInTheDocument();
-		fireEvent.click(screen.getByRole("button", { name: "Set up later" }));
-
-		await waitFor(() => {
-			expect(screen.getByTestId("status-settings")).toBeInTheDocument();
-		});
-		fireEvent.click(screen.getByTestId("status-settings"));
-		expect(screen.getByTestId("settings-panel")).toBeInTheDocument();
+		expect(
+			screen.queryByTestId("ai-agents-onboarding-screen"),
+		).not.toBeInTheDocument();
+		expect(screen.queryByText("Checking AI setup")).not.toBeInTheDocument();
 
 		promptSpy.mockRestore();
 	});

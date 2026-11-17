@@ -15,6 +15,89 @@
   overflow: hidden;
 }
 
+/* Two-column home shell: UI SDK owns the splitter and the navigation tabs. */
+.app__two-column {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app__navigation {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-sidebar);
+}
+
+.app__navigation-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app__navigation-tabs-list {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.app__navigation-tabs-list [data-slot="tabs-tab"] {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.app__navigation-tabs-list [data-slot="tabs-tab"][data-selected] {
+  color: var(--text-primary);
+  background: var(--surface-button);
+}
+
+.app__navigation-panel {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app__navigation-panel > * {
+  flex: 1;
+  min-width: 0;
+  width: auto !important;
+}
+
+.app__navigation-handle {
+  flex: 0 0 4px;
+  width: 4px;
+  background: var(--border-primary);
+  cursor: col-resize;
+}
+
+.app__navigation-handle:hover,
+.app__navigation-handle[data-dragging] {
+  background: var(--accent-solid, var(--text-link));
+}
+
+.app__single-column {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 body.mac-chrome {
   --tolaria-macos-traffic-light-padding: 90px;
 }

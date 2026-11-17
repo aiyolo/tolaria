@@ -1,5 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import {
+  createMenuController,
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+} from '@ui-sdk/react/menu'
 import {
   Archive,
   ArrowSquareOut,
@@ -23,7 +31,6 @@ import { trackEvent } from '../../lib/telemetry'
 import type { VaultEntry } from '../../types'
 import { isMarkdownEntry } from '../../utils/typeDefinitions'
 import type { NoteListContextMenuState } from './NoteListContextMenu'
-import { getContextMenuPositionStyle } from '../contextMenuPosition'
 
 interface NoteListContextMenuItem {
   destructive?: boolean
@@ -40,6 +47,7 @@ interface NoteListContextMenuNodeProps {
   ctxMenu: NoteListContextMenuState | null
   ctxMenuRef: RefObject<HTMLDivElement | null>
   locale: AppLocale
+  returnFocusRef?: RefObject<HTMLElement | null>
   onEnterNeighborhood?: (entry: VaultEntry) => void
   onOpenInNewWindow?: (entry: VaultEntry) => void
   onRequestRename?: (entry: VaultEntry) => void
@@ -255,19 +263,19 @@ function buildContextMenuItems(
   ]
 }
 
-function NoteListContextMenuButton({ item }: { item: NoteListContextMenuItem }) {
+function NoteListContextMenuItem({ item, confirmLabel }: { item: NoteListContextMenuItem; confirmLabel: string }) {
   const IconComponent = item.icon
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className={`flex h-auto w-full cursor-default items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground ${item.destructive ? 'text-destructive hover:text-destructive' : ''}`}
-      onClick={item.onSelect}
+    <MenuItem
+      value={item.label}
+      destructive={item.destructive}
+      className={`flex h-auto w-full cursor-default items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm ${item.destructive ? 'text-destructive hover:text-destructive' : ''}`}
+      data-agent-confirm={item.destructive ? confirmLabel : undefined}
     >
-      <IconComponent size={16} weight={item.iconWeight} className="shrink-0" />
+      <MenuItemIcon><span aria-hidden="true"><IconComponent size={16} weight={item.iconWeight} className="shrink-0" /></span></MenuItemIcon>
       <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
       {item.shortcut && <span className="ml-4 shrink-0 text-xs text-muted-foreground">{item.shortcut}</span>}
-    </Button>
+    </MenuItem>
   )
 }
 
@@ -276,6 +284,7 @@ export function NoteListContextMenuNode(props: NoteListContextMenuNodeProps) {
     ctxMenu,
     ctxMenuRef,
     locale,
+    returnFocusRef,
     onEnterNeighborhood,
     onOpenInNewWindow,
     onRequestRename,
@@ -290,6 +299,13 @@ export function NoteListContextMenuNode(props: NoteListContextMenuNodeProps) {
     onCopyGitUrl,
     onClose,
   } = props
+  const [controller] = useState(() => createMenuController<NoteListContextMenuState>())
+
+  useEffect(() => {
+    if (!ctxMenu) return
+    void controller.open({ payload: ctxMenu, anchor: { x: ctxMenu.x, y: ctxMenu.y } })
+    return () => { controller.close() }
+  }, [controller, ctxMenu])
 
   if (!ctxMenu) return null
 
@@ -314,17 +330,48 @@ export function NoteListContextMenuNode(props: NoteListContextMenuNodeProps) {
     canCopyGitUrl,
     onCopyGitUrl,
   }, entry, selectAction)
+  const regularItems = items.filter((item) => !item.destructive)
+  const destructiveItems = items.filter((item) => item.destructive)
 
-  return createPortal(
-    <div
-      ref={ctxMenuRef}
-      className="fixed z-[12000] rounded-md border bg-popover p-1 shadow-md"
-      style={getContextMenuPositionStyle(ctxMenu, { minWidth: 240 })}
-      data-testid="note-list-context-menu"
+  return (
+    <Menu
+      controller={controller}
+      container={document.body}
+      onAction={(value) => { items.find((item) => item.label === value)?.onSelect() }}
+      onOpenChange={(open) => { if (!open) onClose() }}
     >
-      {items.map((item) => <NoteListContextMenuButton key={item.label} item={item} />)}
-    </div>,
-    document.body,
+      <MenuContent
+        ref={ctxMenuRef}
+        aria-label={entry.title}
+        className="z-[12000] min-w-[240px] rounded-md border bg-popover p-1 shadow-md"
+        collisionPadding={8}
+        data-testid="note-list-context-menu"
+        data-anchor-x={ctxMenu.x}
+        data-anchor-y={ctxMenu.y}
+        finalFocus={() => returnFocusRef?.current ?? undefined}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.stopPropagation()
+        }}
+      >
+        <MenuGroup>
+          {regularItems.map((item) => <NoteListContextMenuItem key={item.label} item={item} confirmLabel="" />)}
+        </MenuGroup>
+        {destructiveItems.length > 0 && <MenuSeparator />}
+        <MenuGroup>
+          {destructiveItems.map((item) => (
+            <NoteListContextMenuItem
+              key={item.label}
+              item={item}
+              confirmLabel={translate(locale, 'editor.toolbar.delete')}
+            />
+          ))}
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   )
 }
 

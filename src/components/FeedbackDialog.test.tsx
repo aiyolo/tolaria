@@ -26,6 +26,10 @@ import { rememberFeedbackDialogOpener } from "../lib/feedbackDialogOpener";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { TooltipProvider } from "./ui/tooltip";
 
+if (!CSS.supports) {
+	Object.assign(CSS, { supports: () => false });
+}
+
 const { trackEvent } = vi.hoisted(() => ({
 	trackEvent: vi.fn(),
 }));

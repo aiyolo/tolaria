@@ -180,34 +180,35 @@ describe('NoteList changes view', () => {
     expect(screen.queryByText(/notes? deleted/)).not.toBeInTheDocument()
   })
 
-  it('shows the discard context menu when onDiscardFile is provided', () => {
+  it('shows the discard context menu when onDiscardFile is provided', async () => {
     renderNoteList({ selection: changesSelection, modifiedFiles, onDiscardFile: vi.fn() })
     const noteItem = screen.getByText('Build Laputa App').closest('[class*="border-b"]')!
-    fireEvent.contextMenu(noteItem)
+    await act(async () => {
+      fireEvent.contextMenu(noteItem)
+      await Promise.resolve()
+    })
 
-    expect(screen.getByTestId('changes-context-menu')).toBeInTheDocument()
-    expect(screen.getByTestId('changes-context-menu')).toHaveClass('z-[12000]')
-    expect(screen.getByTestId('discard-changes-button')).toBeInTheDocument()
+    expect(screen.getByTestId('changes-context-menu')).toBeVisible()
+    expect(screen.getByTestId('discard-changes-button')).toBeVisible()
   })
 
-  it('keeps the discard menu visible near the bottom-right viewport edge', () => {
+  it('keeps the discard menu visible near the bottom-right viewport edge', async () => {
     setViewportSize(320, 180)
     renderNoteList({ selection: changesSelection, modifiedFiles, onDiscardFile: vi.fn() })
     const noteItem = screen.getByText('Build Laputa App').closest('[class*="border-b"]')!
 
-    fireEvent.contextMenu(noteItem, { clientX: 312, clientY: 176 })
+    await act(async () => {
+      fireEvent.contextMenu(noteItem, { clientX: 312, clientY: 176 })
+      await Promise.resolve()
+    })
 
     const menu = screen.getByTestId('changes-context-menu')
-    expect(menu.style.left).toBe('')
-    expect(menu.style.top).toBe('')
-    expect(menu).toHaveStyle({
-      bottom: '8px',
-      maxHeight: '164px',
-      right: '8px',
-    })
+    expect(menu).toBeVisible()
+    expect(menu).toHaveAttribute('data-anchor-x', '312')
+    expect(menu).toHaveAttribute('data-anchor-y', '172')
   })
 
-  it('shows the restore action for deleted rows in the context menu', () => {
+  it('shows the restore action for deleted rows in the context menu', async () => {
     renderNoteList({
       selection: changesSelection,
       modifiedFiles: [
@@ -217,10 +218,13 @@ describe('NoteList changes view', () => {
     })
 
     const noteItem = screen.getByText('Gone').closest('[class*="border-b"]')!
-    fireEvent.contextMenu(noteItem)
+    await act(async () => {
+      fireEvent.contextMenu(noteItem)
+      await Promise.resolve()
+    })
 
-    expect(screen.getByTestId('changes-context-menu')).toBeInTheDocument()
-    expect(screen.getByTestId('restore-note-button')).toBeInTheDocument()
+    expect(screen.getByTestId('changes-context-menu')).toBeVisible()
+    expect(screen.getByTestId('restore-note-button')).toBeVisible()
   })
 
   it('does not show a context menu when discard is unavailable', () => {
@@ -228,7 +232,7 @@ describe('NoteList changes view', () => {
     const noteItem = screen.getByText('Build Laputa App').closest('[class*="border-b"]')!
     fireEvent.contextMenu(noteItem)
 
-    expect(screen.queryByTestId('changes-context-menu')).not.toBeInTheDocument()
+    expect(screen.getByTestId('changes-context-menu')).not.toBeVisible()
   })
 
   it('shows the confirmation dialog after clicking discard changes', () => {
@@ -243,7 +247,7 @@ describe('NoteList changes view', () => {
     expect(dialog.textContent).toContain('Build Laputa App')
   })
 
-  it('opens the restore context-menu action from Shift+F10 on highlighted deleted rows', () => {
+  it('opens the restore context-menu action from Shift+F10 on highlighted deleted rows', async () => {
     renderNoteList({
       selection: changesSelection,
       modifiedFiles: [
@@ -253,15 +257,16 @@ describe('NoteList changes view', () => {
     })
 
     const container = screen.getByTestId('note-list-container')
-    act(() => {
+    await act(async () => {
       fireEvent.focus(container)
     })
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(container, { key: 'F10', shiftKey: true })
+      await Promise.resolve()
     })
 
-    expect(screen.getByTestId('changes-context-menu')).toBeInTheDocument()
-    expect(screen.getByTestId('restore-note-button')).toBeInTheDocument()
+    expect(screen.getByTestId('changes-context-menu')).toBeVisible()
+    expect(screen.getByTestId('restore-note-button')).toBeVisible()
   })
 
   it('calls onDiscardFile with the relative path when discard is confirmed', async () => {

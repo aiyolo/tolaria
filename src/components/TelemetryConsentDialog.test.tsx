@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { TelemetryConsentDialog } from './TelemetryConsentDialog'
 
-const dragRegionMouseDown = vi.fn()
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
+const { dragRegionMouseDown } = vi.hoisted(() => ({
+  dragRegionMouseDown: vi.fn(),
+}))
 
 vi.mock('../hooks/useDragRegion', () => ({
   useDragRegion: () => ({ onMouseDown: dragRegionMouseDown }),
@@ -36,9 +42,9 @@ describe('TelemetryConsentDialog', () => {
     expect(screen.getByText(/no vault content, note titles/i)).toBeDefined()
   })
 
-  it('focuses the first action for keyboard users', () => {
+  it('focuses the first action for keyboard users', async () => {
     render(<TelemetryConsentDialog onAccept={successfulChoice} onDecline={successfulChoice} />)
-    expect(screen.getByTestId('telemetry-decline')).toHaveFocus()
+    await waitFor(() => expect(screen.getByTestId('telemetry-decline')).toHaveFocus())
   })
 
   it('uses the surrounding surface as a drag region and excludes the dialog card', () => {
@@ -48,7 +54,7 @@ describe('TelemetryConsentDialog', () => {
     fireEvent.mouseDown(shell)
 
     expect(dragRegionMouseDown).toHaveBeenCalledOnce()
-    expect(shell.querySelector('[data-no-drag]')).not.toBeNull()
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('data-no-drag')
   })
 
   it('shows an actionable error and restores both actions when saving fails', async () => {

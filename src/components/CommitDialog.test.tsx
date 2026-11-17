@@ -3,6 +3,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { CommitDialog } from './CommitDialog'
 import { formatShortcutDisplay } from '../hooks/appCommandCatalog'
 
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
 describe('CommitDialog', () => {
   const onCommit = vi.fn()
   const onClose = vi.fn()
@@ -33,14 +37,14 @@ describe('CommitDialog', () => {
   it('enables Commit button when message is typed', () => {
     render(<CommitDialog open={true} modifiedCount={3} onCommit={onCommit} onClose={onClose} />)
     const textarea = screen.getByPlaceholderText('Commit message...')
-    fireEvent.change(textarea, { target: { value: 'fix: bug fix' } })
+    fireEvent.input(textarea, { target: { value: 'fix: bug fix' } })
     expect(getActionButton()).not.toBeDisabled()
   })
 
   it('calls onCommit with trimmed message on button click', () => {
     render(<CommitDialog open={true} modifiedCount={3} onCommit={onCommit} onClose={onClose} />)
     const textarea = screen.getByPlaceholderText('Commit message...')
-    fireEvent.change(textarea, { target: { value: '  fix: bug fix  ' } })
+    fireEvent.input(textarea, { target: { value: '  fix: bug fix  ' } })
     fireEvent.click(getActionButton())
     expect(onCommit).toHaveBeenCalledWith('fix: bug fix')
   })
@@ -48,7 +52,7 @@ describe('CommitDialog', () => {
   it('calls onCommit on Cmd+Enter', () => {
     render(<CommitDialog open={true} modifiedCount={3} onCommit={onCommit} onClose={onClose} />)
     const textarea = screen.getByPlaceholderText('Commit message...')
-    fireEvent.change(textarea, { target: { value: 'fix: test' } })
+    fireEvent.input(textarea, { target: { value: 'fix: test' } })
     fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true })
     expect(onCommit).toHaveBeenCalledWith('fix: test')
   })
@@ -69,7 +73,7 @@ describe('CommitDialog', () => {
   it('does not call onCommit when message is whitespace only', () => {
     render(<CommitDialog open={true} modifiedCount={3} onCommit={onCommit} onClose={onClose} />)
     const textarea = screen.getByPlaceholderText('Commit message...')
-    fireEvent.change(textarea, { target: { value: '   ' } })
+    fireEvent.input(textarea, { target: { value: '   ' } })
     fireEvent.click(getActionButton())
     expect(onCommit).not.toHaveBeenCalled()
   })
@@ -100,7 +104,7 @@ describe('CommitDialog', () => {
   it('allows user to edit the suggested message', () => {
     render(<CommitDialog open={true} modifiedCount={3} suggestedMessage="Update alpha" onCommit={onCommit} onClose={onClose} />)
     const textarea = screen.getByPlaceholderText('Commit message...')
-    fireEvent.change(textarea, { target: { value: 'fix: corrected typo in alpha' } })
+    fireEvent.input(textarea, { target: { value: 'fix: corrected typo in alpha' } })
     fireEvent.click(getActionButton())
     expect(onCommit).toHaveBeenCalledWith('fix: corrected typo in alpha')
   })
@@ -122,7 +126,7 @@ describe('CommitDialog', () => {
 
     await waitFor(() => expect(textarea).toHaveValue('Update generated draft'))
     await waitFor(() => expect(textarea).toHaveFocus())
-    fireEvent.change(textarea, { target: { value: 'Update edited draft' } })
+    fireEvent.input(textarea, { target: { value: 'Update edited draft' } })
     fireEvent.click(getActionButton())
 
     expect(onGenerateMessage).toHaveBeenCalledTimes(1)

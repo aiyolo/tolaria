@@ -65,7 +65,7 @@ describe('property chip sizing', () => {
       </>
     )
 
-    const typeChip = within(screen.getByTestId('type-selector')).getByRole('combobox')
+    const typeChip = within(screen.getByTestId('type-selector')).getByRole('button')
     const statusChip = screen.getByTestId('status-badge')
     const tagChip = screen.getByText('Very long property tag').parentElement
     const dateChip = screen.getByTestId('date-display')

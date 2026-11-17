@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Label } from '@ui-sdk/react/label'
 import type { createTranslator } from '../lib/i18n'
 import { SectionHeading, SettingsGroup, SettingsGroupItem } from './SettingsControls'
 import { Checkbox } from './ui/checkbox'
@@ -34,13 +35,13 @@ function TelemetryToggle({
 
   return (
     <SettingsGroupItem testId={testId}>
-      <label htmlFor={checkboxId} className="flex cursor-pointer items-start gap-3">
+      <Label htmlFor={checkboxId} className="flex cursor-pointer items-start gap-3">
         <Checkbox id={checkboxId} checked={checked} onCheckedChange={(value) => onChange(isChecked(value))} className="mt-0.5" />
         <span className="space-y-1">
           <span className="block text-sm font-medium text-foreground">{label}</span>
           <span className="block text-xs leading-5 text-muted-foreground">{description}</span>
         </span>
-      </label>
+      </Label>
     </SettingsGroupItem>
   )
 }

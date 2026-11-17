@@ -1,6 +1,12 @@
-import { useId, useMemo, useState } from 'react'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteItemIcon,
+  AutocompleteList,
+} from '@ui-sdk/react/autocomplete'
 import { isEmoji } from '../utils/emoji'
 import { ICON_OPTIONS } from '../utils/iconRegistry'
 
@@ -8,20 +14,12 @@ const MAX_ICON_RESULTS = 24
 
 type IconValue = string
 
-const IconKeyAction = {
-  Cancel: 0,
-  Commit: 1,
-  Next: 2,
-  Previous: 3,
-} as const
-type IconKeyAction = typeof IconKeyAction[keyof typeof IconKeyAction]
-type IconNavigationAction = typeof IconKeyAction.Next | typeof IconKeyAction.Previous
-
-const ICON_KEY_ACTIONS: Partial<Record<string, IconKeyAction>> = {
-  ArrowDown: IconKeyAction.Next,
-  ArrowUp: IconKeyAction.Previous,
-  Enter: IconKeyAction.Commit,
-  Escape: IconKeyAction.Cancel,
+interface IconEditableValueProps {
+  value: IconValue
+  onSave: (newValue: IconValue) => void
+  onCancel: () => void
+  isEditing: boolean
+  onStartEdit: () => void
 }
 
 function isHttpUrl(value: IconValue): boolean {
@@ -37,20 +35,17 @@ function normalizeIconQuery(query: IconValue): string {
   return query.trim().toLowerCase()
 }
 
-function matchesIconQuery(name: IconValue, query: IconValue): boolean {
+function matchesIconQuery(name: string, query: IconValue): boolean {
   if (!query) return true
 
   const normalized = normalizeIconQuery(query)
   const spacedName = name.replace(/-/g, ' ')
   const dashedQuery = normalized.replace(/\s+/g, '-')
-
   return name.includes(dashedQuery) || spacedName.includes(normalized)
 }
 
 function filterIconOptions(query: IconValue) {
-  return ICON_OPTIONS
-    .filter((option) => matchesIconQuery(option.name, query))
-    .slice(0, MAX_ICON_RESULTS)
+  return ICON_OPTIONS.filter((option) => matchesIconQuery(option.name, query)).slice(0, MAX_ICON_RESULTS)
 }
 
 function shouldSelectIconSuggestion(value: IconValue, suggestionCount: number): boolean {
@@ -60,21 +55,9 @@ function shouldSelectIconSuggestion(value: IconValue, suggestionCount: number): 
   return suggestionCount > 0
 }
 
-function nextHighlightedIcon(
-  current: number,
-  action: IconNavigationAction,
-  iconCount: number,
-): number {
-  const offset = action === IconKeyAction.Next ? 1 : -1
-  return (current + offset + iconCount) % iconCount
-}
-
-interface IconEditableValueProps {
-  value: IconValue
-  onSave: (newValue: IconValue) => void
-  onCancel: () => void
-  isEditing: boolean
-  onStartEdit: () => void
+function stepHighlightedIcon(current: number, direction: 'next' | 'previous', count: number): number {
+  const offset = direction === 'next' ? 1 : -1
+  return (current + offset + count) % count
 }
 
 function IconEditableInput({
@@ -84,97 +67,117 @@ function IconEditableInput({
 }: Pick<IconEditableValueProps, 'value' | 'onSave' | 'onCancel'>) {
   const [editValue, setEditValue] = useState(value)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
-  const listboxId = useId()
+  const composingRef = useRef(false)
+  const submittedRef = useRef(false)
   const filteredIcons = useMemo(() => filterIconOptions(editValue), [editValue])
 
-  const commitTypedValue = () => onSave(editValue)
-  const selectIcon = (iconName: string) => {
-    setEditValue(iconName)
-    onSave(iconName)
+  const save = (next: IconValue) => {
+    if (submittedRef.current) return
+    submittedRef.current = true
+    onSave(next)
   }
 
-  const navigateIcons = (action: IconNavigationAction) => {
-    if (filteredIcons.length === 0) return
-    setHighlightedIndex((current) => nextHighlightedIcon(current, action, filteredIcons.length))
+  const handleSubmit = (text: string) => {
+    if (composingRef.current || submittedRef.current) return
+    save(text)
   }
-  const commitIcon = () => {
-    if (shouldSelectIconSuggestion(editValue, filteredIcons.length)) {
-      selectIcon(filteredIcons.at(highlightedIndex)?.name ?? editValue)
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (composingRef.current) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (filteredIcons.length === 0) return
+      event.preventDefault()
+      setHighlightedIndex((current) =>
+        stepHighlightedIcon(current, event.key === 'ArrowDown' ? 'next' : 'previous', filteredIcons.length),
+      )
       return
     }
-    commitTypedValue()
-  }
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    const action = ICON_KEY_ACTIONS[event.key]
-    if (action === undefined) return
-    event.preventDefault()
-
-    if (action === IconKeyAction.Next || action === IconKeyAction.Previous) {
-      navigateIcons(action)
-    } else if (action === IconKeyAction.Commit) {
-      commitIcon()
-    } else {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (shouldSelectIconSuggestion(editValue, filteredIcons.length)) {
+        save(filteredIcons.at(highlightedIndex)?.name ?? editValue)
+      } else {
+        save(editValue)
+      }
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      if (submittedRef.current) return
+      submittedRef.current = true
       onCancel()
     }
   }
 
   return (
     <div className="relative flex flex-col gap-2" data-testid="icon-editable-value">
-      <Input
-        type="text"
+      <Autocomplete
         value={editValue}
-        onChange={(event) => {
-          setEditValue(event.target.value)
+        onValueChange={(next) => {
+          setEditValue(next)
           setHighlightedIndex(0)
         }}
-        onKeyDown={handleKeyDown}
-        onBlur={commitTypedValue}
-        autoFocus
-        role="combobox"
-        aria-autocomplete="list"
-        aria-controls={listboxId}
-        aria-expanded
-        aria-activedescendant={filteredIcons.at(highlightedIndex) ? `${listboxId}-option-${highlightedIndex}` : undefined}
-        placeholder="Emoji, icon name, or URL"
-        className="h-8 text-[12px]"
-        data-testid="icon-editable-input"
-      />
-      <div
-        id={listboxId}
-        role="listbox"
-        className="max-h-44 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-sm"
-        data-testid="icon-picker-results"
+        filter={(item, query) => matchesIconQuery(item.label, query)}
+        openOnFocus
+        autoHighlight
+        onSubmit={handleSubmit}
       >
-        {filteredIcons.length === 0 ? (
-          <div className="px-2 py-6 text-center text-[12px] text-muted-foreground" data-testid="icon-picker-empty">
-            No icons found
-          </div>
-        ) : (
-          filteredIcons.map(({ name, Icon }, index) => (
-            <button
-              key={name}
-              id={`${listboxId}-option-${index}`}
-              type="button"
-              role="option"
-              aria-selected={index === highlightedIndex}
-              className={cn(
-                'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] transition-colors',
-                index === highlightedIndex
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-foreground hover:bg-accent hover:text-foreground',
-              )}
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setHighlightedIndex(index)}
-              onClick={() => selectIcon(name)}
-              data-testid={`icon-picker-option-${name}`}
+        <AutocompleteInput
+          aria-label="Emoji, icon name, or URL"
+          placeholder="Emoji, icon name, or URL"
+          className="h-8 text-[12px]"
+          data-testid="icon-editable-input"
+          autoFocus
+          onKeyDown={handleKeyDown}
+          onCompositionStart={() => {
+            composingRef.current = true
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false
+          }}
+        />
+        <AutocompleteContent
+          className="max-h-44 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-sm"
+          style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4 }}
+          data-testid="icon-picker-results"
+        >
+          {filteredIcons.length === 0 && (
+            <div
+              className="px-2 py-6 text-center text-[12px] text-muted-foreground"
+              data-testid="icon-picker-empty"
             >
-              <Icon size={14} aria-hidden="true" className="shrink-0" />
-              <span className="truncate">{name}</span>
-            </button>
-          ))
-        )}
-      </div>
+              No icons found
+            </div>
+          )}
+          <AutocompleteList>
+            {filteredIcons.map(({ name, Icon }) => (
+              <AutocompleteItem
+                key={name}
+                value={name}
+                label={name}
+                className={(state) =>
+                  `flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] transition-colors ${
+                    state.highlighted
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-foreground hover:bg-accent hover:text-foreground'
+                  }`
+                }
+                data-testid={`icon-picker-option-${name}`}
+                onClick={() => {
+                  if (composingRef.current) return
+                  save(name)
+                }}
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                <AutocompleteItemIcon>
+                  <Icon size={14} aria-hidden="true" className="shrink-0" />
+                </AutocompleteItemIcon>
+                <span className="truncate">{name}</span>
+              </AutocompleteItem>
+            ))}
+          </AutocompleteList>
+        </AutocompleteContent>
+      </Autocomplete>
     </div>
   )
 }

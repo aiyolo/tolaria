@@ -21,18 +21,24 @@ function renderTypeSelector(overrides: Partial<ComponentProps<typeof TypeSelecto
   return { onUpdateProperty }
 }
 
+function typeTrigger() {
+  const trigger = screen.getByTestId('type-selector').querySelector<HTMLButtonElement>('button[data-slot="combobox-trigger"]')
+  if (!trigger) throw new Error('type selector trigger is missing')
+  return trigger
+}
+
 function openTypeCombobox() {
-  fireEvent.click(screen.getByRole('combobox'))
+  fireEvent.click(typeTrigger())
 }
 
 describe('TypeSelector', () => {
   it('opens from the keyboard and focuses the search input', async () => {
     renderTypeSelector({ isA: 'Project' })
 
-    const trigger = screen.getByRole('combobox')
+    const trigger = typeTrigger()
     trigger.focus()
     await act(async () => {
-      fireEvent.keyDown(trigger, { key: 'Enter' })
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' })
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => resolve())
       })
@@ -57,7 +63,7 @@ describe('TypeSelector', () => {
   it('keeps the type dropdown open after clicking the trigger', () => {
     renderTypeSelector({ isA: 'Project' })
 
-    fireEvent.click(screen.getByRole('combobox'))
+    openTypeCombobox()
 
     expect(screen.getByTestId('type-selector-search-input')).toBeInTheDocument()
   })
@@ -79,7 +85,7 @@ describe('TypeSelector', () => {
 
     openTypeCombobox()
     const searchInput = screen.getByTestId('type-selector-search-input')
-    fireEvent.change(searchInput, { target: { value: 'p' } })
+    fireEvent.change(searchInput, { target: { value: 'proj' } })
     fireEvent.keyDown(searchInput, { key: 'ArrowDown' })
     fireEvent.keyDown(searchInput, { key: 'Enter' })
 

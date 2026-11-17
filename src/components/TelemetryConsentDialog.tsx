@@ -1,8 +1,20 @@
 import { useState, type CSSProperties } from 'react'
 import { ShieldCheck } from '@phosphor-icons/react'
-import { OnboardingShell } from './OnboardingShell'
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/react/alert-dialog'
 import { Button } from './ui/button'
+import { useDragRegion } from '../hooks/useDragRegion'
 import { DEFAULT_APP_LOCALE, translate, type AppLocale } from '../lib/i18n'
+
+// jsdom and some webviews lack CSS.supports, which ui-sdk's modal scroll lock reads after paint.
+if (typeof CSS !== 'undefined' && typeof CSS.supports !== 'function') {
+  Object.assign(CSS, { supports: () => false })
+}
 
 interface TelemetryConsentDialogProps {
   locale?: AppLocale
@@ -26,6 +38,7 @@ export function TelemetryConsentDialog({
 }: TelemetryConsentDialogProps) {
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const { onMouseDown } = useDragRegion<HTMLDivElement>()
 
   const handleChoice = async (choice: () => Promise<boolean>) => {
     setIsSaving(true)
@@ -42,24 +55,34 @@ export function TelemetryConsentDialog({
   }
 
   return (
-    <OnboardingShell
-      className="fixed inset-0 z-50"
-      contentClassName="w-full rounded-lg border border-border bg-background shadow-[0_18px_55px_var(--shadow-dialog)]"
-      style={{ background: 'var(--shadow-overlay)' }}
-      contentStyle={telemetryConsentContentStyle}
-      testId="telemetry-consent-shell"
-    >
+    <AlertDialog defaultOpen dismissible={false}>
+      <AlertDialogBackdrop
+        data-testid="telemetry-consent-shell"
+        className="fixed inset-0 z-50"
+        style={{ background: 'var(--shadow-overlay)' }}
+        onMouseDown={onMouseDown}
+      />
+      <AlertDialogContent
+        data-no-drag
+        initialFocus="#telemetry-decline"
+        className="fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-background shadow-[0_18px_55px_var(--shadow-dialog)]"
+        style={telemetryConsentContentStyle}
+      >
 
         <ShieldCheck size={40} weight="duotone" style={{ color: 'var(--primary)' }} />
 
         <div style={{ textAlign: 'center' }}>
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--foreground)', margin: 0 }}>
+          <AlertDialogTitle
+            style={{ fontSize: 18, fontWeight: 600, color: 'var(--foreground)', margin: 0 }}
+          >
             Help improve Tolaria
-          </h2>
-          <p style={{ fontSize: 13, color: 'var(--muted-foreground)', lineHeight: 1.6, marginTop: 8 }}>
+          </AlertDialogTitle>
+          <AlertDialogDescription
+            style={{ fontSize: 13, color: 'var(--muted-foreground)', lineHeight: 1.6, marginTop: 8 }}
+          >
             Send anonymous crash reports to help us fix bugs faster.
             No vault content, no personal data, no tracking.
-          </p>
+          </AlertDialogDescription>
         </div>
 
         <div style={{ fontSize: 12, color: 'var(--muted-foreground)', lineHeight: 1.6, width: '100%' }}>
@@ -77,11 +100,11 @@ export function TelemetryConsentDialog({
 
         <div style={{ display: 'flex', gap: 12, width: '100%', marginTop: 4 }}>
           <Button type="button" variant="outline"
+            id="telemetry-decline"
             style={{ flex: 1, fontSize: 13, padding: '10px 16px' }}
             onClick={() => void handleChoice(onDecline)}
             disabled={isSaving}
-            data-testid="telemetry-decline"
-            autoFocus>
+            data-testid="telemetry-decline">
             No thanks
           </Button>
           <Button type="button"
@@ -106,6 +129,7 @@ export function TelemetryConsentDialog({
           You can change this anytime in Settings.
         </p>
 
-    </OnboardingShell>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

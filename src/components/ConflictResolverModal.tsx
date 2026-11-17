@@ -1,14 +1,14 @@
 import { Check, CircleNotch as Loader2, FileText, Warning as AlertTriangle } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogBackdrop,
+  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from '@ui-sdk/react/dialog'
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { ConflictFileState } from '../hooks/useConflictResolver'
 import { cn } from '@/lib/utils'
 
@@ -134,6 +134,7 @@ function ConflictFileRow({
               onClick={() => onResolve('ours')}
               disabled={state.resolving}
               title="Keep my local version (K)"
+              aria-label={`Keep mine: ${state.file}`}
               data-testid={`resolve-ours-${state.file}`}
             >
               Keep mine
@@ -145,6 +146,7 @@ function ConflictFileRow({
               onClick={() => onResolve('theirs')}
               disabled={state.resolving}
               title="Keep remote version (T)"
+              aria-label={`Keep theirs: ${state.file}`}
               data-testid={`resolve-theirs-${state.file}`}
             >
               Keep theirs
@@ -156,6 +158,7 @@ function ConflictFileRow({
                 className="text-xs h-7 px-2"
                 onClick={onOpenInEditor}
                 title="Open file in editor (O)"
+                aria-label={`Open in editor: ${state.file}`}
                 data-testid={`resolve-open-${state.file}`}
               >
                 Open in editor
@@ -279,15 +282,15 @@ function handleCommitShortcut({
 
 function ConflictDialogHeader({ fileCount }: { fileCount: number }) {
   return (
-    <DialogHeader>
+    <div className="flex flex-col gap-2 text-center sm:text-left">
       <div className="flex items-center gap-2">
         <AlertTriangle size={18} className="text-[var(--accent-orange)]" />
-        <DialogTitle>Resolve Merge Conflicts</DialogTitle>
+        <DialogTitle className="text-lg leading-none font-semibold">Resolve Merge Conflicts</DialogTitle>
       </div>
-      <DialogDescription>
+      <DialogDescription className="text-muted-foreground text-sm">
         {fileCount} file{fileCount !== 1 ? 's have' : ' has'} merge conflicts. Choose how to resolve each file.
       </DialogDescription>
-    </DialogHeader>
+    </div>
   )
 }
 
@@ -335,40 +338,37 @@ function CommitButtonContent({ committing }: { committing: boolean }) {
 function ConflictDialogFooter({
   allResolved,
   committing,
-  onClose,
   onCommit,
 }: {
   allResolved: boolean
   committing: boolean
-  onClose: () => void
   onCommit: () => void
 }) {
   return (
-    <DialogFooter className="flex-row items-center justify-between sm:justify-between">
+    <div className="flex flex-row items-center justify-between sm:justify-between">
       <span className="text-[11px] text-muted-foreground">
         K = keep mine · T = keep theirs · O = open · Enter = commit
       </span>
       <div className="flex gap-2">
-        <Button variant="outline" onClick={onClose}>
-          Cancel
-        </Button>
+        <DialogClose className={buttonVariants({ variant: 'outline' })}>Cancel</DialogClose>
         <Button onClick={onCommit} disabled={!allResolved || committing} data-testid="conflict-commit-btn">
           <CommitButtonContent committing={committing} />
         </Button>
       </div>
-    </DialogFooter>
+    </div>
   )
 }
 
 export function ConflictResolverModal({ open, onClose, ...contentProps }: ConflictResolverModalProps) {
   return (
     <Dialog
-          open={open}
+      open={open}
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose()
       }}
     >
-      {open ? <ConflictResolverDialogContent open={open} onClose={onClose} {...contentProps} /> : null}
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <ConflictResolverDialogContent open={open} onClose={onClose} {...contentProps} />
     </Dialog>
   )
 }
@@ -396,7 +396,12 @@ function ConflictResolverDialogContent(options: ConflictResolverModalProps) {
   )
 
   return (
-    <DialogContent showCloseButton={false} className="sm:max-w-[520px]" onKeyDown={handleKeyDown}>
+    <DialogContent
+      className={cn(
+        'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[520px]',
+      )}
+      onKeyDown={handleKeyDown}
+    >
       <ConflictDialogHeader fileCount={fileStates.length} />
 
       <ConflictFileList
@@ -413,7 +418,7 @@ function ConflictResolverDialogContent(options: ConflictResolverModalProps) {
         </p>
       )}
 
-      <ConflictDialogFooter allResolved={allResolved} committing={committing} onClose={onClose} onCommit={onCommit} />
+      <ConflictDialogFooter allResolved={allResolved} committing={committing} onCommit={onCommit} />
     </DialogContent>
   )
 }

@@ -1,12 +1,15 @@
 import { type ReactNode, useId } from "react";
-import { Input } from "./ui/input";
+import { CaretDown, Check } from "@phosphor-icons/react";
+import { Label } from "@ui-sdk/react/label";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
+	SelectItemIndicator,
 	SelectTrigger,
 	SelectValue,
-} from "./ui/select";
+} from "@ui-sdk/react/select";
+import { Input } from "./ui/input";
 import { Switch } from "./ui/switch";
 
 type SelectOption = { value: string; label: string };
@@ -168,25 +171,38 @@ export function SelectControl({
 	autoFocus?: boolean;
 }) {
 	return (
-		<Select value={value} onValueChange={onValueChange}>
+		<Select<string>
+			items={options}
+			value={value}
+			onValueChange={(next) => onValueChange(next ?? "")}
+		>
 			<SelectTrigger
 				id={id}
-				className="w-full bg-transparent"
+				className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] data-[placeholder]:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
 				aria-label={ariaLabel}
 				data-testid={testId}
 				data-value={value}
 				data-settings-autofocus={autoFocus ? "true" : undefined}
 			>
 				<SelectValue />
+				<CaretDown className="size-4 opacity-50" aria-hidden="true" />
 			</SelectTrigger>
 			<SelectContent
-				position="popper"
+				sideOffset={4}
 				data-anchor-strategy="popper"
 				data-settings-panel-portal="true"
+				className="relative z-[12000] max-h-(--available-height) min-w-(--anchor-width) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
 			>
 				{options.map((option) => (
-					<SelectItem key={option.value} value={option.value}>
+					<SelectItem
+						key={option.value}
+						value={option.value}
+						className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+					>
 						{option.label}
+						<SelectItemIndicator className="absolute right-2 flex size-3.5 items-center justify-center">
+							<Check className="size-4" aria-hidden="true" />
+						</SelectItemIndicator>
 					</SelectItem>
 				))}
 			</SelectContent>
@@ -270,12 +286,12 @@ export function LabeledSelect({
 
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-			<label
+			<Label
 				htmlFor={triggerId}
 				style={{ fontSize: 12, fontWeight: 500, color: "var(--foreground)" }}
 			>
 				{label}
-			</label>
+			</Label>
 			<SelectControl
 				id={triggerId}
 				value={value}
@@ -304,12 +320,12 @@ export function LabeledNumberInput({
 }) {
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-			<label
+			<Label
 				style={{ fontSize: 12, fontWeight: 500, color: "var(--foreground)" }}
 				htmlFor={testId}
 			>
 				{label}
-			</label>
+			</Label>
 			<NumberInputControl
 				value={value}
 				onValueChange={onValueChange}
@@ -340,7 +356,7 @@ export function SettingsSwitchRow({
 	const switchId = testId ?? generatedId;
 
 	return (
-		<label
+		<Label
 			htmlFor={switchId}
 			className={`${SETTINGS_GROUP_ITEM_CLASS} flex flex-col gap-3 lg:flex-row lg:items-center`}
 			style={{
@@ -366,6 +382,6 @@ export function SettingsSwitchRow({
 					disabled={disabled}
 				/>
 			</div>
-		</label>
+		</Label>
 	);
 }

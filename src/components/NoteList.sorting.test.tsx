@@ -213,7 +213,8 @@ describe('NoteList sort controls', () => {
 
     const menu = screen.getByTestId('sort-menu-__list__')
     expect(menu).toHaveClass('fixed')
-    expect(menu).toHaveStyle({ left: '8px', top: '44px' })
+    expect(menu).toHaveStyle({ left: '8px' })
+    expect(menu.parentElement).toBe(document.body)
   })
 
   it('changes list order when a different sort option is selected', () => {

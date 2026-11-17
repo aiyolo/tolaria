@@ -2,6 +2,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { GitSetupDialog } from './GitRequiredModal'
 
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
 describe('GitSetupDialog', () => {
   it('renders title and explanation', () => {
     render(<GitSetupDialog open onInitGit={vi.fn()} onDismiss={vi.fn()} />)
@@ -55,6 +59,18 @@ describe('GitSetupDialog', () => {
     await waitFor(() => {
       expect(screen.getByText(/Permission denied/)).toBeInTheDocument()
     })
+  })
+
+  it('cannot be dismissed with Escape while creating', async () => {
+    let resolve: () => void
+    const onInitGit = vi.fn().mockReturnValue(new Promise<void>(r => { resolve = r }))
+    const onDismiss = vi.fn()
+    render(<GitSetupDialog open onInitGit={onInitGit} onDismiss={onDismiss} />)
+    fireEvent.click(screen.getByText('Initialize Git'))
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onDismiss).not.toHaveBeenCalled()
+    resolve!()
   })
 
   it('closes on Escape without initializing Git', () => {

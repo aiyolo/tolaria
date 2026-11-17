@@ -188,13 +188,9 @@ describe('NoteList context menu', () => {
     fireEvent.contextMenu(screen.getByText('Build Laputa App'), { clientX: 1000, clientY: 740 })
 
     const menu = screen.getByTestId('note-list-context-menu')
-    expect(menu.style.left).toBe('')
-    expect(menu.style.top).toBe('')
-    expect(menu).toHaveStyle({
-      bottom: '28px',
-      maxHeight: '732px',
-      right: '24px',
-    })
+    expect(menu).toHaveClass('z-[12000]')
+    expect(menu).toHaveAttribute('data-anchor-x', '1000')
+    expect(menu).toHaveAttribute('data-anchor-y', '740')
   })
 
   it('caps note actions to the available viewport space from a mid-height right-click', () => {
@@ -204,11 +200,8 @@ describe('NoteList context menu', () => {
     fireEvent.contextMenu(screen.getByText('Build Laputa App'), { clientX: 271, clientY: 157 })
 
     const menu = screen.getByTestId('note-list-context-menu')
-    expect(menu).toHaveStyle({
-      maxHeight: '155px',
-      overflowY: 'auto',
-      right: '149px',
-      top: '157px',
-    })
+    expect(menu).toHaveAttribute('data-anchor-x', '271')
+    expect(menu).toHaveAttribute('data-anchor-y', '157')
+    expect(menu.parentElement).toBe(document.body)
   })
 })

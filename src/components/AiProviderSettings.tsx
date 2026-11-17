@@ -1,4 +1,13 @@
 import { useId, useState } from 'react'
+import { CaretDown } from '@phosphor-icons/react'
+import { Label } from '@ui-sdk/react/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ui-sdk/react/select'
 import {
   DEFAULT_MODEL_CAPABILITIES,
   aiModelProviderCatalog,
@@ -14,13 +23,6 @@ import type { createTranslator } from '../lib/i18n'
 import { deleteAiModelProviderApiKey, saveAiModelProviderApiKey, testAiModelProvider } from '../utils/aiProviderSecrets'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select'
 
 type Translate = ReturnType<typeof createTranslator>
 type ProviderMode = 'local' | 'api'
@@ -129,6 +131,14 @@ function editableInputClassName(): string {
   return 'border-border bg-background text-foreground placeholder:text-muted-foreground/65 shadow-xs'
 }
 
+function editableSelectTriggerClassName(): string {
+  return `flex h-9 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] ${editableInputClassName()}`
+}
+
+function editableSelectContentClassName(): string {
+  return 'relative z-[12000] max-h-(--available-height) min-w-(--anchor-width) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md'
+}
+
 function LabeledInput({
   label,
   value,
@@ -145,7 +155,7 @@ function LabeledInput({
   const inputId = useId()
 
   return (
-    <label htmlFor={inputId} className="space-y-1.5 text-xs font-medium text-foreground">
+    <Label htmlFor={inputId} className="space-y-1.5 text-xs font-medium text-foreground">
       <span>{label}</span>
       <Input
         id={inputId}
@@ -155,7 +165,7 @@ function LabeledInput({
         onChange={(event) => onChange(event.target.value)}
         className={editableInputClassName()}
       />
-    </label>
+    </Label>
   )
 }
 
@@ -172,20 +182,27 @@ function ProviderKindSelect({
 }) {
   const triggerId = useId()
 
+  const options = providerKindOptions(mode, t)
+
   return (
-    <label htmlFor={triggerId} className="space-y-1.5 text-xs font-medium text-foreground">
+    <Label htmlFor={triggerId} className="space-y-1.5 text-xs font-medium text-foreground">
       <span>{t('settings.aiProviders.kind')}</span>
-      <Select value={value} onValueChange={(next) => onChange(next as AiModelProviderKind)}>
-        <SelectTrigger id={triggerId} className={`h-9 ${editableInputClassName()}`}>
+      <Select<string>
+        items={options}
+        value={value}
+        onValueChange={(next) => onChange(next as AiModelProviderKind)}
+      >
+        <SelectTrigger id={triggerId} className={editableSelectTriggerClassName()}>
           <SelectValue />
+          <CaretDown className="size-4 opacity-50" aria-hidden="true" />
         </SelectTrigger>
-        <SelectContent>
-          {providerKindOptions(mode, t).map((option) => (
+        <SelectContent sideOffset={4} data-anchor-strategy="popper" data-settings-panel-portal="true" className={editableSelectContentClassName()}>
+          {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
           ))}
         </SelectContent>
       </Select>
-    </label>
+    </Label>
   )
 }
 
@@ -199,22 +216,32 @@ function ApiKeyStorageFields({
   updateDraft: (patch: Partial<ProviderDraft>) => void
 }) {
   const triggerId = useId()
+  const storageOptions = [
+    { value: 'local_file' as const, label: t('settings.aiProviders.keyStorage.local') },
+    { value: 'env' as const, label: t('settings.aiProviders.keyStorage.env') },
+    { value: 'none' as const, label: t('settings.aiProviders.keyStorage.none') },
+  ]
 
   return (
     <>
-      <label htmlFor={triggerId} className="space-y-1.5 text-xs font-medium text-foreground">
+      <Label htmlFor={triggerId} className="space-y-1.5 text-xs font-medium text-foreground">
         <span>{t('settings.aiProviders.keyStorage')}</span>
-        <Select value={draft.apiKeyStorage} onValueChange={(next) => updateDraft({ apiKeyStorage: next as AiModelApiKeyStorage })}>
-          <SelectTrigger id={triggerId} className={`h-9 ${editableInputClassName()}`}>
+        <Select<AiModelApiKeyStorage>
+          items={storageOptions}
+          value={draft.apiKeyStorage}
+          onValueChange={(next) => updateDraft({ apiKeyStorage: next as AiModelApiKeyStorage })}
+        >
+          <SelectTrigger id={triggerId} className={editableSelectTriggerClassName()}>
             <SelectValue />
+            <CaretDown className="size-4 opacity-50" aria-hidden="true" />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="local_file">{t('settings.aiProviders.keyStorage.local')}</SelectItem>
-            <SelectItem value="env">{t('settings.aiProviders.keyStorage.env')}</SelectItem>
-            <SelectItem value="none">{t('settings.aiProviders.keyStorage.none')}</SelectItem>
+          <SelectContent sideOffset={4} data-anchor-strategy="popper" data-settings-panel-portal="true" className={editableSelectContentClassName()}>
+            {storageOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
-      </label>
+      </Label>
       {draft.apiKeyStorage === 'local_file' ? (
         <LabeledInput
           label={t('settings.aiProviders.key')}

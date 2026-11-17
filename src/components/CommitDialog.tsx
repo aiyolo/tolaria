@@ -1,16 +1,18 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sparkle } from '@phosphor-icons/react'
 import {
   Dialog,
+  DialogBackdrop,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog'
+} from '@ui-sdk/react/dialog'
+import { Field, FieldLabel } from '@ui-sdk/react/field'
+import { Textarea } from '@ui-sdk/react/textarea'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Textarea } from '@/components/ui/textarea'
+import { nativeTextAssistanceDisabledProps } from '@/lib/nativeTextAssistance'
+import { cn } from '@/lib/utils'
 import { formatShortcutDisplay } from '../hooks/appCommandCatalog'
 import type { CommitMode } from '../hooks/useCommitFlow'
 import { GitRepositorySelect } from './GitRepositorySelect'
@@ -57,10 +59,6 @@ const formatAuthorIdentity = (identity: GitAuthorIdentity): string => `${identit
 
 const formatOptionalAuthorIdentity = (identity: GitAuthorIdentity | null): string =>
   identity ? formatAuthorIdentity(identity) : ''
-
-const focusMessageInput = (inputRef: React.RefObject<HTMLTextAreaElement | null>): void => {
-  setTimeout(() => inputRef.current?.focus(), 50)
-}
 
 const generationButtonDisabled = ({
   isGenerating,
@@ -111,7 +109,7 @@ function useGeneratedCommitMessage({
   useEffect(() => {
     if (!open || generatedMessageKey === 0 || !generatedMessage) return
     setMessage(generatedMessage)
-    focusMessageInput(inputRef)
+    inputRef.current?.focus()
   }, [generatedMessage, generatedMessageKey, inputRef, open, setMessage])
 }
 
@@ -179,7 +177,7 @@ function CommitDialogActions(
     shortcutHint,
   } = options
   return (
-    <DialogFooter className="flex-row flex-wrap items-center justify-between gap-y-3 sm:justify-between">
+    <div className="flex flex-row flex-wrap items-center justify-between gap-y-3 sm:justify-between">
       <span className="text-[11px] text-muted-foreground">{shortcutHint}</span>
       <div className="ml-auto flex gap-2">
         <CommitMessageGenerateButton
@@ -196,7 +194,7 @@ function CommitDialogActions(
           {actionLabel}
         </Button>
       </div>
-    </DialogFooter>
+    </div>
   )
 }
 
@@ -244,19 +242,40 @@ function CommitDialogView({ options }: { options: CommitDialogViewOptions }) {
   const { actionLabel, authorIdentity, copy, inputRef, isGeneratingMessage, locale, message, modifiedCount, onClose, onGenerateMessage, onGeneratedMessage, onKeyDown, onMessageChange, onOpenChange, onRepositoryChange, onSubmit, open, repositories, selectedRepositoryPath } = options
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="grid-cols-[minmax(0,1fr)] sm:max-w-[480px]">
-        <DialogHeader>
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        initialFocus={() => inputRef.current}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[480px]',
+        )}
+      >
+        <div className="flex flex-col gap-2 text-center sm:text-left">
           <div className="flex items-center justify-between">
-            <DialogTitle>{copy.title}</DialogTitle>
+            <DialogTitle className="text-lg leading-none font-semibold">{copy.title}</DialogTitle>
             <Badge variant="secondary" className="text-xs">{changedFilesLabel(modifiedCount)}</Badge>
           </div>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
+          <DialogDescription className="text-muted-foreground text-sm">{copy.description}</DialogDescription>
+        </div>
         {onRepositoryChange && selectedRepositoryPath && (
           <GitRepositorySelect label={translate(locale, 'git.repository.select')} repositories={repositories} selectedPath={selectedRepositoryPath} onChange={onRepositoryChange} testId="commit-repository-select" />
         )}
         <CommitAuthorIdentity identity={authorIdentity} locale={locale} />
-        <Textarea ref={inputRef} className="min-h-[84px] resize-y bg-[var(--bg-input)] py-2.5 text-[13px]" placeholder="Commit message..." value={message} onChange={(event) => onMessageChange(event.target.value)} onKeyDown={onKeyDown} rows={3} />
+        <Field>
+          <FieldLabel className="sr-only">Commit message...</FieldLabel>
+          <Textarea
+            ref={inputRef}
+            className={cn(
+              'border-input placeholder:text-muted-foreground flex min-h-[84px] w-full resize-y rounded-md border bg-[var(--bg-input)] px-3 py-2.5 text-[13px] shadow-xs outline-none transition-[color,box-shadow]',
+              'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+            )}
+            {...nativeTextAssistanceDisabledProps}
+            placeholder="Commit message..."
+            value={message}
+            onValueChange={onMessageChange}
+            onKeyDown={onKeyDown}
+            rows={3}
+          />
+        </Field>
         <CommitDialogActions {...copy} actionLabel={actionLabel} isGeneratingMessage={isGeneratingMessage} locale={locale} message={message} modifiedCount={modifiedCount} onClose={onClose} onGenerateMessage={onGenerateMessage} onGeneratedMessage={onGeneratedMessage} onSubmit={onSubmit} />
       </DialogContent>
     </Dialog>
@@ -313,7 +332,6 @@ export function CommitDialog(props: CommitDialogProps) {
   useEffect(() => {
     if (open) {
       setMessage(suggestedMessageRef.current ?? '') // eslint-disable-line react-hooks/set-state-in-effect -- reset on dialog open
-      focusMessageInput(inputRef)
     }
   }, [open])
 
@@ -329,7 +347,7 @@ export function CommitDialog(props: CommitDialogProps) {
 
   const handleGeneratedMessage = (generated: string) => {
     setMessage(generated)
-    focusMessageInput(inputRef)
+    inputRef.current?.focus()
   }
 
   return <CommitDialogView options={{

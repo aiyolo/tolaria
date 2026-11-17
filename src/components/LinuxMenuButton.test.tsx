@@ -47,9 +47,9 @@ describe('LinuxMenuButton', () => {
     await waitFor(() => expect(screen.queryByText('Paste without Formatting')).not.toBeInTheDocument())
 
     await openSubmenu('View')
-    expect(screen.getByText('Ctrl+Shift+L')).toBeInTheDocument()
-    fireEvent.click(await screen.findByText('Toggle AI Panel'))
-    expect(invoke).toHaveBeenCalledWith('trigger_menu_command', { id: 'view-toggle-ai-chat' })
+    expect(screen.queryByText('Toggle AI Panel')).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByText('Toggle Properties Panel'))
+    expect(invoke).toHaveBeenCalledWith('trigger_menu_command', { id: 'view-toggle-properties' })
   }, MENU_TEST_TIMEOUT_MS)
 
   it('dispatches shared menu commands from the horizontal desktop menu', async () => {
@@ -78,10 +78,11 @@ describe('LinuxMenuButton', () => {
     expect(screen.getByRole('button', { name: '文件' })).toBeInTheDocument()
 
     await openHorizontalMenu('视图')
-    expect(await screen.findByText('实际大小')).toBeInTheDocument()
-    fireEvent.click(await screen.findByText('切换 AI 面板'))
+    expect(await screen.findByText('切换属性面板')).toBeInTheDocument()
+    expect(screen.queryByText('切换 AI 面板')).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByText('切换属性面板'))
 
-    expect(invoke).toHaveBeenCalledWith('trigger_menu_command', { id: 'view-toggle-ai-chat' })
+    expect(invoke).toHaveBeenCalledWith('trigger_menu_command', { id: 'view-toggle-properties' })
   }, MENU_TEST_TIMEOUT_MS)
 
   it('invokes direct window actions from the Window submenu', async () => {

@@ -38,6 +38,7 @@ import { normalizeReleaseChannel, serializeReleaseChannel, type ReleaseChannel }
 import { shouldHideGitignoredFiles } from '../lib/gitignoredVisibility'
 import { areGitFeaturesEnabled } from '../lib/gitSettings'
 import { areAiFeaturesEnabled } from '../lib/aiFeatures'
+import { PRODUCT_FEATURES } from '../lib/productFeatures'
 import { areAutomaticUpdateChecksEnabled } from '../lib/automaticUpdateChecks'
 import { trackAllNotesVisibilityChanged } from '../lib/productAnalytics'
 import { AiProviderSettings } from './AiProviderSettings'
@@ -65,6 +66,7 @@ import {
 import { DEFAULT_NOTE_WIDTH_MODE, normalizeNoteWidthMode } from '../utils/noteWidth'
 import { DEFAULT_DATE_DISPLAY_FORMAT, normalizeDateDisplayFormat, type DateDisplayFormat } from '../utils/dateDisplay'
 import { Button } from './ui/button'
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
 import type { NoteWidthMode } from '../types'
 import type { VaultOption } from './status-bar/types'
@@ -517,6 +519,7 @@ function SettingsBackdropCloseButton({ onClose, t }: { onClose: () => void; t: T
       type="button"
       aria-label={t('settings.close')}
       className="absolute inset-0 cursor-default border-0 bg-transparent p-0"
+      data-agent-hidden
       onClick={onClose}
     />
   )
@@ -732,8 +735,9 @@ function SettingsAgentWorkflowSections(options: SettingsBodyProps) {
   const { t, autoAdvanceInboxAfterOrganize, setAutoAdvanceInboxAfterOrganize, aiFeaturesEnabled, setAiFeaturesEnabled, aiAgentsStatus, defaultAiAgent, setDefaultAiAgent, defaultAiTarget, setDefaultAiTarget, aiModelProviders, setAiModelProviders, onCopyMcpConfig, explicitOrganization, setExplicitOrganization, crashReporting, setCrashReporting, analytics, setAnalytics } = options
   return (
     <>
-      <SettingsSection id={SETTINGS_SECTION_IDS.ai}>
-        <AiAgentSettingsSection
+      {PRODUCT_FEATURES.aiAgents && (
+        <SettingsSection id={SETTINGS_SECTION_IDS.ai}>
+          <AiAgentSettingsSection
           t={t}
           aiFeaturesEnabled={aiFeaturesEnabled}
           setAiFeaturesEnabled={setAiFeaturesEnabled}
@@ -746,7 +750,8 @@ function SettingsAgentWorkflowSections(options: SettingsBodyProps) {
           setAiModelProviders={setAiModelProviders}
           onCopyMcpConfig={onCopyMcpConfig}
         />
-      </SettingsSection>
+        </SettingsSection>
+      )}
 
       <SettingsSection id={SETTINGS_SECTION_IDS.workflow}>
         <OrganizationWorkflowSection
@@ -854,59 +859,42 @@ function ThemeModeControl({
   t: Translate
 }) {
   return (
-    <div
-      className="inline-flex w-full rounded-md border border-border bg-muted p-1"
-      role="radiogroup"
+    <SegmentedControl
+      value={value}
+      onValueChange={(next) => {
+        if (next !== null) onChange(next)
+      }}
       aria-label={t('settings.theme.label')}
       data-testid="settings-theme-mode"
+      className="inline-flex w-full rounded-md border border-border bg-muted p-1"
     >
-      <ThemeModeButton label={t('settings.theme.light')} selected={value === 'light'} value="light" onSelect={onChange}><Sun size={14} /></ThemeModeButton>
-      <ThemeModeButton label={t('settings.theme.dark')} selected={value === 'dark'} value="dark" onSelect={onChange}><Moon size={14} /></ThemeModeButton>
-      <ThemeModeButton label={t('settings.theme.hybrid')} selected={value === 'hybrid'} value="hybrid" onSelect={onChange}><Moon size={14} /></ThemeModeButton>
-      <ThemeModeButton
-        label={t('settings.theme.system')}
-        selected={value === 'system'}
-        value="system"
-        onSelect={onChange}
-      >
-        <Monitor size={14} />
-      </ThemeModeButton>
-    </div>
+      <SegmentedControlIndicator />
+      <ThemeModeItem value="light" label={t('settings.theme.light')} icon={<Sun size={14} />} />
+      <ThemeModeItem value="dark" label={t('settings.theme.dark')} icon={<Moon size={14} />} />
+      <ThemeModeItem value="hybrid" label={t('settings.theme.hybrid')} icon={<Moon size={14} />} />
+      <ThemeModeItem value="system" label={t('settings.theme.system')} icon={<Monitor size={14} />} />
+    </SegmentedControl>
   )
 }
 
-function ThemeModeButton({
-  children,
+function ThemeModeItem({
+  icon,
   label,
-  selected,
   value,
-  onSelect,
 }: {
-  children: ReactNode
+  icon: ReactNode
   label: string
-  selected: boolean
   value: ThemeMode
-  onSelect: (value: ThemeMode) => void
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      role="radio"
-      aria-checked={selected}
-      aria-label={label}
+    <SegmentedControlItem
+      value={value}
       data-testid={`settings-theme-${value}`}
-      className={
-        selected
-          ? 'h-7 flex-1 border border-border bg-background text-foreground shadow-xs hover:bg-background'
-          : 'h-7 flex-1 text-muted-foreground hover:text-foreground'
-      }
-      onClick={() => onSelect(value)}
+      className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[checked]:border data-[checked]:border-border data-[checked]:bg-background data-[checked]:text-foreground data-[checked]:shadow-xs"
     >
-      {children}
+      {icon}
       {label}
-    </Button>
+    </SegmentedControlItem>
   )
 }
 

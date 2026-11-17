@@ -1,8 +1,15 @@
-import { ArrowUpRight, Check, Copy, Handshake, Megaphone } from '@phosphor-icons/react'
+import { ArrowUpRight, Check, Copy, Handshake, Megaphone, X } from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@ui-sdk/react/dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   BUG_REPORT_PATH,
@@ -518,14 +525,22 @@ export function FeedbackDialog({ open, onClose, buildNumber, locale = 'en', rele
         if (!next) handleClose()
       }}
     >
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[820px]" data-testid="feedback-dialog">
-        <DialogHeader className="space-y-2">
-          <DialogTitle className="flex items-center gap-2">
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <DialogContent
+        data-testid="feedback-dialog"
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid max-h-[92dvh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[820px]',
+        )}
+      >
+        <div className="flex flex-col gap-2 space-y-2 text-center sm:text-left">
+          <DialogTitle className="flex items-center gap-2 text-lg leading-none font-semibold">
             <Megaphone size={18} weight="duotone" />
             {t('feedback.title')}
           </DialogTitle>
-          <DialogDescription>{t('feedback.description')}</DialogDescription>
-        </DialogHeader>
+          <DialogDescription className="text-muted-foreground text-sm">
+            {t('feedback.description')}
+          </DialogDescription>
+        </div>
 
         <LinkFallbackBanner linkFallback={linkFallback} t={t} />
         <ContributionGrid
@@ -535,6 +550,13 @@ export function FeedbackDialog({ open, onClose, buildNumber, locale = 'en', rele
           onCopyDiagnostics={handleCopyDiagnostics}
           t={t}
         />
+
+        <DialogClose
+          aria-label="Close"
+          className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+        >
+          <X size={16} />
+        </DialogClose>
       </DialogContent>
     </Dialog>
   )

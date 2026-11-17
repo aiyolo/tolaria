@@ -673,6 +673,12 @@ native panel drags and toolbar actions. `test-ios-panel-gestures.mjs` generates
 the project outside the repository, reinstalls only the disposable runner to avoid
 stale unsigned test bundles, and retains an `.xcresult` artifact. See ADR 0199.
 
+## Application UI Components
+
+Tolaria uses `@ui-sdk/react` for application-owned interactive surfaces. Each component is imported from its own entry, composed from the documented root and parts, named for people and agents, and styled with Tolaria tokens through `data-slot` and state attributes. The global stylesheet declares `@layer ui-sdk;`; the optional ui-sdk `web.css` theme is intentionally not imported because its slot selectors collide with existing shadcn styles. See [ADR-0303](adr/0303-ui-sdk-application-ui.md).
+
+The boundary is deliberate: BlockNote, CodeMirror and tldraw own their internal DOM; dnd-kit and Tauri drag events own file/content dragging; react-virtuoso owns list virtualization. Replacing those subsystems is not part of the ui-sdk migration. Local adapters in `src/components/ui/` keep existing import paths stable while their implementations move to ui-sdk. Each migrated surface adds an agent-ready test that reads the component snapshot and drives at least one named control.
+
 ## Design Philosophy
 
 Tolaria's abstractions follow the **convention over configuration** principle: standard field names, types, and relationships have well-defined meanings and trigger UI behavior automatically. This makes vaults legible both to humans and to AI agents — the more a vault follows conventions, the less custom configuration an AI needs to navigate it correctly.

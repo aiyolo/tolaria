@@ -231,7 +231,6 @@ describe('App note windows', () => {
         vaultPath: '/vault',
       })
     })
-    expect(commandResults.list_vault).toHaveBeenCalled()
 
     await waitFor(() => {
       expect(screen.getByTestId('mock-editor-entry-titles')).toHaveTextContent(
@@ -280,7 +279,12 @@ describe('App note windows', () => {
       })
     })
     expect(commandResults.reload_vault_entry).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(commandResults.list_vault).mock.calls.length).toBeGreaterThanOrEqual(2)
+    await waitFor(() => {
+      expect(editorSnapshots.at(-1)).toEqual({
+        activeTabPath: secondEntry.path,
+        entryTitles: ['Test Project', 'Software Development', 'Second Project'],
+      })
+    })
   })
 
   it('keeps automatic Git work out of secondary note windows', async () => {
@@ -309,7 +313,7 @@ describe('App note windows', () => {
     expect(gitRemoteStatus).not.toHaveBeenCalled()
   })
 
-  it('probes installed AI agents in note windows for target-picker parity', async () => {
+  it('does not probe installed AI agents in note windows', async () => {
     const getAiAgentsStatus = vi.fn(() => ({
       claude_code: { installed: true, version: '2.1.90' },
       codex: { installed: true, version: '0.122.0-alpha.1' },
@@ -325,7 +329,10 @@ describe('App note windows', () => {
     renderApp(<App />)
 
     await waitFor(() => {
-      expect(getAiAgentsStatus).toHaveBeenCalled()
+      expect(editorSnapshots.at(-1)?.activeTabPath).toBe(activeEntry.path)
     })
+    // AI targets are no longer part of note windows, so the probe must not run.
+    expect(getAiAgentsStatus).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /ai target/i })).not.toBeInTheDocument()
   })
 })

@@ -214,7 +214,7 @@ Core perceived latency is protected by a synthetic production-browser benchmark.
 | Raw editor | CodeMirror 6 + official language packages | Markdown, standalone/fenced HTML, YAML, JSON, Python, SQL, JS/TS |
 | Spreadsheet editor | IronCalc workbook + WASM | 0.5.x |
 | Styling | Tailwind CSS v4 + CSS variables | 4.1.18 |
-| UI primitives | Radix UI + shadcn/ui | - |
+| UI primitives | @ui-sdk/react for application-owned interactive UI; Radix/shadcn wrappers remain only on not-yet-migrated surfaces | ui-sdk 0.1.0-beta.1 |
 | Mobile UI primitives | Nativewind + React Native Reusables via Tolaria-owned wrappers | Nativewind 4, RNR registry primitives |
 | Icons | Phosphor Icons | Full catalog; per-icon modules load on demand |
 | Build | Vite | 7.3.1 |

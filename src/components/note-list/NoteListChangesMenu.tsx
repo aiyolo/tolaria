@@ -1,11 +1,5 @@
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  type MouseEvent as ReactMouseEvent,
-  type RefObject,
-} from 'react'
+import { useCallback, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { createMenuController, type MenuController } from '@ui-sdk/react/menu'
 import type { ModifiedFile, VaultEntry } from '../../types'
 import type { AppLocale } from '../../lib/i18n'
 import { ChangeConfirmDialog, ChangesContextMenuNode } from './NoteListChangesMenuView'
@@ -33,6 +27,8 @@ export type ChangesContextMenuState = {
 
 type SetActionTarget = (target: ChangeActionTarget | null) => void
 
+const MENU_VIEWPORT_PADDING = 8
+
 function resolveChangeActionTarget(
   entry: VaultEntry,
   modifiedFiles?: ModifiedFile[],
@@ -48,19 +44,31 @@ function resolveChangeActionTarget(
   }
 }
 
-function useContextMenuDismissal(
-  ctxMenu: ChangesContextMenuState | null,
-  ctxMenuRef: RefObject<HTMLDivElement | null>,
-  closeCtxMenu: () => void,
-): void {
-  useEffect(() => {
-    if (!ctxMenu) return
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (ctxMenuRef.current && !ctxMenuRef.current.contains(event.target as Node)) closeCtxMenu()
-    }
-    document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
-  }, [ctxMenu, closeCtxMenu, ctxMenuRef])
+function readOverlayZoom(): number {
+  const styles = getComputedStyle(document.documentElement)
+  const candidates = [
+    styles.getPropertyValue('--tolaria-overlay-zoom-factor').trim(),
+    styles.getPropertyValue('zoom').trim(),
+    document.documentElement.style.getPropertyValue('zoom').trim(),
+  ]
+  for (const value of candidates) {
+    if (!value || value === 'normal') continue
+    const parsed = Number.parseFloat(value)
+    const zoom = value.endsWith('%') ? parsed / 100 : parsed
+    if (Number.isFinite(zoom) && zoom > 0) return zoom
+  }
+  return 1
+}
+
+function toMenuAnchor(point: { x: number; y: number }): { x: number; y: number } {
+  const zoom = readOverlayZoom()
+  const width = (window.visualViewport?.width ?? window.innerWidth) / zoom
+  const height = (window.visualViewport?.height ?? window.innerHeight) / zoom
+  const clamp = (value: number, viewportSize: number) => Math.min(
+    Math.max(value / zoom, MENU_VIEWPORT_PADDING),
+    Math.max(MENU_VIEWPORT_PADDING, viewportSize - MENU_VIEWPORT_PADDING),
+  )
+  return { x: clamp(point.x, width), y: clamp(point.y, height) }
 }
 
 function useChangeConfirmHandler(
@@ -76,15 +84,18 @@ function useChangeConfirmHandler(
 }
 
 function useMenuActionSelection(
-  menuActionTarget: ChangeActionTarget | null,
+  controller: MenuController<ChangesContextMenuState>,
+  resolveActionTarget: (entry: VaultEntry) => ChangeActionTarget | null,
   setActionTarget: SetActionTarget,
-  closeCtxMenu: () => void,
+  fallback: ChangesContextMenuState | null,
 ): () => void {
   return useCallback(() => {
-    if (!menuActionTarget) return
-    setActionTarget(menuActionTarget)
-    closeCtxMenu()
-  }, [closeCtxMenu, menuActionTarget, setActionTarget])
+    const payload = controller.getPayload() ?? fallback
+    const target = payload ? resolveActionTarget(payload.entry) : null
+    if (!target) return
+    setActionTarget(target)
+    controller.close()
+  }, [controller, fallback, resolveActionTarget, setActionTarget])
 }
 
 function activeMenuActionTarget(
@@ -102,7 +113,7 @@ export function useChangesContextMenu({
 }: ChangesContextMenuParams) {
   const [ctxMenu, setCtxMenu] = useState<ChangesContextMenuState | null>(null)
   const [actionTarget, setActionTarget] = useState<ChangeActionTarget | null>(null)
-  const ctxMenuRef = useRef<HTMLDivElement>(null)
+  const [menuController] = useState(() => createMenuController<ChangesContextMenuState>())
 
   const resolveActionTarget = useCallback((entry: VaultEntry) => {
     return resolveChangeActionTarget(entry, modifiedFiles)
@@ -110,8 +121,11 @@ export function useChangesContextMenu({
 
   const openContextMenuForEntry = useCallback((entry: VaultEntry, point: { x: number; y: number }) => {
     if (!isChangesView || !onDiscardFile) return
-    setCtxMenu({ x: point.x, y: point.y, entry })
-  }, [isChangesView, onDiscardFile])
+    const anchor = toMenuAnchor(point)
+    const next = { ...anchor, entry }
+    setCtxMenu(next)
+    void menuController.open({ payload: next, anchor })
+  }, [isChangesView, onDiscardFile, menuController])
 
   const handleNoteContextMenu = useCallback((entry: VaultEntry, event: ReactMouseEvent) => {
     event.preventDefault()
@@ -119,20 +133,18 @@ export function useChangesContextMenu({
     openContextMenuForEntry(entry, { x: event.clientX, y: event.clientY })
   }, [openContextMenuForEntry])
 
-  const closeCtxMenu = useCallback(() => setCtxMenu(null), [])
-  useContextMenuDismissal(ctxMenu, ctxMenuRef, closeCtxMenu)
-
   const handleChangeConfirm = useChangeConfirmHandler(actionTarget, onDiscardFile, setActionTarget)
   const menuActionTarget = activeMenuActionTarget(ctxMenu, resolveActionTarget)
-  const selectMenuAction = useMenuActionSelection(menuActionTarget, setActionTarget, closeCtxMenu)
+  const selectMenuAction = useMenuActionSelection(menuController, resolveActionTarget, setActionTarget, ctxMenu)
 
   const contextMenuNode = (
     <ChangesContextMenuNode
+      controller={menuController}
       ctxMenu={ctxMenu}
-      ctxMenuRef={ctxMenuRef}
       actionTarget={menuActionTarget}
       locale={locale}
       onSelect={selectMenuAction}
+      onDismiss={() => setCtxMenu(null)}
     />
   )
 

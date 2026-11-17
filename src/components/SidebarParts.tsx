@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ComponentType, type MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from 'react'
 import type { SidebarSelection, VaultEntry, WorkspaceIdentity } from '../types'
 import { cn } from '@/lib/utils'
 import { getTypeColor, getTypeLightColor } from '../utils/typeColors'
 import type { IconProps } from '@phosphor-icons/react'
+import { createPopoverController, Popover, PopoverContent } from '@ui-sdk/react/popover'
 import { SIDEBAR_ITEM_PADDING } from './sidebar/sidebarStyles'
 import { useSidebarInlineRenameInput } from './sidebar/sidebarHooks'
 import { Button } from './ui/button'
@@ -821,44 +822,58 @@ export function VisibilityPopover({
 }) {
   const workspaces = collectTypeVisibilityWorkspaces(entries, workspaceOrder)
   const showMatrix = workspaces.length > 1
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [popover] = useState(() => createPopoverController())
+
+  useLayoutEffect(() => {
+    const anchor = hostRef.current?.parentElement ?? null
+    void popover.open(anchor ? { anchor } : undefined)
+    return () => {
+      popover.close()
+    }
+  }, [popover])
 
   return (
-    <div
-      className="border border-border bg-popover text-popover-foreground"
-      style={{
-        position: 'absolute',
-        top: '100%',
-        left: 6,
-        right: 6,
-        zIndex: 50,
-        borderRadius: 8,
-        padding: '8px 0',
-        boxShadow: '0 4px 12px var(--shadow-dialog)',
-      }}
-    >
-      <div className="text-[12px] font-semibold text-muted-foreground" style={{ padding: '0 12px 4px' }}>
-        {translate(locale, 'sidebar.section.showInSidebar')}
-      </div>
-      {showMatrix ? (
-        <VisibilityMatrixPopover
-          entries={entries}
-          locale={locale}
-          onToggle={onToggle}
-          sections={sections}
-          workspaces={workspaces}
-        />
-      ) : (
-        sections.map((group) => (
-          <VisibilityPopoverItem
-            key={group.type}
-            group={group}
-            isVisible={isSectionVisible(group.type)}
-            onToggle={onToggle}
-            locale={locale}
-          />
-        ))
-      )}
-    </div>
+    <>
+      <div ref={hostRef} hidden />
+      <Popover controller={popover} dismissible={false}>
+        <PopoverContent
+          aria-label={translate(locale, 'sidebar.section.showInSidebar')}
+          side="bottom"
+          align="start"
+          alignOffset={6}
+          sideOffset={0}
+          initialFocus="none"
+          finalFocus="none"
+          className="w-[calc(var(--anchor-width)_-_12px)] max-w-[calc(100vw-16px)] border border-border bg-popover text-popover-foreground"
+          style={{ borderRadius: 8, padding: '8px 0', boxShadow: '0 4px 12px var(--shadow-dialog)' }}
+          data-testid="sidebar-visibility-popover"
+        >
+          <div className="text-[12px] font-semibold text-muted-foreground" style={{ padding: '0 12px 4px' }}>
+            {translate(locale, 'sidebar.section.showInSidebar')}
+          </div>
+          {showMatrix ? (
+            <VisibilityMatrixPopover
+              entries={entries}
+              locale={locale}
+              onToggle={onToggle}
+              sections={sections}
+              workspaces={workspaces}
+            />
+          ) : (
+            sections.map((group) => (
+              <VisibilityPopoverItem
+                key={group.type}
+                group={group}
+                isVisible={isSectionVisible(group.type)}
+                onToggle={onToggle}
+                locale={locale}
+              />
+            ))
+          )}
+        </PopoverContent>
+      </Popover>
+    </>
   )
 }
 

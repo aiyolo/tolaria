@@ -1,9 +1,17 @@
 import { CaretUpDown, Check, Cube } from '@phosphor-icons/react'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxValue,
+} from '@ui-sdk/react/combobox'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { WorkspaceIdentity } from '../types'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { translate, type AppLocale } from '../lib/i18n'
 import { PROPERTY_CHIP_STYLE } from './propertyChipStyles'
@@ -49,40 +57,18 @@ function uniqueWorkspaceOptions(
 }
 
 function buildWorkspaceOptions({
-  currentWorkspace,
+  allOptions,
   query,
-  workspaces,
 }: {
-  currentWorkspace?: WorkspaceIdentity | null
+  allOptions: WorkspaceIdentity[]
   query: string
-  workspaces: WorkspaceIdentity[]
 }): WorkspaceIdentity[] {
   const normalizedQuery = normalizeWorkspaceQuery(query)
-  return uniqueWorkspaceOptions(workspaces, currentWorkspace).filter((workspace) => {
+  return allOptions.filter((workspace) => {
     if (normalizedQuery === '') return true
     return workspace.label.toLowerCase().includes(normalizedQuery)
       || workspace.alias.toLowerCase().includes(normalizedQuery)
   })
-}
-
-function initialHighlightedIndex({
-  currentWorkspace,
-  options,
-}: {
-  currentWorkspace?: WorkspaceIdentity | null
-  options: WorkspaceIdentity[]
-}): number {
-  if (options.length === 0) return -1
-  const currentIndex = options.findIndex((workspace) => workspace.path === currentWorkspace?.path)
-  return currentIndex >= 0 ? currentIndex : 0
-}
-
-function stepHighlightedIndex(current: number, optionsLength: number, direction: 'next' | 'previous') {
-  if (optionsLength === 0) return -1
-  if (current < 0) return direction === 'next' ? 0 : optionsLength - 1
-  return direction === 'next'
-    ? (current + 1) % optionsLength
-    : (current - 1 + optionsLength) % optionsLength
 }
 
 function shouldOpenCombobox(event: KeyboardEvent<HTMLButtonElement>) {
@@ -187,16 +173,13 @@ function EditableWorkspaceSelector({
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const [contentWidth, setContentWidth] = useState(MIN_POPOVER_WIDTH)
   const rootRef = useRef<HTMLButtonElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const listboxId = useId()
-  const options = useMemo(
-    () => buildWorkspaceOptions({ currentWorkspace, query, workspaces }),
-    [currentWorkspace, query, workspaces],
+  const allOptions = useMemo(
+    () => uniqueWorkspaceOptions(workspaces, currentWorkspace),
+    [currentWorkspace, workspaces],
   )
+  const options = useMemo(() => buildWorkspaceOptions({ allOptions, query }), [allOptions, query])
 
   useEffect(() => {
     if (!open) return
@@ -207,91 +190,28 @@ function EditableWorkspaceSelector({
     }
 
     updateWidth()
-    const frame = requestAnimationFrame(() => inputRef.current?.focus())
     window.addEventListener('resize', updateWidth)
     return () => {
-      cancelAnimationFrame(frame)
       window.removeEventListener('resize', updateWidth)
     }
   }, [open])
 
-  const openCombobox = () => {
-    const nextOptions = buildWorkspaceOptions({ currentWorkspace, query: '', workspaces })
-    setQuery('')
-    setHighlightedIndex(initialHighlightedIndex({ currentWorkspace, options: nextOptions }))
-    setOpen(true)
-  }
-
-  const closeCombobox = () => {
-    setOpen(false)
-    setQuery('')
-    setHighlightedIndex(-1)
-  }
-
-  const selectWorkspace = (workspace: WorkspaceIdentity) => {
-    if (workspace.path !== currentWorkspace.path) {
-      void Promise.resolve(onChangeWorkspace(workspace)).catch(reportWorkspaceChangeFailure)
-    }
-    closeCombobox()
-  }
-
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) {
-      openCombobox()
-      return
-    }
-    closeCombobox()
+    setOpen(nextOpen)
+    if (nextOpen) setQuery('')
   }
 
-  const scrollHighlightedOptionIntoView = (index: number) => {
-    if (index < 0) return
-    listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' })
-  }
-
-  const moveHighlight = (direction: 'next' | 'previous') => {
-    setHighlightedIndex((current) => {
-      const nextIndex = stepHighlightedIndex(current, options.length, direction)
-      scrollHighlightedOptionIntoView(nextIndex)
-      return nextIndex
-    })
+  const handleValueChange = (nextPath: string | null) => {
+    if (!nextPath || nextPath === currentWorkspace.path) return
+    const nextWorkspace = allOptions.find((workspace) => workspace.path === nextPath)
+    if (!nextWorkspace) return
+    void Promise.resolve(onChangeWorkspace(nextWorkspace)).catch(reportWorkspaceChangeFailure)
   }
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!shouldOpenCombobox(event)) return
     event.preventDefault()
-    openCombobox()
-  }
-
-  const handleSearchChange = (nextQuery: string) => {
-    const nextOptions = buildWorkspaceOptions({ currentWorkspace, query: nextQuery, workspaces })
-    setQuery(nextQuery)
-    setHighlightedIndex(nextOptions.length > 0 ? 0 : -1)
-  }
-
-  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        moveHighlight('next')
-        return
-      case 'ArrowUp':
-        event.preventDefault()
-        moveHighlight('previous')
-        return
-      case 'Enter': {
-        const selected = options.at(highlightedIndex)
-        if (!selected) return
-        event.preventDefault()
-        selectWorkspace(selected)
-        return
-      }
-      case 'Escape':
-        event.preventDefault()
-        closeCombobox()
-        return
-      default:
-        return
-    }
+    setOpen(true)
   }
 
   return (
@@ -302,93 +222,83 @@ function EditableWorkspaceSelector({
     >
       <WorkspaceRowLabel locale={locale} />
       <div className="flex min-w-0 items-center justify-start">
-        <Popover open={open} onOpenChange={handleOpenChange}>
-          <PopoverTrigger asChild>
-            <Button
-              ref={rootRef}
-              type="button"
-              variant="ghost"
-              size="sm"
-              role="combobox"
-              aria-label={currentWorkspace.label}
-              aria-controls={listboxId}
-              aria-expanded={open}
-              aria-haspopup="listbox"
-              className={cn(
-                'h-auto max-w-full justify-between gap-1 border-none px-2 shadow-none ring-inset [&_svg]:text-current',
-                'hover:ring-1 hover:ring-current',
-              )}
-              style={{
-                ...PROPERTY_CHIP_STYLE,
-                background: workspaceLightColor(currentWorkspace) ?? undefined,
-                color: workspaceColor(currentWorkspace) ?? undefined,
-              }}
-              onKeyDown={handleTriggerKeyDown}
-            >
-              <span className="flex min-w-0 items-center truncate">
-                <WorkspaceSelectorValue currentWorkspace={currentWorkspace} locale={locale} />
-              </span>
-              <CaretUpDown size={14} aria-hidden="true" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
+        <Combobox<string>
+          value={currentWorkspace.path}
+          onValueChange={handleValueChange}
+          open={open}
+          onOpenChange={handleOpenChange}
+          query={query}
+          onQueryChange={setQuery}
+          filter={false}
+          autoHighlight
+          itemToLabel={(value) => allOptions.find((workspace) => workspace.path === value)?.label ?? value}
+        >
+          <ComboboxTrigger
+            ref={rootRef}
+            aria-label={currentWorkspace.label}
+            className={cn(
+              'inline-flex h-auto max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border-none px-2 text-sm font-medium shadow-none ring-inset transition-all outline-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
+              'justify-between [&_svg]:text-current hover:ring-1 hover:ring-current',
+            )}
+            style={{
+              ...PROPERTY_CHIP_STYLE,
+              background: workspaceLightColor(currentWorkspace) ?? undefined,
+              color: workspaceColor(currentWorkspace) ?? undefined,
+            }}
+            onKeyDown={handleTriggerKeyDown}
+          >
+            <span className="flex min-w-0 items-center truncate">
+              <ComboboxValue>
+                {(state) => (
+                  <WorkspaceSelectorValue
+                    currentWorkspace={
+                      allOptions.find((workspace) => workspace.path === state.value) ?? currentWorkspace
+                    }
+                    locale={locale}
+                  />
+                )}
+              </ComboboxValue>
+            </span>
+            <CaretUpDown size={14} aria-hidden="true" />
+          </ComboboxTrigger>
+          <ComboboxContent
             align="start"
             side="left"
             sideOffset={4}
             className="overflow-hidden p-1"
             style={{ width: contentWidth }}
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
           >
             <div className="border-b border-border p-1">
-              <Input
-                ref={inputRef}
-                value={query}
-                placeholder={translate(locale, 'inspector.properties.searchWorkspaces')}
-                autoComplete="off"
+              <ComboboxInput
+                autoFocus
                 aria-label={translate(locale, 'inspector.properties.searchWorkspaces')}
+                placeholder={translate(locale, 'inspector.properties.searchWorkspaces')}
                 className="h-8 text-sm"
                 data-testid="workspace-selector-search-input"
-                onChange={(event) => handleSearchChange(event.target.value)}
-                onKeyDown={handleSearchKeyDown}
               />
             </div>
-            <div ref={listRef} className="max-h-60 overflow-y-auto p-1">
-              {options.length === 0 ? (
-                <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                  {translate(locale, 'inspector.properties.noMatchingWorkspaces')}
-                </div>
-              ) : (
-                <div id={listboxId} role="listbox">
-                  {options.map((workspace, index) => {
-                    const selected = workspace.path === currentWorkspace.path
-                    const highlighted = index === highlightedIndex
-                    return (
-                      <Button
-                        key={workspace.path}
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        role="option"
-                        aria-selected={selected}
-                        data-index={index}
-                        className={cn(
-                          'h-auto w-full justify-between px-2 py-1.5 text-left font-normal',
-                          highlighted && 'bg-muted',
-                        )}
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                        onClick={() => selectWorkspace(workspace)}
-                      >
-                        <span className="min-w-0 truncate">{workspace.label}</span>
-                        {selected ? <Check size={14} aria-hidden="true" /> : null}
-                      </Button>
-                    )
-                  })}
-                </div>
-              )}
+            <div className="max-h-60 overflow-y-auto p-1">
+              <ComboboxEmpty className="px-2 py-6 text-center text-sm text-muted-foreground">
+                {translate(locale, 'inspector.properties.noMatchingWorkspaces')}
+              </ComboboxEmpty>
+              <ComboboxList>
+                {options.map((workspace) => (
+                  <ComboboxItem
+                    key={workspace.path}
+                    value={workspace.path}
+                    keywords={[workspace.alias]}
+                    className="h-auto w-full justify-between px-2 py-1.5 text-left font-normal data-highlighted:bg-muted"
+                  >
+                    <span className="min-w-0 truncate">{workspace.label}</span>
+                    <ComboboxItemIndicator>
+                      <Check size={14} aria-hidden="true" />
+                    </ComboboxItemIndicator>
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
             </div>
-          </PopoverContent>
-        </Popover>
+          </ComboboxContent>
+        </Combobox>
       </div>
     </div>
   )

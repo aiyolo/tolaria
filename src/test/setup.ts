@@ -2,6 +2,27 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, vi } from 'vitest'
 import { createElement, type ReactNode, type ComponentType } from 'react'
 
+declare global {
+  var __UI_SDK_STRICT__: boolean | undefined
+}
+
+globalThis.__UI_SDK_STRICT__ = true
+
+HTMLElement.prototype.showPopover = function () {}
+HTMLElement.prototype.hidePopover = function () {}
+Element.prototype.getAnimations = () => []
+Element.prototype.scrollIntoView = vi.fn()
+Element.prototype.checkVisibility = () => true
+Element.prototype.getClientRects = () => [] as unknown as DOMRectList
+document.elementFromPoint = () => null
+document.elementsFromPoint = () => []
+
+document.head.append(
+  Object.assign(document.createElement('style'), {
+    textContent: '[popover] { display: block !important }',
+  }),
+)
+
 // Stub fetch to prevent jsdom@28 + Node 22 undici incompatibility.
 // jsdom's JSDOMDispatcher passes an onError handler that Node 22's bundled
 // undici rejects with InvalidArgumentError (UND_ERR_INVALID_ARG).

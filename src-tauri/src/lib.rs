@@ -7,7 +7,6 @@ mod antigravity_config;
 mod antigravity_discovery;
 mod app_config;
 mod app_icon;
-pub mod app_updater;
 mod asset_scope;
 pub mod claude_cli;
 mod claude_invocation;
@@ -144,8 +143,6 @@ fn setup_desktop_plugins(app: &mut tauri::App) -> Result<(), Box<dyn std::error:
 
 #[cfg(desktop)]
 fn install_desktop_runtime_plugins(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    app.handle()
-        .plugin(tauri_plugin_updater::Builder::new().build())?;
     app.handle().plugin(tauri_plugin_process::init())?;
     app.handle().plugin(tauri_plugin_opener::init())?;
     Ok(())
@@ -317,24 +314,13 @@ macro_rules! app_invoke_handler {
             commands::is_git_repo,
             commands::git_workspace_info,
             commands::init_git_repo,
-            commands::check_claude_cli,
-            commands::get_ai_agents_status,
-            commands::get_ai_agent_model_catalog,
-            commands::get_agent_docs_path,
-            commands::get_vault_ai_guidance_status,
-            commands::restore_vault_ai_guidance,
-            commands::stream_claude_chat,
-            commands::stream_ai_agent,
-            commands::abort_ai_agent_stream,
-            commands::stream_ai_model,
-            commands::save_ai_model_provider_api_key,
-            commands::delete_ai_model_provider_api_key,
-            commands::test_ai_model_provider,
             commands::reload_vault,
             commands::reload_vault_entry,
             commands::sync_vault_asset_scope_for_window,
             commands::open_vault_file_external,
             commands::reveal_path_in_file_manager,
+            commands::copy_text_to_clipboard,
+            commands::read_text_from_clipboard,
             commands::sync_note_title,
             commands::save_image,
             commands::copy_image_to_vault,
@@ -351,7 +337,6 @@ macro_rules! app_invoke_handler {
             commands::get_settings,
             macos_fullscreen_escape::set_macos_dismissable_escape_surface_open,
             commands::get_ai_workspace_sessions,
-            commands::check_for_app_update,
             commands::update_menu_state,
             commands::update_app_icon,
             commands::open_vault_in_new_window,
@@ -359,8 +344,6 @@ macro_rules! app_invoke_handler {
             commands::update_current_window_min_size,
             commands::perform_current_window_titlebar_double_click,
             commands::save_settings,
-            commands::save_ai_workspace_sessions,
-            commands::download_and_install_app_update,
             commands::load_vault_list,
             commands::save_vault_list,
             commands::git_clone::clone_git_repo,
@@ -369,13 +352,6 @@ macro_rules! app_invoke_handler {
             commands::create_getting_started_vault,
             commands::check_vault_exists,
             commands::get_default_vault_path,
-            commands::register_mcp_tools,
-            commands::remove_mcp_tools,
-            commands::check_mcp_status,
-            commands::get_mcp_config_snippet,
-            commands::get_opencode_mcp_config_snippet,
-            commands::copy_text_to_clipboard,
-            commands::read_text_from_clipboard,
             commands::sync_mcp_bridge_vault,
             commands::get_process_memory_snapshot,
             commands::repair_vault,

@@ -60,6 +60,7 @@ describe('LazyEditor', () => {
     vi.useRealTimers()
   })
 
+  // The first dynamic import compiles the editor mock while the suite starts.
   it('keeps the app shell renderable while the editor bundle loads', async () => {
     const { LazyEditor, rerender } = await renderLazyEditor(null)
 
@@ -76,7 +77,7 @@ describe('LazyEditor', () => {
     expect(await screen.findByText('Loaded editor')).toBeInTheDocument()
     expect(startup.markStartupPhase).toHaveBeenCalledWith('editor_module_loaded')
     expect(startup.markStartupPhase).toHaveBeenCalledWith('editor_committed')
-  })
+  }, 30_000)
 
   async function renderWebEditorAfterShell() {
     vi.stubEnv('VITE_TOLARIA_WEB_BUILD', 'true')

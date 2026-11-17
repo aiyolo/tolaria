@@ -502,7 +502,6 @@
           "label": "Toggle Properties Panel",
           "accelerator": null
         },
-        { "kind": "command", "command": "viewToggleAiChat", "label": "Toggle AI Panel" },
         { "kind": "separator" },
         { "kind": "command", "command": "viewZoomIn", "label": "Zoom In" },
         { "kind": "command", "command": "viewZoomOut", "label": "Zoom Out" },
@@ -553,14 +552,11 @@
         { "kind": "command", "command": "vaultViewChanges", "label": "View Pending Changes" },
         { "kind": "separator" },
         { "kind": "command", "command": "vaultReload", "label": "Reload Vault" },
-        { "kind": "command", "command": "vaultRepair", "label": "Repair Vault" },
-        { "kind": "command", "command": "vaultInstallMcp", "label": "Set Up External AI Tools…" }
+        { "kind": "command", "command": "vaultRepair", "label": "Repair Vault" }
       ]
     }
   ],
   "appMenu": [
-    { "kind": "command", "command": "appCheckForUpdates", "label": "Check for Updates..." },
-    { "kind": "separator" },
     { "kind": "command", "command": "appSettings", "label": "Settings..." }
   ],
   "menuStateGroups": {

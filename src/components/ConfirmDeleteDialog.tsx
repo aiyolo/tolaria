@@ -1,15 +1,16 @@
 import { memo, useCallback, useEffect, useRef } from 'react'
-import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Trash } from '@phosphor-icons/react'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/react/alert-dialog'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 interface ConfirmDeleteDialogProps {
   open: boolean
@@ -18,23 +19,6 @@ interface ConfirmDeleteDialogProps {
   confirmLabel?: string
   onConfirm: () => void
   onCancel: () => void
-}
-
-function focusConfirmButton(confirmButton: HTMLButtonElement | null) {
-  confirmButton?.focus()
-}
-
-function focusPrimaryDeleteButton(root: ParentNode | null) {
-  focusConfirmButton(root?.querySelector<HTMLButtonElement>('[data-confirm-delete-primary="true"]') ?? null)
-}
-
-function scheduleConfirmButtonFocus(root: ParentNode | null) {
-  const focusDelays = [0, 50, 150]
-  return focusDelays.map((delay) => (
-    window.setTimeout(() => {
-      focusPrimaryDeleteButton(root)
-    }, delay)
-  ))
 }
 
 type ConfirmShortcutEvent = Pick<
@@ -64,23 +48,10 @@ function isConfirmShortcut(event: ConfirmShortcutEvent) {
 
 export const ConfirmDeleteDialog = memo(function ConfirmDeleteDialog({ open, title, message, confirmLabel = 'Delete permanently', onConfirm, onCancel }: ConfirmDeleteDialogProps) {
   const confirmingRef = useRef(false)
-  const cancelFocusIsIntentionalRef = useRef(false)
+  const confirmButtonRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     confirmingRef.current = false
-    cancelFocusIsIntentionalRef.current = false
-    if (!open) {
-      return
-    }
-
-    focusPrimaryDeleteButton(document)
-    const timeoutIds = scheduleConfirmButtonFocus(document)
-
-    return () => {
-      timeoutIds.forEach((timeoutId) => {
-        window.clearTimeout(timeoutId)
-      })
-    }
   }, [open])
 
   const handleConfirm = useCallback(() => {
@@ -91,11 +62,6 @@ export const ConfirmDeleteDialog = memo(function ConfirmDeleteDialog({ open, tit
     confirmingRef.current = true
     onConfirm()
   }, [onConfirm])
-
-  const handleSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    handleConfirm()
-  }, [handleConfirm])
 
   useEffect(() => {
     if (!open) {
@@ -128,57 +94,48 @@ export const ConfirmDeleteDialog = memo(function ConfirmDeleteDialog({ open, tit
   }, [handleConfirm])
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel() }}>
-      <DialogContent
-        showCloseButton={false}
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen, details) => {
+        if (!nextOpen && details.returnValue !== 'confirm') onCancel()
+      }}
+    >
+      <AlertDialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+      <AlertDialogContent
         data-testid="confirm-delete-dialog"
+        initialFocus={() => confirmButtonRef.current}
         onKeyDown={handleKeyDown}
-        onKeyDownCapture={(event) => {
-          if (event.key === 'Tab') {
-            cancelFocusIsIntentionalRef.current = true
-          }
-        }}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          const dialogRoot = event.currentTarget as ParentNode | null
-          focusPrimaryDeleteButton(dialogRoot)
-          scheduleConfirmButtonFocus(dialogRoot)
-        }}
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-lg',
+        )}
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 text-center sm:text-left">
+          <AlertDialogTitle className="flex items-center gap-2 text-lg leading-none font-semibold">
             <Trash size={18} className="text-destructive" />
             {title}
-          </DialogTitle>
-          <DialogDescription>{message}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <DialogFooter>
-            <Button type="submit" variant="destructive" data-testid="confirm-delete-btn" data-confirm-delete-primary="true" autoFocus>
-              {confirmLabel}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onCancel}
-              onFocus={() => {
-                if (cancelFocusIsIntentionalRef.current) {
-                  return
-                }
-
-                focusPrimaryDeleteButton(document)
-              }}
-              onPointerDown={() => {
-                cancelFocusIsIntentionalRef.current = true
-              }}
-              data-confirm-delete-cancel="true"
-              tabIndex={-1}
-            >
-              Cancel
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-muted-foreground text-sm">{message}</AlertDialogDescription>
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <AlertDialogClose
+            value="confirm"
+            ref={confirmButtonRef}
+            data-testid="confirm-delete-btn"
+            data-confirm-delete-primary="true"
+            data-agent-confirm={message}
+            onClick={handleConfirm}
+            className={buttonVariants({ variant: 'destructive' })}
+          >
+            {confirmLabel}
+          </AlertDialogClose>
+          <AlertDialogClose
+            data-confirm-delete-cancel="true"
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Cancel
+          </AlertDialogClose>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 })

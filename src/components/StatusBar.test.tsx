@@ -372,7 +372,7 @@ describe('StatusBar', () => {
     expect(screen.getByText('Work Vault')).toBeInTheDocument()
 
     // Click outside the menu
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
 
     expect(screen.queryByText('Work Vault')).not.toBeInTheDocument()
   })

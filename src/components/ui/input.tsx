@@ -1,13 +1,21 @@
 import type * as React from "react"
+import { Input as UiSdkInput } from "@ui-sdk/react/input"
 
 import { nativeTextAssistanceDisabledProps } from "@/lib/nativeTextAssistance"
 import { cn } from "@/lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function Input({
+  className,
+  type,
+  value,
+  defaultValue,
+  ...props
+}: React.ComponentProps<"input">) {
   return (
-    <input
+    <UiSdkInput
       type={type}
-      data-slot="input"
+      value={value as string | undefined}
+      defaultValue={defaultValue as string | undefined}
       {...nativeTextAssistanceDisabledProps}
       className={cn(
         "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",

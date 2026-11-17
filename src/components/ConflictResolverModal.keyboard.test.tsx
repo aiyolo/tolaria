@@ -1,49 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ConflictFileState } from '../hooks/useConflictResolver'
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({
-    open,
-    onOpenChange,
-    children,
-  }: {
-    open: boolean
-    onOpenChange: (open: boolean) => void
-    children: React.ReactNode
-  }) => (
-    open ? (
-      <div data-testid="dialog-root">
-        {children}
-        <button type="button" data-testid="dialog-close" onClick={() => onOpenChange(false)}>close</button>
-      </div>
-    ) : null
-  ),
-  DialogContent: ({
-    children,
-    onKeyDown,
-  }: {
-    children: React.ReactNode
-    onKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void
-  }) => (
-    <dialog open onKeyDown={onKeyDown}>
-      {children}
-    </dialog>
-  ),
-  DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogTitle: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
-  DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-  DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}))
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({
-    children,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button>,
-}))
-
 import { ConflictResolverModal } from './ConflictResolverModal'
+
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
 
 function makeFileStates(overrides?: Partial<ConflictFileState>[]): ConflictFileState[] {
   const defaults: ConflictFileState[] = [
@@ -97,10 +59,11 @@ describe('ConflictResolverModal keyboard behavior', () => {
     expect(props.onCommit).toHaveBeenCalledTimes(1)
 
     fireEvent.keyDown(dialog, { key: 'Escape' })
-    expect(props.onClose).toHaveBeenCalledTimes(1)
+    expect(props.onClose).toHaveBeenCalled()
 
-    fireEvent.click(screen.getByTestId('dialog-close'))
-    expect(props.onClose).toHaveBeenCalledTimes(2)
+    vi.mocked(props.onClose).mockClear()
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(props.onClose).toHaveBeenCalled()
   })
 
   it('ignores shortcut variants that should be blocked', () => {

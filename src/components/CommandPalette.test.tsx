@@ -190,7 +190,8 @@ describe('CommandPalette', () => {
     expect(input).toHaveAttribute('spellcheck', 'false')
     expect(input).toHaveAttribute('autocomplete', 'off')
     expect(input).not.toHaveAttribute('autocorrect')
-    expect(input).not.toHaveAttribute('autocapitalize')
+    // ui-sdk sets autocapitalize=none; IME autocorrection stays enabled.
+    expect(input).toHaveAttribute('autocapitalize', 'none')
   })
 
   it('shows all enabled commands grouped by category', () => {
@@ -235,32 +236,36 @@ describe('CommandPalette', () => {
     expect(screen.getByText('Search Notes')).toBeInTheDocument()
   })
 
-  it('shows "No matching commands" when no results', () => {
+  it('shows "No matching commands" when no results', async () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
     const input = screen.getByPlaceholderText('Type a command...')
     fireEvent.change(input, { target: { value: 'zzzzzzz' } })
 
-    expect(screen.getByText('No matching commands')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('No matching commands')).toBeInTheDocument()
+    })
   })
 
-  it('localizes command palette chrome', () => {
+  it('localizes command palette chrome', async () => {
     render(<CommandPalette open={true} commands={commands} locale="zh-CN" onClose={onClose} />)
     const input = screen.getByPlaceholderText('输入命令...')
     fireEvent.change(input, { target: { value: 'zzzzzzz' } })
 
-    expect(screen.getByText('没有匹配的命令')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('没有匹配的命令')).toBeInTheDocument()
+    })
     expect(screen.getByText('↑↓ 导航')).toBeInTheDocument()
   })
 
   it('calls onClose when pressing Escape', () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
   })
 
   it('executes command and closes on Enter', () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     // First enabled command (Search Notes) should execute
     expect(commands[0].execute).toHaveBeenCalled()
@@ -270,8 +275,8 @@ describe('CommandPalette', () => {
   it('navigates with arrow keys and selects with Enter', () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
 
-    fireEvent.keyDown(window, { key: 'ArrowDown' })
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     // Second enabled command (New Note) should execute
     expect(commands[1].execute).toHaveBeenCalled()
@@ -287,8 +292,8 @@ describe('CommandPalette', () => {
       screenX: 10,
       screenY: 10,
     })
-    fireEvent.keyDown(window, { key: 'ArrowDown' })
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     expect(commands[1].execute).toHaveBeenCalledOnce()
     expect(commands[2].execute).not.toHaveBeenCalled()
@@ -310,7 +315,7 @@ describe('CommandPalette', () => {
       screenX: 10,
       screenY: 11,
     })
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     expect(commands[2].execute).toHaveBeenCalledOnce()
     expect(onClose).toHaveBeenCalledOnce()
@@ -331,14 +336,14 @@ describe('CommandPalette', () => {
       screenX: 10,
       screenY: 11,
     })
-    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'ArrowUp' })
     fireEvent.mouseMove(screen.getByText('Commit & Push'), {
       clientX: 10,
       clientY: 11,
       screenX: 10,
       screenY: 11,
     })
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     expect(commands[1].execute).toHaveBeenCalledOnce()
     expect(commands[2].execute).not.toHaveBeenCalled()
@@ -364,12 +369,12 @@ describe('CommandPalette', () => {
     )
 
     fireEvent.change(screen.getByPlaceholderText('Type a command...'), { target: { value: 'ch' } })
-    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'ArrowDown' })
 
-    const selectedRow = screen.getByText('Change Note Type…').closest('[data-selected]')
-    expect(selectedRow).toHaveAttribute('data-selected', 'true')
+    const selectedRow = screen.getByText('Change Note Type…').closest('[data-highlighted]')
+    expect(selectedRow).toHaveAttribute('data-highlighted')
 
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
     expect(changeNoteType.execute).toHaveBeenCalledOnce()
     expect(onClose).toHaveBeenCalledOnce()
   })
@@ -378,9 +383,9 @@ describe('CommandPalette', () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
 
     for (let i = 0; i < 20; i++) {
-      fireEvent.keyDown(window, { key: 'ArrowDown' })
+      fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'ArrowDown' })
     }
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     // Should select last enabled command (Open Settings)
     expect(commands[3].execute).toHaveBeenCalled()
@@ -389,8 +394,8 @@ describe('CommandPalette', () => {
   it('does not go above first item', () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
 
-    fireEvent.keyDown(window, { key: 'ArrowUp' })
-    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'ArrowUp' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Type a command...'), { key: 'Enter' })
 
     // Should still select first command
     expect(commands[0].execute).toHaveBeenCalled()
@@ -399,7 +404,7 @@ describe('CommandPalette', () => {
   it('calls onClose when clicking backdrop', () => {
     render(<CommandPalette open={true} commands={commands} onClose={onClose} />)
 
-    const backdrop = screen.getByPlaceholderText('Type a command...').closest('.fixed')!
+    const backdrop = document.querySelector('[data-slot="dialog-backdrop"]')!
     fireEvent.click(backdrop)
 
     expect(onClose).toHaveBeenCalled()

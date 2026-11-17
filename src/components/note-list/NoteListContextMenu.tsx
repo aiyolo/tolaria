@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { AppLocale } from '../../lib/i18n'
 import { trackEvent } from '../../lib/telemetry'
 import type { VaultEntry } from '../../types'
@@ -58,6 +58,34 @@ function hasNoteListContextActions(options: NoteListContextMenuParams & { entry:
   ].some(Boolean)
 }
 
+const MENU_VIEWPORT_PADDING = 8
+
+function toMenuAnchor(event: { clientX: number; clientY: number }) {
+  const styles = getComputedStyle(document.documentElement)
+  const candidates = [
+    styles.getPropertyValue('--tolaria-overlay-zoom-factor').trim(),
+    styles.getPropertyValue('zoom').trim(),
+    document.documentElement.style.getPropertyValue('zoom').trim(),
+  ]
+  let zoom = 1
+  for (const value of candidates) {
+    if (!value || value === 'normal') continue
+    const parsed = Number.parseFloat(value)
+    const nextZoom = value.endsWith('%') ? parsed / 100 : parsed
+    if (Number.isFinite(nextZoom) && nextZoom > 0) {
+      zoom = nextZoom
+      break
+    }
+  }
+  const width = (window.visualViewport?.width ?? window.innerWidth) / zoom
+  const height = (window.visualViewport?.height ?? window.innerHeight) / zoom
+  const clamp = (value: number, viewportSize: number) => Math.min(
+    Math.max(value / zoom, MENU_VIEWPORT_PADDING),
+    Math.max(MENU_VIEWPORT_PADDING, viewportSize - MENU_VIEWPORT_PADDING),
+  )
+  return { x: clamp(event.clientX, width), y: clamp(event.clientY, height) }
+}
+
 export function useNoteListContextMenu(options: NoteListContextMenuParams) {
   const {
     locale = 'en',
@@ -77,6 +105,7 @@ export function useNoteListContextMenu(options: NoteListContextMenuParams) {
   const [ctxMenu, setCtxMenu] = useState<NoteListContextMenuState | null>(null)
   const [renameEntry, setRenameEntry] = useState<VaultEntry | null>(null)
   const ctxMenuRef = useRef<HTMLDivElement>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   const closeContextMenu = useCallback(() => {
     setCtxMenu(null)
   }, [])
@@ -94,24 +123,6 @@ export function useNoteListContextMenu(options: NoteListContextMenuParams) {
     },
     [onRenameFilename, renameEntry],
   )
-
-  useEffect(() => {
-    if (!ctxMenu) return
-
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (ctxMenuRef.current && !ctxMenuRef.current.contains(event.target as Node)) closeContextMenu()
-    }
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeContextMenu()
-    }
-
-    document.addEventListener('mousedown', handleOutsideClick)
-    document.addEventListener('keydown', handleEscape)
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick)
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [ctxMenu, closeContextMenu])
 
   const handleNoteContextMenu = useCallback(
     (entry: VaultEntry, event: ReactMouseEvent) => {
@@ -135,8 +146,9 @@ export function useNoteListContextMenu(options: NoteListContextMenuParams) {
         return
     event.preventDefault()
     event.stopPropagation()
+    returnFocusRef.current = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
     trackEvent('note_item_context_menu_opened')
-    setCtxMenu({ x: event.clientX, y: event.clientY, entry })
+    setCtxMenu({ ...toMenuAnchor(event), entry })
     },
     [
     onArchivePaths,
@@ -160,6 +172,7 @@ export function useNoteListContextMenu(options: NoteListContextMenuParams) {
         ctxMenu={ctxMenu}
         ctxMenuRef={ctxMenuRef}
         locale={locale}
+        returnFocusRef={returnFocusRef}
         onEnterNeighborhood={onEnterNeighborhood}
         onOpenInNewWindow={onOpenInNewWindow}
         onRequestRename={onRenameFilename ? requestRename : undefined}

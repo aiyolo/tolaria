@@ -1,4 +1,9 @@
-import type { RefObject } from 'react'
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  type MenuController,
+} from '@ui-sdk/react/menu'
 import {
   Dialog,
   DialogContent,
@@ -10,7 +15,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { translate, type AppLocale } from '../../lib/i18n'
 import type { ChangeActionTarget, ChangesContextMenuState } from './NoteListChangesMenu'
-import { getContextMenuPositionStyle } from '../contextMenuPosition'
 
 function changeActionLabel(locale: AppLocale, action: ChangeActionTarget['action']): string {
   return translate(locale, action === 'restore' ? 'noteList.changes.restoreNote' : 'noteList.changes.discardChanges')
@@ -32,36 +36,45 @@ function changeDialogDescription(locale: AppLocale, target: ChangeActionTarget):
 
 export function ChangesContextMenuNode({
   ctxMenu,
-  ctxMenuRef,
+  controller,
   actionTarget,
   locale,
   onSelect,
+  onDismiss,
 }: {
   ctxMenu: ChangesContextMenuState | null
-  ctxMenuRef: RefObject<HTMLDivElement | null>
+  controller: MenuController<ChangesContextMenuState>
   actionTarget: ChangeActionTarget | null
   locale: AppLocale
   onSelect: () => void
+  onDismiss: () => void
 }) {
-  if (!ctxMenu) return null
+  const action = actionTarget?.action ?? 'discard'
 
   return (
-    <div
-      ref={ctxMenuRef}
-      className="fixed z-[12000] rounded-md border bg-popover p-1 shadow-md"
-      style={getContextMenuPositionStyle(ctxMenu, { minWidth: 180 })}
-      data-testid="changes-context-menu"
+    <Menu
+      controller={controller}
+      onAction={onSelect}
+      onOpenChange={(open) => { if (!open) onDismiss() }}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        className="flex h-auto w-full cursor-default items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-destructive transition-colors hover:bg-accent hover:text-accent-foreground"
-        onClick={onSelect}
-        data-testid={actionTarget?.action === 'restore' ? 'restore-note-button' : 'discard-changes-button'}
+      <MenuContent
+        collisionPadding={8}
+        finalFocus="none"
+        keepMounted
+        className="z-[12000] min-w-[180px] rounded-md border bg-popover p-1 shadow-md"
+        data-testid="changes-context-menu"
+        data-anchor-x={ctxMenu?.x}
+        data-anchor-y={ctxMenu?.y}
       >
-        {changeActionLabel(locale, actionTarget?.action ?? 'discard')}
-      </Button>
-    </div>
+        <MenuItem
+          value={action}
+          className="flex h-auto w-full cursor-default items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-destructive transition-colors hover:bg-accent hover:text-accent-foreground"
+          data-testid={action === 'restore' ? 'restore-note-button' : 'discard-changes-button'}
+        >
+          {changeActionLabel(locale, action)}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   )
 }
 

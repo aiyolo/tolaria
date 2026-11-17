@@ -1,6 +1,6 @@
-import type * as React from "react"
+import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { Slot } from "radix-ui"
+import { Button as UiSdkButton } from "@ui-sdk/react/button"
 
 import { cn } from "@/lib/utils"
 
@@ -38,25 +38,52 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+  }
+
 function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
-  const Comp = asChild ? Slot.Root : "button"
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, className }))
+  const dataAttributes = {
+    "data-variant": variant,
+    "data-size": size,
+  }
+  const { onClick, ...rest } = props
+  const handleClick = onClick
+    ? (event: React.MouseEvent<HTMLElement>) =>
+        onClick(event as React.MouseEvent<HTMLButtonElement>)
+    : undefined
+
+  if (asChild) {
+    const { children, ...elementProps } = rest
+    return (
+      <UiSdkButton
+        {...elementProps}
+        onClick={handleClick}
+        {...dataAttributes}
+        className={classes}
+        render={
+          React.Children.only(children) as React.ReactElement<
+            Record<string, unknown>
+          >
+        }
+      />
+    )
+  }
 
   return (
-    <Comp
-      data-slot="button"
-      data-variant={variant}
-      data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
+    <UiSdkButton
+      {...rest}
+      onClick={handleClick}
+      {...dataAttributes}
+      className={classes}
     />
   )
 }

@@ -279,6 +279,10 @@ Default to `demo-vault-v2/`. If you must use `~/Laputa/` for testing:
 
 ### UI components — mandatory rules
 
+Before using ui-sdk, follow the `ui-sdk` skill if it is installed, then read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `rendering.md` next to it.
+
+**Owner-approved exception for this fork (2026-11-17):** the user explicitly requested a complete UI refactor using ui-sdk. Application-owned interactive UI must use `@ui-sdk/react`; the shadcn table below remains only for components ui-sdk does not provide and for legacy surfaces not yet migrated. This overrides the default shadcn-first rule for this fork until the refactor is complete.
+
 Use shadcn/ui components for user-facing interactive elements instead of raw HTML form elements (`<input>`, `<select>`, `<button>`, native `<input type="date">`, etc.). If no suitable shadcn or existing app component exists, stop and obtain explicit repository-owner design approval before introducing a raw control.
 
 | Need | Use |

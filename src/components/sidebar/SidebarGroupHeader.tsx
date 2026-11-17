@@ -25,6 +25,7 @@ export function SidebarGroupHeader({
     >
       <button
         type="button"
+        aria-expanded={!collapsed}
         className="flex min-w-0 flex-1 cursor-pointer select-none items-center gap-1 border-none bg-transparent p-0 text-muted-foreground"
         onClick={onToggle}
       >

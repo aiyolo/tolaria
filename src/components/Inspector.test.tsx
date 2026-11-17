@@ -338,7 +338,7 @@ Status: Evergreened
       onChangeWorkspace,
     })
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Laputa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Laputa' }))
     fireEvent.click(screen.getByRole('option', { name: 'Refactoring' }))
 
     expect(onChangeWorkspace).toHaveBeenCalledWith(

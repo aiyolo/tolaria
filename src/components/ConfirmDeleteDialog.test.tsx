@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 
+if (!CSS.supports) {
+  Object.assign(CSS, { supports: () => false })
+}
+
 const defaultProps = {
   open: true,
   title: 'Delete permanently?',

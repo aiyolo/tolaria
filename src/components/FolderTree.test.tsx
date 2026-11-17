@@ -40,6 +40,11 @@ function clickFolderRow(path: string) {
   fireEvent.click(screen.getByTestId(`folder-row:${path}`))
 }
 
+function setViewportSize(width: number, height: number) {
+  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+  Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
+}
+
 async function submitNewFolder(name: string) {
   fireEvent.click(screen.getByTestId('create-folder-btn'))
   const input = screen.getByTestId('new-folder-input')
@@ -429,6 +434,40 @@ describe('FolderTree', () => {
     expect(screen.getByTestId('rename-folder-input')).toBeInTheDocument()
   })
 
+  it('hands focus to the folder rename input after choosing Rename folder...', async () => {
+    const onStartRenameFolder = vi.fn()
+    function TreeWithRename() {
+      const [renamingFolderPath, setRenamingFolderPath] = useState<string | null>(null)
+      return (
+        <FolderTree
+          folders={mockFolders}
+          selection={defaultSelection}
+          onSelect={vi.fn()}
+          onRenameFolder={vi.fn().mockResolvedValue(true)}
+          renamingFolderPath={renamingFolderPath}
+          onStartRenameFolder={(folderPath) => {
+            onStartRenameFolder(folderPath)
+            setRenamingFolderPath(folderPath)
+          }}
+          onCancelRenameFolder={() => setRenamingFolderPath(null)}
+        />
+      )
+    }
+
+    render(<TreeWithRename />)
+    await act(async () => {
+      fireEvent.contextMenu(screen.getByText('projects'))
+      await Promise.resolve()
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename folder...' }))
+      await Promise.resolve()
+    })
+
+    expect(onStartRenameFolder.mock.calls[0][0]).toBe('projects')
+    expect(screen.getByTestId('rename-folder-input')).toHaveFocus()
+  })
+
   it('keeps folder toggling healthy after cancelling rename', () => {
     vi.useFakeTimers()
     const onCancelRenameFolder = vi.fn()
@@ -547,6 +586,29 @@ describe('FolderTree', () => {
     expect(menu).toHaveClass('max-w-[min(22rem,calc(100vw-16px))]')
   })
 
+  it('normalizes the folder menu anchor into the viewport with an 8px inset', async () => {
+    setViewportSize(320, 180)
+    render(
+      <FolderTree
+        folders={mockFolders}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+        onDeleteFolder={vi.fn()}
+        onStartRenameFolder={vi.fn()}
+      />,
+    )
+    await act(async () => {
+      fireEvent.contextMenu(screen.getByText('projects'), { clientX: 312, clientY: 176 })
+      await Promise.resolve()
+    })
+
+    const menu = screen.getByTestId('folder-context-menu')
+    expect(menu).toBeVisible()
+    expect(menu).toHaveAttribute('data-anchor-x', '312')
+    expect(menu).toHaveAttribute('data-anchor-y', '172')
+    setViewportSize(1024, 768)
+  })
+
   it('dismisses the folder context menu on Escape', () => {
     render(
       <FolderTree
@@ -559,7 +621,7 @@ describe('FolderTree', () => {
     )
     fireEvent.contextMenu(screen.getByText('projects'))
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByTestId('folder-context-menu')).not.toBeInTheDocument()
+    expect(screen.getByTestId('folder-context-menu')).not.toBeVisible()
   })
 
   it('opens folder file actions from the context menu', () => {

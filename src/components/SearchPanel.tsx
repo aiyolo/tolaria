@@ -1,4 +1,6 @@
 import { createElement, forwardRef, useRef, useEffect, useCallback, useLayoutEffect, useMemo } from 'react'
+import { Input } from '@ui-sdk/react/input'
+import { Listbox, ListboxItem } from '@ui-sdk/react/listbox'
 import { cn } from '@/lib/utils'
 import type { SearchResult, VaultEntry } from '../types'
 import { useUnifiedSearch } from '../hooks/useUnifiedSearch'
@@ -415,11 +417,12 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
             </svg>
-            <input
+            <Input
               ref={ref}
               className="flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
               type="text"
               placeholder="Search in all notes..."
+              aria-label="Search in all notes..."
               value={query}
             onChange={(e) => onChange(e.target.value)}
             />
@@ -462,7 +465,6 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       typeEntryMap: Record<string, VaultEntry>
       showWorkspace: boolean
       dateDisplayFormat: DateDisplayFormat
-      onSelect: (result: SearchResult) => void
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
     }
 
@@ -517,7 +519,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
     }
 
     function SearchResultRow(options: SearchResultRowProps) {
-      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, onSelect, onHover } = options
+      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, onHover } = options
       const presentation = resolveSearchResultPresentation({
         result,
         entry,
@@ -527,18 +529,14 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       })
 
       return (
-        <div
-          role="option"
-          aria-selected={selected}
-          tabIndex={-1}
-          className={cn(
-            'w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left transition-colors',
-            selected ? 'bg-accent' : 'hover:bg-secondary',
-          )}
-          onClick={() => onSelect(result)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') onSelect(result)
-          }}
+        <ListboxItem
+          value={result.path}
+          className={(state) =>
+            cn(
+              'w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left transition-colors',
+              state.selected || selected ? 'bg-accent' : 'hover:bg-secondary',
+            )
+          }
           onMouseMove={(event) => onHover(index, event)}
         >
           <div className="flex items-center gap-2">
@@ -553,7 +551,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
             <WorkspaceInitialsBadge workspace={presentation.workspace} testId="search-result-workspace-badge" />
           </div>
           <SearchResultSubtitle subtitle={presentation.subtitle} />
-        </div>
+        </ListboxItem>
       )
     }
 
@@ -631,7 +629,16 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       {hasResults && (
         <>
           <SearchResultsHeader count={results.length} elapsedMs={elapsedMs} />
-          <div ref={listRef} role="listbox" aria-label="Search results">
+          <Listbox
+            ref={listRef}
+            aria-label="Search results"
+            activation="manual"
+            value={results[selectedIndex]?.path ?? null}
+            onValueChange={(path) => {
+              const result = results.find((candidate) => candidate.path === path)
+              if (result) onSelect(result)
+            }}
+          >
             {results.map((result, i) => (
               <SearchResultRow
                 key={result.path}
@@ -642,11 +649,10 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
                 typeEntryMap={typeEntryMap}
                 showWorkspace={showWorkspace}
                 dateDisplayFormat={dateDisplayFormat}
-                onSelect={onSelect}
                 onHover={onHover}
               />
             ))}
-          </div>
+          </Listbox>
         </>
       )}
     </div>

@@ -44,7 +44,7 @@ function renderWorkspaceSelector(overrides: Partial<ComponentProps<typeof Worksp
 }
 
 function openWorkspaceCombobox() {
-  fireEvent.click(screen.getByRole('combobox'))
+  fireEvent.click(screen.getByRole('button', { name: /personal/i }))
 }
 
 describe('WorkspaceSelector', () => {
@@ -52,7 +52,7 @@ describe('WorkspaceSelector', () => {
     renderWorkspaceSelector()
 
     expect(screen.getByTestId('workspace-selector')).toBeInTheDocument()
-    const trigger = screen.getByRole('combobox', { name: /personal/i })
+    const trigger = screen.getByRole('button', { name: /personal/i })
     expect(trigger.getAttribute('style')).toContain('color: var(--accent-green)')
     expect(trigger.getAttribute('style')).toContain('background: var(--accent-green-light)')
   })
@@ -60,7 +60,7 @@ describe('WorkspaceSelector', () => {
   it('keeps the workspace dropdown open after clicking the trigger', () => {
     renderWorkspaceSelector()
 
-    fireEvent.click(screen.getByRole('combobox', { name: /personal/i }))
+    fireEvent.click(screen.getByRole('button', { name: /personal/i }))
 
     expect(screen.getByTestId('workspace-selector-search-input')).toBeInTheDocument()
   })

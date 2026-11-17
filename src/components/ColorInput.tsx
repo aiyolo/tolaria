@@ -1,55 +1,75 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import {
+  ColorPicker,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatches,
+  ColorPickerSwatchItem,
+} from '@ui-sdk/react/color-picker'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@ui-sdk/react/popover'
 import { isValidCssColor, toHexColor } from '../utils/colorUtils'
+import { useAppLocale } from '../hooks/useAppPreferences'
+import { translate } from '../lib/i18n'
 
-/**
- * Inline color swatch button that opens a native color picker.
- * Shows nothing if the value is not a valid CSS color.
- */
+const COLOR_PRESETS = [
+  '#ef4444', '#f97316', '#eab308', '#22c55e',
+  '#0ea5e9', '#6366f1', '#a855f7', '#ec4899',
+]
+
 export function ColorSwatch({ color, onChange }: {
   color: string
   onChange?: (hex: string) => void
 }) {
   const hex = toHexColor(color) ?? '#000000'
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const handleClick = useCallback(() => {
-    inputRef.current?.click()
-  }, [])
-
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange?.(e.target.value)
-  }, [onChange])
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      inputRef.current?.click()
-    }
-  }, [])
+  const appLocale = useAppLocale()
 
   return (
     <span className="inline-flex shrink-0 items-center">
-      <button
-        type="button"
-        className="relative size-4 shrink-0 cursor-pointer rounded-[3px] border border-border p-0 transition-shadow hover:ring-1 hover:ring-primary focus:outline-none focus:ring-2 focus:ring-primary"
-        style={{ background: color }}
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        title="Open color picker"
-        aria-label={`Color: ${color}. Click to open color picker`}
-        data-testid="color-swatch"
+      <ColorPicker
+        aria-label={translate(appLocale, 'viewDialog.selectedColor', { color })}
+        value={hex}
+        format="hex"
+        onValueChange={(next) => onChange?.(next)}
       >
-        <input
-          ref={inputRef}
-          type="color"
-          value={hex}
-          onChange={handleChange}
-          className="pointer-events-none absolute inset-0 opacity-0"
-          tabIndex={-1}
-          aria-hidden="true"
-          data-testid="color-picker-input"
-        />
-      </button>
+        <Popover>
+          <PopoverTrigger
+            type="button"
+            className="relative inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-border p-0 transition-shadow hover:ring-1 hover:ring-primary focus:outline-none focus:ring-2 focus:ring-primary"
+            style={{ background: color }}
+            title={translate(appLocale, 'customize.color')}
+            aria-label={translate(appLocale, 'viewDialog.selectedColor', { color })}
+            data-testid="color-swatch"
+          />
+          <PopoverContent className="w-56 space-y-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md">
+            <PopoverTitle>{translate(appLocale, 'customize.color')}</PopoverTitle>
+            <ColorPickerSlider
+              channel="hue"
+              className="relative h-2 w-full rounded-full [--color-slider-background:linear-gradient(to_right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)]"
+            >
+              <ColorPickerSliderThumb className="size-3 rounded-full border-2 border-white bg-[var(--color-picker-color)]" />
+            </ColorPickerSlider>
+            <ColorPickerInput
+              aria-label={translate(appLocale, 'customize.color')}
+              className="w-full rounded border border-ring bg-muted px-2 py-1 text-[12px] text-foreground outline-none focus:border-primary"
+            />
+            <ColorPickerSwatches aria-label={translate(appLocale, 'customize.color')} className="grid grid-cols-8 gap-1">
+              {COLOR_PRESETS.map((preset) => (
+                <ColorPickerSwatchItem
+                  key={preset}
+                  value={preset}
+                  className="aspect-square w-full cursor-pointer rounded-[3px] border-0 [background:var(--color-picker-color)] data-[selected]:outline data-[selected]:outline-2 data-[selected]:outline-primary"
+                />
+              ))}
+            </ColorPickerSwatches>
+          </PopoverContent>
+        </Popover>
+      </ColorPicker>
     </span>
   )
 }
@@ -157,6 +177,7 @@ function ReadonlyColorValue({
   showSwatch: boolean
   value: string
 }) {
+  const appLocale = useAppLocale()
   return (
     <span className="inline-flex h-6 min-w-0 items-center gap-1.5">
       {showSwatch && <ColorSwatch color={value} onChange={onPickerChange} />}
@@ -164,9 +185,9 @@ function ReadonlyColorValue({
         type="button"
         className="min-w-0 cursor-pointer truncate rounded border-0 bg-transparent px-1 text-left text-[12px] text-secondary-foreground transition-colors hover:bg-muted"
         onClick={onStartEdit}
-        title={value || 'Click to edit'}
+        title={value || translate(appLocale, 'customize.color')}
       >
-        {value || '\u2014'}
+        {value || '\\u2014'}
       </button>
     </span>
   )
