@@ -1,54 +1,81 @@
 import * as React from "react"
-import { Popover as PopoverPrimitive } from "radix-ui"
+import {
+  Popover as UiPopover,
+  PopoverContent as UiPopoverContent,
+  PopoverTrigger as UiPopoverTrigger,
+} from "@ui-sdk/react/popover"
 
 import { cn } from "@/lib/utils"
 import { useMacosDismissableEscapeSurfaceRef } from "@/utils/macosDismissableEscapeSurface"
 
-function Popover({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
+function Popover({ ...props }: React.ComponentProps<typeof UiPopover>) {
+  return <UiPopover data-slot="popover" {...props} />
 }
 
-function PopoverTrigger({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
+type PopoverTriggerProps = React.ComponentProps<typeof UiPopoverTrigger> & {
+  asChild?: boolean
 }
 
-function PopoverContent({
-  className,
-  align = "center",
-  sideOffset = 4,
-  collisionPadding = 8,
-  ref,
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
-  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>(ref)
+const PopoverTrigger = React.forwardRef<HTMLElement, PopoverTriggerProps>(
+  function PopoverTrigger({ asChild, children, ...props }, forwardedRef) {
+    const render = asChild && React.isValidElement(children)
+      ? (children as React.ReactElement<Record<string, unknown>>)
+      : undefined
+    return (
+      <UiPopoverTrigger
+        ref={forwardedRef as React.Ref<HTMLButtonElement>}
+        data-slot="popover-trigger"
+        render={render}
+        {...props}
+      >
+        {asChild ? undefined : children}
+      </UiPopoverTrigger>
+    )
+  },
+)
 
-  return (
-    <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Content
+type PopoverContentProps = Omit<React.ComponentProps<typeof UiPopoverContent>, "children"> & {
+  children?: React.ReactNode
+}
+
+const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
+  function PopoverContent(
+    {
+      className,
+      align = "center",
+      sideOffset = 4,
+      collisionPadding = 8,
+      children,
+      ...props
+    },
+    forwardedRef,
+  ) {
+    const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>(forwardedRef)
+
+    return (
+      <UiPopoverContent
         ref={surfaceRef}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          "bg-popover text-popover-foreground z-[12000] w-72 origin-(--radix-popover-content-transform-origin) rounded-md border p-4 shadow-md outline-hidden",
-          className
+          "bg-popover text-popover-foreground z-[12000] w-72 origin-(--transform-origin) rounded-md border p-4 shadow-md outline-hidden",
+          className,
         )}
         {...props}
-      />
-    </PopoverPrimitive.Portal>
-  )
-}
+      >
+        {children}
+      </UiPopoverContent>
+    )
+  },
+)
 
-function PopoverAnchor({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
-  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
-}
+const PopoverAnchor = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
+  function PopoverAnchor(props, forwardedRef) {
+    return <div ref={forwardedRef} data-slot="popover-anchor" {...props} />
+  },
+)
 
 interface PopoverTextSlotProps extends React.HTMLAttributes<HTMLElement> {
   baseClassName: string

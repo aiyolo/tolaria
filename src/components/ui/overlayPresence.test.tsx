@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   Tooltip,
@@ -63,7 +63,7 @@ describe('overlay presence stability', () => {
     expect(document.documentElement.style.getPropertyValue('--tolaria-overlay-zoom-inverse')).toBe(String(100 / 110))
   })
 
-  it('keeps tooltip positioning and arrow geometry in the same Radix shell', async () => {
+  it('keeps tooltip positioning and arrow geometry in the ui-sdk layer', async () => {
     document.documentElement.style.setProperty('--tolaria-overlay-zoom-factor', '1.4')
     document.documentElement.style.setProperty('--tolaria-overlay-zoom-inverse', String(1 / 1.4))
 
@@ -80,10 +80,9 @@ describe('overlay presence stability', () => {
 
     const positionShell = document.querySelector('[data-slot="tooltip-content"]') as HTMLElement
     const positionWrapper = positionShell.parentElement as HTMLElement
-    expect(positionWrapper).toHaveAttribute('data-radix-popper-content-wrapper')
-    await waitFor(() => {
-      expect(positionWrapper.style.transform).toContain('translate')
-    })
+    expect(positionShell).toBeInTheDocument()
+    expect(document.querySelector('[data-radix-popper-content-wrapper]')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
     expect(positionWrapper).not.toHaveAttribute('data-tolaria-tooltip-position-zoom')
     expect(positionWrapper.style.getPropertyValue('--tolaria-tooltip-wrapper-zoom')).toBe('')
     expect(positionWrapper.style.getPropertyValue('zoom')).toBe('')

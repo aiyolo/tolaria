@@ -38,6 +38,7 @@ Out of scope unless explicitly re-planned:
 | 1b | `Button`, `Input`, `Textarea` adapters | Done | `asChild` mapped to `render`; Tailwind conflict merge restored; 11 agent/keyboard tests |
 | 1c | `Toast`, `ColorInput` | Done | `ToastRegion`/`ToastItem` and ui-sdk Color Picker; no new locale keys; 15 tests |
 | 1d | Shared `Tooltip` / `ActionTooltip` adapter | Done | `ui/tooltip.tsx` now composes `@ui-sdk/react/tooltip`; keeps `TooltipProvider` compatibility, `asChild` via `render`, `data-slot="tooltip-content"`, zoom-aware content sizing and error-boundary recovery; tooltip/ref/zoom/recovery tests pass |
+| 1e | Shared `Popover` adapter | Done | `ui/popover.tsx` composes `@ui-sdk/react/popover`; keeps `asChild`, `PopoverAnchor` compatibility export, macOS Escape surface ref and existing popover classes; date/property popovers and overlay presence tests pass |
 | 2 | Theme mode and other segmented/radio controls | Done | `SegmentedControl` + indicator + items from `@ui-sdk/react/segmented-control`; four locale labels, single tab stop, arrow/Space selection, save payload and agent-ready tests |
 | 3 | Dialogs and confirmations | In progress | Create Type/Note/View dialogs migrated (3b); high-risk confirm/commit dialogs migrated (3c); remaining high-risk feedback/conflict/telemetry dialogs migrated (3d); focus via `initialFocus`, Cancel via `DialogClose`, `data-agent-hidden` on FilterBuilder (batch 5) |
 | 3a | Settings Select/Label/Field controls | Done | 已迁移 Select/Label: shared `SelectControl` and settings labels now use `@ui-sdk/react` |
