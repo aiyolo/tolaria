@@ -49,7 +49,6 @@ const STATIC_LABEL_KEYS: Partial<Record<string, TranslationKey>> = {
   'resolve-conflicts': 'command.git.resolveConflicts',
   'view-changes': 'command.git.viewChanges',
   'view-editor': 'command.view.editorOnly',
-  'view-editor-list': 'command.view.editorNoteList',
   'view-all': 'command.view.fullLayout',
   'toggle-inspector': 'command.view.toggleProperties',
   'toggle-diff': 'command.view.toggleDiff',

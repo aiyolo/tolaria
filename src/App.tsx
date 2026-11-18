@@ -15,12 +15,10 @@ import { FeedbackDialog } from './components/FeedbackDialog'
 import { GitSetupDialog } from './components/GitRequiredModal'
 import { LazyEditor } from './components/LazyEditor'
 import { McpSetupDialog } from './components/McpSetupDialog'
-import { NoteList } from './components/NoteList'
 import type { NoteListMultiSelectionCommands } from './components/note-list/multiSelectionCommands'
 import { openNoteListPropertiesPicker } from './components/note-list/noteListPropertiesEvents'
 import { NoteRetargetingDialogs } from './components/note-retargeting/NoteRetargetingDialogs'
 import { focusNoteIconPropertyEditor } from './components/noteIconPropertyEvents'
-import { PulseView } from './components/PulseView'
 import { QuickOpenPalette } from './components/QuickOpenPalette'
 import { RenameDetectedBanner } from './components/RenameDetectedBanner'
 import { SearchPanel } from './components/SearchPanel'
@@ -31,7 +29,7 @@ import { StartupShellFallback } from './components/StartupShellFallback'
 import { StatusBar } from './components/StatusBar'
 import { SETTINGS_SECTION_IDS } from './components/settingsSectionIds'
 import { Toast } from './components/Toast'
-import { TwoColumnWorkspace, type LeftPaneTab } from './components/TwoColumnWorkspace'
+import { TwoColumnWorkspace } from './components/TwoColumnWorkspace'
 import { TOLARIA_DOCS_URL } from './constants/feedback'
 import { useActiveNoteLocation } from './hooks/useActiveNoteLocation'
 import { useAiActivity } from './hooks/useAiActivity'
@@ -50,7 +48,6 @@ import { useAppWindowControls } from './hooks/useAppWindowControls'
 import { useAutoGit } from './hooks/useAutoGit'
 import { useAutoGitWork } from './hooks/useAutoGitWork'
 import { useAutoSync } from './hooks/useAutoSync'
-import { useBulkActions } from './hooks/useBulkActions'
 import { useCommitFlow } from './hooks/useCommitFlow'
 import { useConflictFlow } from './hooks/useConflictFlow'
 import { useConflictResolver } from './hooks/useConflictResolver'
@@ -136,7 +133,6 @@ import {
 import { requestPlainTextPaste } from './utils/plainTextPaste'
 import type { RichEditorBlockTypeDefinition } from './utils/richEditorBlockTypes'
 import { shouldReplaceSyncedTabEntry } from './utils/tabEntrySync'
-import { isMarkdownEntry } from './utils/typeDefinitions'
 import { resolveTypeDeleteRequest, typeDeleteBlockedMessageKey } from './utils/typeDeletion'
 import { openExternalUrl } from './utils/url'
 import { createVaultFolder } from './utils/vaultFolderCreation'
@@ -195,8 +191,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   const [selection, setSelection] = useState<SidebarSelection>(DEFAULT_SELECTION)
   const [noteListFilter, setNoteListFilter] = useState<NoteListFilter>('open')
   const [collectionLayout, setCollectionLayout] = useState<'list' | 'kanban'>('list')
-  const [leftPaneTab, setLeftPaneTab] = useState<LeftPaneTab>('notes')
-  const [pendingNoteListPdfExportPath, setPendingNoteListPdfExportPath] = useState<string | null>(null)
   const selectionRef = useRef<SidebarSelection>(DEFAULT_SELECTION)
   const neighborhoodHistoryRef = useRef<SidebarSelection[]>([])
   useEffect(() => {
@@ -848,20 +842,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     }
   }, [effectiveSelection])
 
-  const handleUpdateAllNotesNoteListProperties = useCallback((value: string[] | null) => {
-    updateConfig('allNotes', {
-      ...(vaultConfig.allNotes ?? { noteListProperties: null }),
-      noteListProperties: value && value.length > 0 ? value : null,
-    })
-  }, [updateConfig, vaultConfig.allNotes])
-
-  const handleUpdateInboxNoteListProperties = useCallback((value: string[] | null) => {
-    updateConfig('inbox', {
-      ...(vaultConfig.inbox ?? { noteListProperties: null }),
-      noteListProperties: value && value.length > 0 ? value : null,
-    })
-  }, [updateConfig, vaultConfig.inbox])
-
   const handleCreateFolder = useCallback(async (
     name: string,
     parent?: { path: string; rootPath?: string },
@@ -904,10 +884,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     }
   }, [notes.tabs, notes.activeTabPath, resolvedPath])
 
-  const handleOpenEntryInNewWindow = useCallback((entry: Pick<VaultEntry, 'path' | 'title' | 'workspace'>) => {
-    openNoteInNewWindow(entry.path, vaultPathForEntry(entry, resolvedPath), entry.title)
-  }, [resolvedPath])
-
   const allGitModifiedFiles = useMemo(
     () => mergeModifiedFiles(
       gitSurfaces.allModifiedFiles,
@@ -924,10 +900,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     activeDeletedFile,
     activeNoteModified,
     handleDiscardFile,
-    handleOpenDeletedNote,
     handlePendingDiffHandled,
-    handlePulseOpenNote,
-    handleReplaceActiveTabWithQueuedDiff,
     loadDiffAtCommitForPath,
     loadDiffForPath,
     loadGitHistoryForPath,
@@ -1155,7 +1128,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     handleDeleteView,
     handleEditView,
     handleSidebarUpdateViewDefinition,
-    handleUpdateViewDefinition,
   } = useAppViewActions({
     editingView: dialogs.editingView,
     graphDefaultWorkspacePath,
@@ -1170,8 +1142,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     visibleEntries,
   })
 
-  const bulkActions = useBulkActions(entryActions, visibleEntries, setToastMessage)
-
   const {
     buildNumber,
     diffToggleRef,
@@ -1179,7 +1149,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     handleCollapseSidebar,
     handleSetViewMode,
     handleToggleInspector,
-    noteListVisible,
     pdfExportRef,
     rawToggleRef,
     sidebarVisible,
@@ -1367,31 +1336,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     setToastMessage,
   })
   const activeTabEntry = activeTab?.entry ?? null
-  const activeTabPath = activeTabEntry?.path
-  const handleSelectNoteForPdfExport = notes.handleSelectNote
-  const handleExportNotePdfFromList = useCallback((entry: VaultEntry) => {
-    if (!isMarkdownEntry(entry)) return
-
-    if (activeTabPath === entry.path) {
-      pdfExportRef.current?.('note_list_context_menu')
-      return
-    }
-
-    setPendingNoteListPdfExportPath(entry.path)
-    handleSelectNoteForPdfExport(entry)
-  }, [activeTabPath, handleSelectNoteForPdfExport, pdfExportRef])
-  useEffect(() => {
-    if (!pendingNoteListPdfExportPath) return
-    if (!activeTabEntry || activeTabPath !== pendingNoteListPdfExportPath) return
-
-    const frameId = requestAnimationFrame(() => {
-      if (isMarkdownEntry(activeTabEntry)) pdfExportRef.current?.('note_list_context_menu')
-      setPendingNoteListPdfExportPath(null)
-    })
-
-    return () => cancelAnimationFrame(frameId)
-  }, [activeTabEntry, activeTabPath, pendingNoteListPdfExportPath, pdfExportRef])
-
   const {
     isStartupLoading,
     isVaultContentLoading,
@@ -1645,9 +1589,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     )
   }
 
-  const noteListModifiedFiles = isChangesSelection ? selectedChangesModifiedFiles : undefined
-  const noteListModifiedFilesError = isChangesSelection ? gitSurfaces.changesModifiedFilesError : null
-
   return (
     <AppPreferencesProvider appLocale={appLocale} dateDisplayFormat={dateDisplayFormat}>
       <div className="app-shell">
@@ -1656,15 +1597,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
             sidebar={sidebarVisible ? (
               <div className={`app__sidebar${settings.theme_mode === 'hybrid' ? ' dark' : ''}`} data-theme={settings.theme_mode === 'hybrid' ? 'dark' : undefined}>
                 <Sidebar entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onCollapse={handleCollapseSidebar} onGoBack={handleGoBack} onGoForward={handleGoForward} canGoBack={canGoBack} canGoForward={canGoForward} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
-              </div>
-            ) : null}
-            noteList={noteListVisible ? (
-              <div className={`app__note-list${aiActivity.highlightElement === 'notelist' ? ' ai-highlight' : ''}`}>
-                {effectiveSelection.kind === 'filter' && effectiveSelection.filter === 'pulse' ? (
-                  <PulseView vaultPath={gitSurfaces.historyRepositoryPath} onOpenNote={handlePulseOpenNote} refreshKey={gitHistoryRefreshKey} sidebarCollapsed={!sidebarVisible} onExpandSidebar={() => handleSetViewMode('all')} repositories={gitRepositories} selectedRepositoryPath={gitSurfaces.historyRepositoryPath} onRepositoryChange={gitSurfaces.setHistoryRepositoryPath} locale={appLocale} />
-                ) : (
-                  <NoteList entries={visibleEntries} selection={effectiveSelection} selectedNote={activeTab?.entry ?? null} loading={isVaultContentLoading} noteListFilter={noteListFilter} onNoteListFilterChange={setNoteListFilter} inboxPeriod={inboxPeriod} modifiedFiles={noteListModifiedFiles} modifiedFilesError={noteListModifiedFilesError} gitRepositories={gitRepositories} selectedGitRepositoryPath={gitSurfaces.changesRepositoryPath} onGitRepositoryChange={gitSurfaces.setChangesRepositoryPath} getNoteStatus={vault.getNoteStatus} sidebarCollapsed={!sidebarVisible} onSelectNote={notes.handleSelectNote} onReplaceActiveTab={handleReplaceActiveTabWithQueuedDiff} onEnterNeighborhood={handleEnterNeighborhood} onCreateNote={notes.handleCreateNoteImmediate} onBulkOrganize={explicitOrganizationEnabled ? bulkActions.handleBulkOrganize : undefined} onBulkArchive={bulkActions.handleBulkArchive} onBulkDeletePermanently={deleteActions.handleBulkDeletePermanently} onUpdateTypeSort={notes.handleUpdateFrontmatter} onUpdateViewDefinition={handleUpdateViewDefinition} updateEntry={vault.updateEntry} onOpenInNewWindow={handleOpenEntryInNewWindow} onRenameFilename={appSave.handleFilenameRename} onExportPdf={handleExportNotePdfFromList} onToggleFavorite={entryActions.handleToggleFavorite} onToggleOrganized={explicitOrganizationEnabled ? entryActions.handleToggleOrganized : undefined} onRevealFile={fileActions.revealFile} onCopyFilePath={fileActions.copyFilePath} canCopyGitUrl={noteGitUrls.canCopyEntryGitUrl} onCopyGitUrl={noteGitUrls.copyEntryGitUrl} onDiscardFile={handleDiscardFile} onOpenDeletedNote={handleOpenDeletedNote} allNotesNoteListProperties={vaultConfig.allNotes?.noteListProperties ?? null} onUpdateAllNotesNoteListProperties={handleUpdateAllNotesNoteListProperties} inboxNoteListProperties={vaultConfig.inbox?.noteListProperties ?? null} onUpdateInboxNoteListProperties={handleUpdateInboxNoteListProperties} views={vault.views} vaultPath={resolvedPath} visibleNotesRef={visibleNotesRef} allNotesFileVisibility={allNotesFileVisibility} multiSelectionCommandRef={multiSelectionCommandRef} locale={appLocale} />
-                )}
               </div>
             ) : null}
             editor={
@@ -1733,7 +1665,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
               canGoForward={canGoForward}
               onGoBack={handleGoBack}
               onGoForward={handleGoForward}
-              leftPanelsCollapsed={!sidebarVisible && !noteListVisible}
+              leftPanelsCollapsed={!sidebarVisible}
               onFileCreated={vaultBridge.handleAgentFileCreated}
               onFileModified={vaultBridge.handleAgentFileModified}
               onVaultChanged={vaultBridge.handleAgentVaultChanged}
@@ -1750,18 +1682,11 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
               />
               </div>
             }
-            leftWidth={noteListVisible ? layout.noteListWidth : layout.sidebarWidth}
+            leftWidth={layout.sidebarWidth}
             onLeftWidthChange={(width) => {
-              if (noteListVisible) layout.handleNoteListResize(width - layout.noteListWidth)
-              else layout.handleSidebarResize(width - layout.sidebarWidth)
+              layout.handleSidebarResize(width - layout.sidebarWidth)
             }}
             showSidebar={sidebarVisible}
-            showNoteList={noteListVisible}
-            tab={leftPaneTab}
-            onTabChange={setLeftPaneTab}
-            foldersLabel={translate(appLocale, 'sidebar.group.folders')}
-            notesLabel={translate(appLocale, 'noteList.title.notes')}
-            navigationLabel={translate(appLocale, 'command.group.navigation')}
             layoutLabel={translate(appLocale, 'layout.label')}
             resizeLabel={translate(appLocale, 'editor.whiteboard.width')}
           />

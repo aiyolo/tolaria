@@ -10,15 +10,8 @@ import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 import {
-	clickNoteListItem,
-	configureNeighborhoodFavoritesVault,
-	configureNeighborhoodVault,
-	createSettings,
-	enterNeighborhood,
-	getHeaderForNoteList,
 	mockCommandResults,
 	mockEntries,
-	pressEscape,
 	render,
 	SLOW_APP_READY_TIMEOUT_MS,
 } from "./App.testUtils";
@@ -31,93 +24,6 @@ describe("App.navigation", () => {
 			expect(screen.getByText("All Notes")).toBeInTheDocument();
 			expect(screen.getByText("Archive")).toBeInTheDocument();
 		});
-	});
-
-	it("pressing Escape in Neighborhood mode blurs the editor before unwinding note-list history", async () => {
-		configureNeighborhoodVault();
-
-		render(<App />);
-
-		const noteListContainer = await screen.findByTestId(
-			"note-list-container",
-			{},
-			{ timeout: 5000 },
-		);
-		const getHeader = () => getHeaderForNoteList(noteListContainer);
-
-		await waitFor(() => {
-			expect(getHeader()).toHaveTextContent("Inbox");
-		});
-
-		await enterNeighborhood({ container: noteListContainer, title: "Alpha" });
-
-		await waitFor(() => {
-			expect(getHeader()).toHaveTextContent("Alpha");
-		});
-		// The editor chunk can arrive after the initial app-ready wait in a full parallel run.
-		const editor = await screen.findByTestId(
-			"mock-editor",
-			{},
-			{ timeout: SLOW_APP_READY_TIMEOUT_MS * 2 },
-		);
-		editor.focus();
-		expect(editor).toHaveFocus();
-
-		await pressEscape();
-
-		await waitFor(() => {
-			expect(noteListContainer).toHaveFocus();
-			expect(getHeader()).toHaveTextContent("Alpha");
-		});
-
-		await enterNeighborhood({ container: noteListContainer, title: "Beta" });
-
-		await waitFor(() => {
-			expect(getHeader()).toHaveTextContent("Beta");
-		});
-
-		await pressEscape();
-
-		await waitFor(() => {
-			expect(getHeader()).toHaveTextContent("Alpha");
-		});
-
-		await pressEscape();
-
-		await waitFor(() => {
-			expect(getHeader()).toHaveTextContent("Inbox");
-		});
-		// This flow mounts the editor twice and is slower in the full parallel run.
-	}, 60_000);
-
-	it("opens favorites directly into Neighborhood mode", async () => {
-		configureNeighborhoodFavoritesVault();
-
-		render(<App />);
-
-		let favoritesSection: HTMLElement | undefined;
-		await waitFor(() => {
-			const sidebar = screen.getByText("FAVORITES");
-			const currentFavoritesSection = sidebar.closest("div")?.parentElement;
-			if (!currentFavoritesSection)
-				throw new Error("Expected favorites section");
-			expect(
-				within(currentFavoritesSection).getByText("Alpha"),
-			).toBeInTheDocument();
-			favoritesSection = currentFavoritesSection;
-		});
-		if (!favoritesSection) throw new Error("Expected favorites section");
-		fireEvent.click(within(favoritesSection).getByText("Alpha"));
-
-		const noteListContainer = await screen.findByTestId("note-list-container");
-		await waitFor(() => {
-			expect(getHeaderForNoteList(noteListContainer)).toHaveTextContent(
-				"Alpha",
-			);
-		});
-
-		expect(screen.getByText("Related to")).toBeInTheDocument();
-		expect(screen.getByText("Beta")).toBeInTheDocument();
 	});
 
 	it("defaults to All Notes when explicit organization is disabled in vault config", async () => {
@@ -152,108 +58,6 @@ describe("App.navigation", () => {
 	});
 
 	// Organizing waits for the editor and a possible note switch; keep this long test explicit.
-	it("auto-advances to the next inbox item after organizing when the setting is enabled", async () => {
-		configureNeighborhoodVault();
-		mockCommandResults.get_settings = createSettings({
-			auto_advance_inbox_after_organize: true,
-		});
-
-		render(<App />);
-
-		const noteListContainer = await screen.findByTestId("note-list-container");
-		await waitFor(() => {
-			expect(getHeaderForNoteList(noteListContainer)).toHaveTextContent(
-				"Inbox",
-			);
-		});
-
-		await clickNoteListItem({ container: noteListContainer, title: "Alpha" });
-
-		expect(
-			await screen.findByRole(
-				"button",
-				{ name: "Set note as organized" },
-				{ timeout: SLOW_APP_READY_TIMEOUT_MS },
-			),
-		).toBeInTheDocument();
-
-		await act(async () => {
-			fireEvent.click(
-				await screen.findByRole(
-					"button",
-					{ name: "Set note as organized" },
-					{ timeout: SLOW_APP_READY_TIMEOUT_MS },
-				),
-			);
-			await Promise.resolve();
-		});
-
-		await waitFor(() => {
-			expect(window.__laputaTest?.activeTabPath).toBe("/vault/beta.md");
-		});
-	}, 30_000);
-
-	// A delayed save must not race the manual selection; keep this long test explicit.
-	it("keeps the manually selected note after organizing finishes later", async () => {
-		configureNeighborhoodVault();
-		mockCommandResults.get_settings = createSettings({
-			auto_advance_inbox_after_organize: true,
-		});
-
-		let resolveOrganizeSave!: () => void;
-		const organizeSave = new Promise<void>((resolve) => {
-			resolveOrganizeSave = resolve;
-		});
-		mockCommandResults.save_note_content = vi.fn(() => organizeSave);
-
-		render(<App />);
-
-		const noteListContainer = await screen.findByTestId("note-list-container");
-		await waitFor(() => {
-			expect(getHeaderForNoteList(noteListContainer)).toHaveTextContent(
-				"Inbox",
-			);
-		});
-
-		await clickNoteListItem({ container: noteListContainer, title: "Alpha" });
-
-		expect(
-			await screen.findByRole(
-				"button",
-				{ name: "Set note as organized" },
-				{ timeout: SLOW_APP_READY_TIMEOUT_MS },
-			),
-		).toBeInTheDocument();
-
-		await act(async () => {
-			fireEvent.click(
-				await screen.findByRole(
-					"button",
-					{ name: "Set note as organized" },
-					{ timeout: SLOW_APP_READY_TIMEOUT_MS },
-				),
-			);
-			await Promise.resolve();
-		});
-
-		await act(async () => {
-			fireEvent.click(within(noteListContainer).getByText("Gamma"));
-			await Promise.resolve();
-		});
-		await waitFor(() => {
-			expect(window.__laputaTest?.activeTabPath).toBe("/vault/gamma.md");
-		});
-
-		await act(async () => {
-			resolveOrganizeSave();
-			await organizeSave;
-			await Promise.resolve();
-			await Promise.resolve();
-		});
-
-		expect(window.__laputaTest?.activeTabPath).toBe("/vault/gamma.md");
-	}, 30_000);
-
 	it("renders status bar", async () => {
 		render(<App />);
 		// StatusBar should be present
@@ -299,9 +103,6 @@ describe("App.navigation", () => {
 		expect(
 			screen.queryByTestId("startup-shell-fallback"),
 		).not.toBeInTheDocument();
-		expect(
-			screen.getByTestId("note-list-loading-skeleton"),
-		).toBeInTheDocument();
 
 		await act(async () => {
 			resolveSwitchedVaultScan?.(mockEntries);
@@ -359,54 +160,25 @@ describe("App.navigation", () => {
 		});
 	});
 
-	it("Cmd+1 hides sidebar and note list (editor-only mode)", async () => {
+	it("Cmd+1 hides the folder navigation and Cmd+3 restores it", async () => {
 		render(<App />);
 		await waitFor(() => {
 			expect(screen.getByText("All Notes")).toBeInTheDocument();
 		});
 
-		// All panels visible by default
 		expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
-		expect(document.querySelector(".app__note-list")).toBeInTheDocument();
+		expect(document.querySelector(".app__editor")).toBeInTheDocument();
 
-		// Cmd+1 → editor-only
 		fireEvent.keyDown(window, { key: "1", metaKey: true });
 		await waitFor(() => {
 			expect(document.querySelector(".app__sidebar")).not.toBeInTheDocument();
-			expect(document.querySelector(".app__note-list")).not.toBeInTheDocument();
-		});
-	});
-
-	it("Cmd+2 shows editor + note list (sidebar hidden)", async () => {
-		render(<App />);
-		await waitFor(() => {
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
+			expect(document.querySelector(".app__editor")).toBeInTheDocument();
 		});
 
-		fireEvent.keyDown(window, { key: "2", metaKey: true });
-		await waitFor(() => {
-			expect(document.querySelector(".app__sidebar")).not.toBeInTheDocument();
-			expect(document.querySelector(".app__note-list")).toBeInTheDocument();
-		});
-	});
-
-	it("Cmd+3 restores all panels after Cmd+1", async () => {
-		render(<App />);
-		await waitFor(() => {
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
-		});
-
-		// Switch to editor-only first
-		fireEvent.keyDown(window, { key: "1", metaKey: true });
-		await waitFor(() => {
-			expect(document.querySelector(".app__sidebar")).not.toBeInTheDocument();
-		});
-
-		// Cmd+3 → all panels
 		fireEvent.keyDown(window, { key: "3", metaKey: true });
 		await waitFor(() => {
 			expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
-			expect(document.querySelector(".app__note-list")).toBeInTheDocument();
+			expect(document.querySelector(".app__editor")).toBeInTheDocument();
 		});
 	});
 
@@ -436,7 +208,7 @@ describe("App.navigation", () => {
 		fireEvent.keyDown(window, { key: "3", metaKey: true });
 		await waitFor(() => {
 			expect(invoke).toHaveBeenCalledWith("update_current_window_min_size", {
-				minWidth: 1030,
+				minWidth: 730,
 				minHeight: 400,
 				growToFit: true,
 			});

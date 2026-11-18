@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { getAppStorageItem } from '../constants/appStorage'
+import { PRODUCT_FEATURES } from '../lib/productFeatures'
 import { getVaultConfig, updateVaultConfigField, subscribeVaultConfig } from '../utils/vaultConfigStore'
 
 export type ViewMode = 'editor-only' | 'editor-list' | 'all'
@@ -15,6 +16,10 @@ function loadViewMode(): ViewMode {
   const ls = getAppStorageItem('viewMode')
   if (isViewMode(ls)) return ls
   return 'all'
+}
+
+export function isSidebarVisibleForViewMode(mode: ViewMode): boolean {
+  return mode === 'all' || (!PRODUCT_FEATURES.noteList && mode === 'editor-list')
 }
 
 export function useViewMode(initialOverride?: ViewMode) {
@@ -33,8 +38,8 @@ export function useViewMode(initialOverride?: ViewMode) {
     updateVaultConfigField('view_mode', mode)
   }, [])
 
-  const sidebarVisible = viewMode === 'all'
-  const noteListVisible = viewMode === 'all' || viewMode === 'editor-list'
+  const sidebarVisible = isSidebarVisibleForViewMode(viewMode)
+  const noteListVisible = PRODUCT_FEATURES.noteList && (viewMode === 'all' || viewMode === 'editor-list')
 
   return { viewMode, setViewMode, sidebarVisible, noteListVisible }
 }

@@ -37,14 +37,14 @@ describe('useAppWindowControls on a tablet (TOL-194)', () => {
   it('starts with two panes and expands and collapses the sidebar for the session', () => {
     const { result } = renderControls()
     expect(result.current.sidebarVisible).toBe(false)
-    expect(result.current.noteListVisible).toBe(true)
+    expect(result.current.noteListVisible).toBe(false)
 
     act(() => { result.current.handleSetViewMode('all') })
     expect(result.current.sidebarVisible).toBe(true)
 
     act(() => { result.current.handleCollapseSidebar() })
     expect(result.current.sidebarVisible).toBe(false)
-    expect(result.current.noteListVisible).toBe(true)
+    expect(result.current.noteListVisible).toBe(false)
   })
 
   it('collapses the sidebar through the view mode off the tablet', () => {

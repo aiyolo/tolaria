@@ -57,8 +57,6 @@ describe("App", () => {
 		render(<App />);
 
 		await screen.findByText("All Notes");
-		// The sidebar lives in the Folders tab of the single left pane.
-		fireEvent.click(await screen.findByRole("tab", { name: /folders/i }));
 		fireEvent.click(
 			await screen.findByRole("button", { name: "Create view" }),
 		);
@@ -81,15 +79,13 @@ describe("App", () => {
 		});
 	}, 10000);
 
-	it("loads and displays vault entries in sidebar", async () => {
+	it("loads the vault and keeps the folder-and-editor workspace ready", async () => {
 		render(<App />);
 		await waitFor(
 			() => {
-				// Entries appear in both Sidebar and NoteList
-				expect(screen.getAllByText("Test Project").length).toBeGreaterThan(0);
-				expect(
-					screen.getAllByText("Software Development").length,
-				).toBeGreaterThan(0);
+				expect(screen.getByText("All Notes")).toBeInTheDocument();
+				expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
+				expect(document.querySelector(".app__editor")).toBeInTheDocument();
 			},
 			{ timeout: SLOW_APP_READY_TIMEOUT_MS },
 		);
@@ -115,9 +111,6 @@ describe("App", () => {
 			screen.queryByTestId("sidebar-loading-favorites"),
 		).not.toBeInTheDocument();
 		expect(
-			screen.queryByTestId("note-list-loading-skeleton"),
-		).not.toBeInTheDocument();
-		expect(
 			screen.queryByTestId("status-vault-reloading"),
 		).not.toBeInTheDocument();
 
@@ -130,10 +123,7 @@ describe("App", () => {
 			expect(
 				screen.queryByTestId("startup-shell-fallback"),
 			).not.toBeInTheDocument();
-			expect(
-				screen.queryByTestId("note-list-loading-skeleton"),
-			).not.toBeInTheDocument();
-			expect(screen.getAllByText("Test Project").length).toBeGreaterThan(0);
+			expect(screen.getByText("All Notes")).toBeInTheDocument();
 		});
 	});
 
@@ -261,9 +251,9 @@ describe("App", () => {
 					"/vault/untitled-note-1700000000.md",
 				);
 			});
-			expect(
-				screen.getAllByText("Untitled Note 1700000000").length,
-			).toBeGreaterThan(0);
+			expect(window.__laputaTest?.activeTabPath).toBe(
+				"/vault/untitled-note-1700000000.md",
+			);
 		} finally {
 			dateNow.mockRestore();
 		}

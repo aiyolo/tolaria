@@ -479,13 +479,6 @@
         { "kind": "command", "command": "editFindInNote", "label": "Find in Note", "enabled": false },
         { "kind": "command", "command": "editReplaceInNote", "label": "Replace in Note", "enabled": false },
         { "kind": "command", "command": "editFindInVault", "label": "Find in Vault" },
-        {
-          "kind": "menu-event",
-          "id": "edit-toggle-note-list-search",
-          "label": "Toggle Note List Search",
-          "accelerator": "CmdOrCtrl+F",
-          "enabled": false
-        },
         { "kind": "command", "command": "editToggleDiff", "label": "Toggle Diff Mode" }
       ]
     },
@@ -493,7 +486,6 @@
       "label": "View",
       "items": [
         { "kind": "command", "command": "viewEditorOnly", "label": "Editor Only" },
-        { "kind": "command", "command": "viewEditorList", "label": "Editor + Notes" },
         { "kind": "command", "command": "viewAll", "label": "All Panels" },
         { "kind": "separator" },
         {
@@ -575,9 +567,6 @@
     "editorFindDependent": [
       { "command": "editFindInNote" },
       { "command": "editReplaceInNote" }
-    ],
-    "noteListSearchDependent": [
-      { "id": "edit-toggle-note-list-search" }
     ],
     "restoreDeletedDependent": [
       { "command": "noteRestoreDeleted" }

@@ -323,7 +323,7 @@ describe('useCommandRegistry', () => {
     expect(cmd!.enabled).toBe(false)
   })
 
-  it('includes Customize Inbox columns when the Inbox action is available', () => {
+  it('does not offer note-list column customization when the list is removed', () => {
     const onCustomizeNoteListColumns = vi.fn()
     const config = makeConfig({
       selection: { kind: 'filter', filter: 'inbox' },
@@ -331,48 +331,14 @@ describe('useCommandRegistry', () => {
       canCustomizeNoteListColumns: true,
     })
     const { result } = renderHook(() => useCommandRegistry(config))
-    const cmd = findCommand(result.current, 'customize-note-list-columns')
-    expect(cmd).toBeDefined()
-    expect(cmd!.enabled).toBe(true)
-    expect(cmd!.label).toBe('Customize Inbox columns')
-
-    cmd!.execute()
-    expect(onCustomizeNoteListColumns).toHaveBeenCalled()
+    expect(findCommand(result.current, 'customize-note-list-columns')).toBeUndefined()
   })
 
-  it('includes Customize All Notes columns in the all-notes view', () => {
-    const config = makeConfig({
-      selection: { kind: 'filter', filter: 'all' },
-      onCustomizeNoteListColumns: vi.fn(),
-      canCustomizeNoteListColumns: true,
-    })
-    const { result } = renderHook(() => useCommandRegistry(config))
-    const cmd = findCommand(result.current, 'customize-note-list-columns')
-    expect(cmd).toBeDefined()
-    expect(cmd!.enabled).toBe(true)
-    expect(cmd!.label).toBe('Customize All Notes columns')
-  })
-
-  it('disables note-list column customization outside supported views', () => {
-    const config = makeConfig({
-      selection: { kind: 'sectionGroup', type: 'Book' },
-      onCustomizeNoteListColumns: vi.fn(),
-      canCustomizeNoteListColumns: false,
-    })
-    const { result } = renderHook(() => useCommandRegistry(config))
-    const cmd = findCommand(result.current, 'customize-note-list-columns')
-    expect(cmd!.enabled).toBe(false)
-  })
-
-  it('provides a command-palette action to toggle the collection layout', () => {
+  it('does not offer a note-list layout toggle when the list is removed', () => {
     const dispatch = vi.spyOn(window, 'dispatchEvent')
     const { result } = renderHook(() => useCommandRegistry(makeConfig()))
-    const command = findCommand(result.current, 'toggle-collection-layout')
 
-    expect(command?.enabled).toBe(true)
-    expect(command?.label).toBe('Toggle Note List Layout')
-    command?.execute()
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'laputa:toggle-collection-layout' }))
+    expect(findCommand(result.current, 'toggle-collection-layout')).toBeUndefined()
     dispatch.mockRestore()
   })
 

@@ -1,39 +1,22 @@
 import { type ReactNode, useCallback } from 'react'
 import { Resizable, ResizableHandle, ResizablePanel } from '@ui-sdk/react/resizable'
-import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
-
-export type LeftPaneTab = 'folders' | 'notes'
 
 export interface TwoColumnWorkspaceProps {
   sidebar: ReactNode
-  noteList: ReactNode
   editor: ReactNode
   leftWidth: number
   onLeftWidthChange: (width: number) => void
   showSidebar: boolean
-  showNoteList: boolean
-  tab: LeftPaneTab
-  onTabChange: (tab: LeftPaneTab) => void
-  foldersLabel: string
-  notesLabel: string
-  navigationLabel: string
   layoutLabel: string
   resizeLabel: string
 }
 
 export function TwoColumnWorkspace({
   sidebar,
-  noteList,
   editor,
   leftWidth,
   onLeftWidthChange,
   showSidebar,
-  showNoteList,
-  tab,
-  onTabChange,
-  foldersLabel,
-  notesLabel,
-  navigationLabel,
   layoutLabel,
   resizeLabel,
 }: TwoColumnWorkspaceProps) {
@@ -46,6 +29,10 @@ export function TwoColumnWorkspace({
     },
     [onLeftWidthChange],
   )
+
+  if (!showSidebar) {
+    return <div className="app__two-column app__two-column--editor-only">{editor}</div>
+  }
 
   return (
     <Resizable
@@ -61,30 +48,7 @@ export function TwoColumnWorkspace({
         minSize="220px"
         maxSize="720px"
       >
-        {showSidebar && showNoteList ? (
-          <Tabs
-            className="app__navigation-tabs"
-            value={tab}
-            onValueChange={(value) => {
-              if (value === 'folders' || value === 'notes') onTabChange(value)
-            }}
-          >
-            <TabsList className="app__navigation-tabs-list" aria-label={navigationLabel}>
-              <TabsTab value="folders">{foldersLabel}</TabsTab>
-              <TabsTab value="notes">{notesLabel}</TabsTab>
-            </TabsList>
-            <TabsPanel value="folders" className="app__navigation-panel" keepMounted>
-              {sidebar}
-            </TabsPanel>
-            <TabsPanel value="notes" className="app__navigation-panel" keepMounted>
-              {noteList}
-            </TabsPanel>
-          </Tabs>
-        ) : showSidebar ? (
-          <div className="app__navigation-panel">{sidebar}</div>
-        ) : (
-          <div className="app__navigation-panel">{noteList}</div>
-        )}
+        <div className="app__navigation-panel">{sidebar}</div>
       </ResizablePanel>
       <ResizableHandle className="app__navigation-handle" aria-label={resizeLabel} />
       <ResizablePanel id="editor" className="app__editor">

@@ -198,7 +198,6 @@ const MENU_LABEL_KEYS = {
   'Toggle Note List Search': 'menu.edit.toggleNoteListSearch',
   'Toggle Diff Mode': 'command.view.toggleDiff',
   'Editor Only': 'command.view.editorOnly',
-  'Editor + Notes': 'command.view.editorNoteList',
   'All Panels': 'menu.view.allPanels',
   'Toggle Properties Panel': 'command.view.toggleProperties',
   'Toggle AI Panel': 'command.view.toggleAiPanel',

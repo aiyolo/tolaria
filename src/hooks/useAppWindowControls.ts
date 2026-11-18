@@ -6,7 +6,7 @@ import {
   useMainWindowSizeConstraints,
 } from './useMainWindowSizeConstraints'
 import { useTabletSidebar } from './useTabletSidebar'
-import { useViewMode, type ViewMode } from './useViewMode'
+import { isSidebarVisibleForViewMode, useViewMode, type ViewMode } from './useViewMode'
 import { useZoom } from './useZoom'
 import { useBuildNumber } from './useBuildNumber'
 import type { useLayoutPanels } from './useLayoutPanels'
@@ -103,11 +103,11 @@ function useWindowViewMode(windowMode: boolean, updateMainWindowConstraints: Win
   const handleSetViewMode = useCallback((mode: ViewMode) => {
     setViewMode(mode)
     followViewMode(mode)
-    updateMainWindowConstraints(mode === 'all', mode !== 'editor-only')
+    updateMainWindowConstraints(isSidebarVisibleForViewMode(mode), false)
   }, [followViewMode, setViewMode, updateMainWindowConstraints])
 
   const handleCollapseSidebar = useCallback(() => {
-    if (!collapseTabletSidebar()) handleSetViewMode('editor-list')
+    if (!collapseTabletSidebar()) handleSetViewMode('editor-only')
   }, [collapseTabletSidebar, handleSetViewMode])
 
   return { handleCollapseSidebar, handleSetViewMode, noteListVisible, sidebarVisible }
