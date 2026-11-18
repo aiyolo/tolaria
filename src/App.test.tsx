@@ -7,6 +7,7 @@ import {
 	within,
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { createAgent } from "@ui-sdk/react/agent";
 import App from "./App";
 import {
 	mockAllContent,
@@ -28,6 +29,19 @@ if (typeof Element.prototype.getAnimations !== "function") {
 }
 
 describe("App", () => {
+	it("opens quick search from the sidebar", async () => {
+		render(<App />);
+		await screen.findByRole("button", { name: "Quick Open" });
+		const agent = createAgent();
+		const search = agent.snapshot().find((entry) => entry.label === "Quick Open" && !entry.offPage);
+		expect(search?.actions).toContain("press");
+		await act(async () => {
+			const result = await agent.act({ steps: [{ ref: "Quick Open", action: "press" }] });
+			expect(result.ok).toBe(true);
+		});
+		expect(await screen.findByRole("dialog")).toBeInTheDocument();
+	});
+
 	it("renders the four-panel layout", async () => {
 		render(<App />);
 		expect(

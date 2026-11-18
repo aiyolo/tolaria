@@ -88,7 +88,7 @@ export function ViewsSection(options: {
   )
 
   return (
-    <div className="border-b border-border" style={{ padding: '0 6px' }}>
+    <div className="border-b border-border/40" style={{ padding: '4px 6px 0' }}>
       <SidebarGroupHeader label={translate(locale, 'sidebar.group.views')} collapsed={collapsed} onToggle={onToggle}>
         {onCreateView && (
           <Button

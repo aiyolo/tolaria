@@ -17,7 +17,7 @@ interface SidebarTopNavProps {
 export function SidebarTopNav(options: SidebarTopNavProps) {
   const { selection, onSelect, showInbox, inboxCount, activeCount, archivedCount, locale = 'en', loading = false } = options
   return (
-    <div className="border-b border-border" data-testid="sidebar-top-nav" style={{ padding: '4px 6px' }}>
+    <div className="flex flex-col gap-0.5 border-b border-border/40" data-testid="sidebar-top-nav" style={{ padding: '6px 6px 10px' }}>
       {showInbox && (
         <NavItem
           icon={Tray}
@@ -30,7 +30,7 @@ export function SidebarTopNav(options: SidebarTopNavProps) {
           })}
           badgeClassName="text-muted-foreground"
           badgeStyle={{ background: 'var(--muted)' }}
-          activeBadgeClassName="bg-primary text-primary-foreground"
+          activeBadgeClassName="bg-primary/10 text-primary"
           onClick={() => onSelect({ kind: 'filter', filter: 'inbox' })}
         />
       )}
@@ -45,7 +45,7 @@ export function SidebarTopNav(options: SidebarTopNavProps) {
         })}
         badgeClassName="text-muted-foreground"
         badgeStyle={{ background: 'var(--muted)' }}
-        activeBadgeClassName="bg-primary text-primary-foreground"
+        activeBadgeClassName="bg-primary/10 text-primary"
         onClick={() => onSelect({ kind: 'filter', filter: 'all' })}
       />
       <NavItem
@@ -59,7 +59,7 @@ export function SidebarTopNav(options: SidebarTopNavProps) {
         })}
         badgeClassName="text-muted-foreground"
         badgeStyle={{ background: 'var(--muted)' }}
-        activeBadgeClassName="bg-primary text-primary-foreground"
+        activeBadgeClassName="bg-primary/10 text-primary"
         onClick={() => onSelect({ kind: 'filter', filter: 'archived' })}
       />
     </div>

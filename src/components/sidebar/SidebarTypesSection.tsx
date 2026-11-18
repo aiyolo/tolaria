@@ -148,7 +148,7 @@ export const TypesSection = (options: TypesSectionProps) => {
     locale = 'en',
   } = options
   return (
-    <div className="border-b border-border">
+    <div className="border-b border-border/40 pt-1">
       <div ref={customizeRef} style={{ position: 'relative', padding: '0 6px' }}>
         <SidebarGroupHeader label={translate(locale, 'sidebar.group.types')} collapsed={collapsed} onToggle={onToggle}>
           <TypesHeaderActions

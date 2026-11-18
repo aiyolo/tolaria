@@ -1,4 +1,6 @@
 import { useCallback, memo } from 'react'
+import { MagnifyingGlass } from '@phosphor-icons/react'
+import { Button } from './ui/button'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../types'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
@@ -20,7 +22,7 @@ import {
   SidebarTypesLoadingSection,
 } from './sidebar/SidebarLoadingSections'
 import { useSidebarTypeInteractions } from './sidebar/useSidebarTypeInteractions'
-import type { AppLocale } from '../lib/i18n'
+import { translate, type AppLocale } from '../lib/i18n'
 import type { FolderFileActions } from '../hooks/useFileActions'
 import type { AllNotesFileVisibility } from '../utils/allNotesFileVisibility'
 import { isTypeSectionVisible } from '../utils/typeVisibility'
@@ -64,6 +66,7 @@ interface SidebarProps {
   pluralizeTypeLabels?: boolean
   locale?: AppLocale
   onCollapse?: () => void
+  onQuickOpen?: () => void
   onGoBack?: () => void
   onGoForward?: () => void
   canGoBack?: boolean
@@ -701,6 +704,20 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         canGoBack={props.canGoBack}
         canGoForward={props.canGoForward}
       />
+      {props.vaultRootPath && (
+        <div className="sidebar-workspace-name" title={props.vaultRootPath}>
+          <span className="sidebar-workspace-name__icon" aria-hidden="true">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)?.slice(0, 1).toUpperCase()}</span>
+          <span className="truncate">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)}</span>
+        </div>
+      )}
+      {props.onQuickOpen && (
+        <div className="sidebar-quick-open">
+          <Button variant="ghost" type="button" onClick={props.onQuickOpen} aria-label={translate(locale, 'menu.file.quickOpen')}>
+            <MagnifyingGlass size={16} />
+            <span>{translate(locale, 'menu.file.quickOpen')}</span>
+          </Button>
+        </div>
+      )}
       <SidebarRuntimeNavigation props={props} runtime={runtime} />
       <SidebarInteractionOverlays locale={locale} runtime={runtime} />
     </aside>

@@ -80,14 +80,25 @@
 }
 
 .app__navigation-handle {
+  position: relative;
   flex: 0 0 4px;
   width: 4px;
-  background: var(--border-primary);
+  background: var(--surface-sidebar);
   cursor: col-resize;
 }
 
-.app__navigation-handle:hover,
-.app__navigation-handle[data-dragging] {
+.app__navigation-handle::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 1px;
+  background: var(--border-primary);
+  content: '';
+}
+
+.app__navigation-handle:hover::after,
+.app__navigation-handle[data-dragging]::after,
+.app__navigation-handle:focus-visible::after {
+  width: 2px;
   background: var(--accent-solid, var(--text-link));
 }
 
@@ -115,6 +126,61 @@ body.mac-chrome.mac-chrome-fullscreen {
 
 .app__sidebar > * {
   flex: 1;
+}
+
+.sidebar-workspace-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebar-workspace-name__icon {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--accent-purple-light);
+  color: var(--accent-purple);
+  font-size: 13px;
+}
+
+.sidebar-quick-open {
+  padding: 2px 12px 12px;
+}
+
+.sidebar-quick-open [data-slot="button"] {
+  width: 100%;
+  height: 34px;
+  justify-content: flex-start;
+  padding: 0 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 7px;
+  background: var(--surface-app);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sidebar-quick-open [data-slot="button"]:hover {
+  background: var(--state-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-quick-open [data-slot="button"]:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-height: 600px) {
+  .sidebar-workspace-name { padding-block: 6px; }
+  .sidebar-quick-open { padding-bottom: 6px; }
 }
 
 .app:has(.app__note-list) .app__sidebar > * {

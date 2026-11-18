@@ -143,7 +143,7 @@ export function FavoritesSection(options: FavoritesSectionProps) {
   if (favorites.length === 0) return null
 
   return (
-    <div style={{ padding: '0 6px' }}>
+    <div style={{ padding: '4px 6px 0' }}>
       <SidebarGroupHeader
         label={translate(locale, 'sidebar.group.favorites')}
         collapsed={collapsed}

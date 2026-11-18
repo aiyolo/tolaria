@@ -26,7 +26,8 @@
    breadcrumb filename/title stays visible at all times. */
 .breadcrumb-bar {
 	container-type: inline-size;
-	--breadcrumb-bar-left-padding: 16px;
+	--breadcrumb-bar-left-padding: 22px;
+	background: var(--surface-editor);
 	transition: border-color 0.2s ease;
 }
 
@@ -48,15 +49,15 @@ body.mac-chrome
 }
 
 .breadcrumb-bar__actions [data-slot="button"] {
-	width: auto;
-	height: auto;
-	min-width: 0;
-	padding: 0;
-	border-radius: 0;
+	width: 26px;
+	height: 26px;
+	min-width: 26px;
+	padding: 5px;
+	border-radius: 6px;
 }
 
 .breadcrumb-bar__actions [data-slot="button"]:hover {
-	background: transparent;
+	background: var(--state-hover);
 }
 
 .breadcrumb-bar__overflow-menu {
