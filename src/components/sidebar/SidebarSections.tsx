@@ -1,7 +1,7 @@
 import { closestCenter, DndContext, type DragEndEvent, type useSensors } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowLeft, ArrowRight, Palette, PencilSimple, Plus, SidebarSimple, Trash } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, Palette, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator } from '@ui-sdk/react/menu'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { ActionTooltip } from '@/components/ui/action-tooltip'
@@ -28,7 +28,6 @@ const SIDEBAR_TITLE_BAR_ACTION_CLASSNAME =
   '!h-auto !w-auto !min-w-0 !rounded-none !p-0 text-muted-foreground hover:!bg-transparent hover:text-foreground [&_svg]:!size-4'
 const SIDEBAR_TITLE_BAR_LEFT_PADDING = `var(--tolaria-macos-traffic-light-padding, ${MACOS_TRAFFIC_LIGHT_SAFE_PADDING}px)`
 
-const SIDEBAR_COLLAPSE_SHORTCUT = getAppCommandShortcutDisplay(APP_COMMAND_IDS.viewEditorList)
 const HISTORY_BACK_SHORTCUT = getAppCommandShortcutDisplay(APP_COMMAND_IDS.viewGoBack)
 const HISTORY_FORWARD_SHORTCUT = getAppCommandShortcutDisplay(APP_COMMAND_IDS.viewGoForward)
 const SIDEBAR_TYPE_CONTEXT_MENU_SURFACE_CLASSNAME =
@@ -217,21 +216,18 @@ const SidebarTitleBarAction = ({
 
 export const SidebarTitleBar = ({
   locale = 'en',
-  onCollapse,
   onGoBack,
   onGoForward,
   canGoBack = false,
   canGoForward = false,
 }: {
   locale?: AppLocale
-  onCollapse?: () => void
   onGoBack?: () => void
   onGoForward?: () => void
   canGoBack?: boolean
   canGoForward?: boolean
 }) => {
   const { dragRegionRef } = useDragRegion<HTMLDivElement>()
-  const collapseLabel = translate(locale, 'sidebar.action.collapse')
   const backLabel = translate(locale, 'command.navigation.goBack')
   const forwardLabel = translate(locale, 'command.navigation.goForward')
 
@@ -248,11 +244,6 @@ export const SidebarTitleBar = ({
       }}
     >
       <div className="flex items-center gap-5" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-        {onCollapse && (
-          <SidebarTitleBarAction label={collapseLabel} shortcut={SIDEBAR_COLLAPSE_SHORTCUT} onClick={onCollapse}>
-            <SidebarSimple size={16} weight="regular" />
-          </SidebarTitleBarAction>
-        )}
         {onGoBack && (
           <SidebarTitleBarAction
             label={backLabel}

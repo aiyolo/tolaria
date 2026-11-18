@@ -1,11 +1,12 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { SidebarSimple } from '@phosphor-icons/react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { useDragRegion } from '../hooks/useDragRegion'
 import { resolveEffectiveLocale, translate, type AppLocale } from '../lib/i18n'
 import { shouldUseCustomWindowChrome } from '../utils/platform'
 import { cleanupTauriEventListener } from '../utils/tauriEventCleanup'
-import { LinuxMenuButton } from './LinuxMenuButton'
 import { Button } from './ui/button'
 
 export const LINUX_TITLEBAR_HEIGHT = 32
@@ -47,6 +48,7 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
   const locale = localeOverride ?? documentLocale
   const { dragRegionRef } = useDragRegion<HTMLDivElement>()
   const maximized = useLinuxMaximizedState(customChromeEnabled)
+  const sidebarVisible = useSidebarVisibleState(customChromeEnabled)
 
   useEffect(() => {
     if (localeOverride || !customChromeEnabled || typeof document === 'undefined') return
@@ -73,13 +75,60 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
         style={{ height: LINUX_TITLEBAR_HEIGHT }}
         data-testid="linux-titlebar"
       >
-        <div className="flex h-full items-center" data-no-drag>
-          <LinuxMenuButton locale={locale} />
+        <div className="flex h-full items-center pl-1" data-no-drag>
+          <TitlebarSidebarToggle
+            locale={locale}
+            sidebarVisible={sidebarVisible}
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, {
+                detail: sidebarVisible ? 'view-editor-only' : 'view-all',
+              }))
+            }}
+          />
         </div>
         <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
       </div>
     </>
   )
+}
+
+function TitlebarSidebarToggle({
+  locale,
+  sidebarVisible,
+  onClick,
+}: {
+  locale: AppLocale
+  sidebarVisible: boolean
+  onClick: () => void
+}) {
+  const label = translate(locale, sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand')
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      aria-label={label}
+      title={label}
+      className="h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+      onClick={onClick}
+    >
+      <SidebarSimple size={16} weight="regular" />
+    </Button>
+  )
+}
+
+function useSidebarVisibleState(enabled: boolean): boolean {
+  const read = () => document.body.dataset.sidebarVisible !== 'false'
+  const [visible, setVisible] = useState(read)
+
+  useEffect(() => {
+    if (!enabled) return
+    const observer = new MutationObserver(() => setVisible(read()))
+    observer.observe(document.body, { attributes: true, attributeFilter: ['data-sidebar-visible'] })
+    return () => observer.disconnect()
+  }, [enabled])
+
+  return visible
 }
 
 function readDocumentLocale(): AppLocale {

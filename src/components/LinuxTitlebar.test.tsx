@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LinuxTitlebar } from './LinuxTitlebar'
+import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { shouldUseCustomWindowChrome } from '../utils/platform'
 
 const {
@@ -48,6 +49,11 @@ describe('LinuxTitlebar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(shouldUseCustomWindowChrome).mockReturnValue(true)
+    document.body.dataset.sidebarVisible = 'true'
+  })
+
+  afterEach(() => {
+    delete document.body.dataset.sidebarVisible
   })
 
   it('does not render when custom desktop chrome is disabled', () => {
@@ -56,6 +62,25 @@ describe('LinuxTitlebar', () => {
     render(<LinuxTitlebar />)
 
     expect(screen.queryByTestId('linux-titlebar')).toBeNull()
+  })
+
+  it('does not render the application menu in the custom titlebar', () => {
+    render(<LinuxTitlebar />)
+
+    expect(screen.queryByTestId('desktop-horizontal-menu')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Application menu' })).toBeNull()
+  })
+
+  it('dispatches a view-mode command from the titlebar sidebar control', () => {
+    const listener = vi.fn()
+    window.addEventListener(APP_COMMAND_EVENT_NAME, listener)
+
+    render(<LinuxTitlebar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+
+    window.removeEventListener(APP_COMMAND_EVENT_NAME, listener)
+    expect(listener).toHaveBeenCalledOnce()
+    expect(listener.mock.calls[0][0].detail).toBe('view-editor-only')
   })
 
   it('routes titlebar double-click through the shared drag-region command only once', () => {

@@ -16,6 +16,7 @@ import {
 	render,
 	SLOW_APP_READY_TIMEOUT_MS,
 } from "./App.testUtils";
+import { APP_COMMAND_EVENT_NAME } from "./hooks/appCommandDispatcher";
 import { formatShortcutDisplay } from "./hooks/appCommandCatalog";
 import type { ViewDefinition, ViewFile } from "./types";
 
@@ -40,6 +41,30 @@ describe("App", () => {
 			expect(result.ok).toBe(true);
 		});
 		expect(await screen.findByRole("dialog")).toBeInTheDocument();
+	});
+
+	it("toggles the sidebar from the titlebar command event", async () => {
+		render(<App />);
+		await screen.findByText("All Notes");
+		expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
+
+		act(() => {
+			window.dispatchEvent(
+				new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: "view-editor-only" }),
+			);
+		});
+		await waitFor(() => {
+			expect(document.querySelector(".app__sidebar")).not.toBeInTheDocument();
+		});
+
+		act(() => {
+			window.dispatchEvent(
+				new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: "view-all" }),
+			);
+		});
+		await waitFor(() => {
+			expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
+		});
 	});
 
 	it("shows the workspace name without a decorative letter icon", async () => {
