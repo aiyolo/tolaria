@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createAgent } from '@ui-sdk/react/agent'
+import { readFileSync } from 'node:fs'
 import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { TwoColumnWorkspace, type LeftPaneTab } from './TwoColumnWorkspace'
@@ -138,6 +139,16 @@ test.skip('Enter and Space activate the focused tab', async () => {
   fireEvent.keyDown(foldersTab, { key: ' ' })
   expect(onTabChange).toHaveBeenCalledWith('folders')
   expect(screen.getByRole('tabpanel', { name: 'Folders' })).toBeVisible()
+})
+
+test('the note list fills the navigation panel instead of shrinking to content width', () => {
+  const appCss = readFileSync('src/App.css', 'utf8')
+  const noteListRule = appCss.match(/\.app__note-list\s*{[^}]+}/)?.[0] ?? ''
+
+  expect(noteListRule).toContain('flex: 1 1 0;')
+  expect(noteListRule).toContain('min-width: 0;')
+  expect(noteListRule).not.toContain('flex: 0 0 auto;')
+  expect(noteListRule).not.toContain('min-width: 220px;')
 })
 
 test('ArrowRight and ArrowLeft move the resizable handle', async () => {
