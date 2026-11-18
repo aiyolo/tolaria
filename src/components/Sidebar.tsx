@@ -706,7 +706,6 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
       />
       {props.vaultRootPath && (
         <div className="sidebar-workspace-name" title={props.vaultRootPath}>
-          <span className="sidebar-workspace-name__icon" aria-hidden="true">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)?.slice(0, 1).toUpperCase()}</span>
           <span className="truncate">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)}</span>
         </div>
       )}

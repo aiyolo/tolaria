@@ -11,7 +11,7 @@
         "resizable": true,
         "fullscreen": false,
         "decorations": false,
-        "shadow": true,
+        "shadow": false,
         "backgroundColor": "#F7F6F3",
         "dragDropEnabled": false
       }

@@ -107,6 +107,13 @@ test('arrow keys move the resizable handle', async () => {
   expect(Number(handle.getAttribute('aria-valuenow'))).toBe(before)
 })
 
+test('the frameless app shell does not paint a window border', () => {
+  const appCss = readFileSync('src/App.css', 'utf8')
+  const shellRule = appCss.match(/\.app-shell\s*{[^}]+}/)?.[0] ?? ''
+
+  expect(shellRule).not.toContain('box-shadow')
+})
+
 test('the folder sidebar fills the navigation pane', () => {
   const appCss = readFileSync('src/App.css', 'utf8')
   const childRule = appCss.match(/\.app__navigation-panel > \*\s*{[^}]+}/)?.[0] ?? ''

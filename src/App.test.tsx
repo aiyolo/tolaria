@@ -42,6 +42,13 @@ describe("App", () => {
 		expect(await screen.findByRole("dialog")).toBeInTheDocument();
 	});
 
+	it("shows the workspace name without a decorative letter icon", async () => {
+		render(<App />);
+		await screen.findByText("All Notes");
+		expect(document.querySelector(".sidebar-workspace-name")).toHaveTextContent("vault");
+		expect(document.querySelector(".sidebar-workspace-name__icon")).toBeNull();
+	});
+
 	it("renders the four-panel layout", async () => {
 		render(<App />);
 		expect(

@@ -23,7 +23,7 @@ describe('desktop window configuration', () => {
     (name) => {
       const window = mainWindow(readConfig(name))
       expect(window.decorations).toBe(false)
-      expect(window.shadow).toBe(true)
+      expect(window.shadow).toBe(false)
     },
   )
 
