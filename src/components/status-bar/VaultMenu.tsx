@@ -188,6 +188,26 @@ function VaultMenuPopover(
   )
 }
 
+const WINDOWS_LONG_PATH_PREFIX = '\\\\?\\'
+
+function withoutWindowsLongPathPrefix(path: string): string {
+  return path.startsWith(WINDOWS_LONG_PATH_PREFIX) ? path.slice(WINDOWS_LONG_PATH_PREFIX.length) : path
+}
+
+function workspacePathBasename(path: string): string {
+  const normalized = withoutWindowsLongPathPrefix(path).replace(/\\/g, '/').replace(/\/+$/, '')
+  return normalized.split('/').filter(Boolean).at(-1) ?? path
+}
+
+function isPathLikeWorkspaceLabel(label: string, path: string): boolean {
+  const normalizedLabel = withoutWindowsLongPathPrefix(label.trim())
+  const normalizedPath = withoutWindowsLongPathPrefix(path.trim())
+  return normalizedLabel === normalizedPath
+    || /^[a-zA-Z]:[\\/]/.test(normalizedLabel)
+    || normalizedLabel.startsWith('\\\\')
+    || normalizedLabel.startsWith('/')
+}
+
 export function VaultMenu(props: VaultMenuProps) {
   const {
     vaults,
@@ -214,7 +234,10 @@ export function VaultMenu(props: VaultMenuProps) {
   const canRemove = !!onRemoveVault && vaults.length > 1
   const triggerClassName = getVaultTriggerClassName(open, compact)
   const triggerSize = compact ? 'icon-xs' : 'xs'
-  const activeVaultLabel = activeVault?.label ?? translate(locale, 'status.vault.default')
+  const activeVaultPath = activeVault?.path ?? defaultPath ?? vaultPath
+  const activeVaultLabel = activeVault && !isPathLikeWorkspaceLabel(activeVault.label, activeVaultPath)
+    ? activeVault.label
+    : workspacePathBasename(activeVaultPath) || translate(locale, 'status.vault.default')
   const menuMinWidth = multiWorkspaceEnabled ? 340 : 220
   const includedVaults = useIncludedVaults(vaults, defaultPath)
   const { disableMountToggleForPath, handleMountedChange, handleSelectVault } = useVaultMenuInteractions({
@@ -249,7 +272,7 @@ export function VaultMenu(props: VaultMenuProps) {
             data-testid="status-vault-trigger"
           >
             <Cube size={13} weight="regular" />
-            {compact ? null : <span className="max-w-32 truncate">{activeVaultLabel}</span>}
+            {compact ? null : <span className="max-w-32 truncate" title={activeVaultPath}>{activeVaultLabel}</span>}
           </PopoverTrigger>
         </ActionTooltip>
         <VaultMenuPopover

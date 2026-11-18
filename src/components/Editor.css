@@ -26,9 +26,20 @@
    breadcrumb filename/title stays visible at all times. */
 .breadcrumb-bar {
 	container-type: inline-size;
-	--breadcrumb-bar-left-padding: 22px;
-	background: var(--surface-editor);
+	--breadcrumb-bar-left-padding: 24px;
+	height: 60px !important;
+	padding: 10px 18px 4px var(--breadcrumb-bar-left-padding, 20px) !important;
+	background: transparent !important;
+	border-bottom-color: transparent !important;
 	transition: border-color 0.2s ease;
+}
+
+.breadcrumb-bar__title-content {
+	font-size: 13px;
+}
+
+.app__editor .breadcrumb-bar__actions [data-slot="button"] {
+	border-radius: 9px;
 }
 
 body.mac-chrome

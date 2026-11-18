@@ -50,10 +50,14 @@ describe('LinuxTitlebar', () => {
     vi.clearAllMocks()
     vi.mocked(shouldUseCustomWindowChrome).mockReturnValue(true)
     document.body.dataset.sidebarVisible = 'true'
+    document.body.dataset.canGoBack = 'true'
+    document.body.dataset.canGoForward = 'false'
   })
 
   afterEach(() => {
     delete document.body.dataset.sidebarVisible
+    delete document.body.dataset.canGoBack
+    delete document.body.dataset.canGoForward
   })
 
   it('does not render when custom desktop chrome is disabled', () => {
@@ -81,6 +85,19 @@ describe('LinuxTitlebar', () => {
     window.removeEventListener(APP_COMMAND_EVENT_NAME, listener)
     expect(listener).toHaveBeenCalledOnce()
     expect(listener.mock.calls[0][0].detail).toBe('view-editor-only')
+  })
+
+  it('dispatches history commands from the titlebar navigation buttons', () => {
+    const listener = vi.fn()
+    window.addEventListener(APP_COMMAND_EVENT_NAME, listener)
+
+    render(<LinuxTitlebar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Go Back' }))
+
+    window.removeEventListener(APP_COMMAND_EVENT_NAME, listener)
+    expect(listener).toHaveBeenCalledOnce()
+    expect(listener.mock.calls[0][0].detail).toBe('view-go-back')
+    expect(screen.getByRole('button', { name: 'Go Forward' })).toBeDisabled()
   })
 
   it('routes titlebar double-click through the shared drag-region command only once', () => {

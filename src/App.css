@@ -5,6 +5,7 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
+  background: var(--surface-sidebar);
 }
 
 .app {
@@ -12,12 +13,15 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  padding: 10px 14px 14px;
+  background: var(--surface-sidebar);
 }
 
 /* Two-column home shell: UI SDK owns the splitter and the navigation tabs. */
 .app__two-column {
   display: flex;
   flex: 1;
+  gap: 10px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -29,7 +33,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
   background: var(--surface-sidebar);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
 .app__navigation-tabs {
@@ -85,25 +92,33 @@
 
 .app__navigation-handle {
   position: relative;
-  flex: 0 0 4px;
-  width: 4px;
-  background: var(--surface-sidebar);
+  flex: 0 0 10px;
+  width: 10px;
+  margin-inline: -5px;
+  background: transparent;
   cursor: col-resize;
 }
 
 .app__navigation-handle::after {
   position: absolute;
-  inset: 0 0 0 auto;
+  top: 18px;
+  bottom: 18px;
+  left: 50%;
   width: 1px;
-  background: var(--border-primary);
+  border-radius: 999px;
+  background: var(--border-subtle);
   content: '';
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 140ms ease, width 140ms ease;
 }
 
 .app__navigation-handle:hover::after,
 .app__navigation-handle[data-dragging]::after,
 .app__navigation-handle:focus-visible::after {
   width: 2px;
-  background: var(--accent-solid, var(--text-link));
+  background: var(--accent-blue);
+  opacity: 1;
 }
 
 .app__single-column {
@@ -126,35 +141,43 @@ body.mac-chrome.mac-chrome-fullscreen {
   min-width: 220px;
   display: flex;
   flex-direction: column;
+  border-right: 0 !important;
+  background: transparent !important;
 }
 
 .app__sidebar > * {
   flex: 1;
 }
 
+.app__sidebar > .sidebar-workspace-name,
+.app__sidebar > .sidebar-quick-open {
+  flex: 0 0 auto;
+}
+
 .sidebar-workspace-name {
   display: flex;
   align-items: center;
   min-width: 0;
-  padding: 14px 16px 10px;
+  padding: 18px 16px 8px;
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
 .sidebar-quick-open {
-  padding: 2px 12px 12px;
+  padding: 4px 12px 14px;
 }
 
 .sidebar-quick-open [data-slot="button"] {
   width: 100%;
-  height: 34px;
+  height: 36px;
   justify-content: flex-start;
-  padding: 0 10px;
-  border: 1px solid var(--border-default);
-  border-radius: 7px;
-  background: var(--surface-app);
-  color: var(--text-primary);
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--state-hover-subtle);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
 }
@@ -200,6 +223,10 @@ body.mac-chrome.mac-chrome-fullscreen {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--surface-editor);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 4%, transparent);
   container-type: inline-size;
   container-name: editor;
 }

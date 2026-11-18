@@ -63,6 +63,24 @@ describe('StatusBar', () => {
     expect(screen.queryByText('9,200 notes')).not.toBeInTheDocument()
   })
 
+  it('shows a readable folder name when the stored workspace label is a Windows long path', () => {
+    const longPath = String.raw`\\?\C:\Users\zhu\Documents\新建文件夹\Getting Started`
+    render(
+      <StatusBar
+        noteCount={100}
+        vaultPath={longPath}
+        vaults={[{ label: longPath, path: longPath, alias: 'main', mounted: true }]}
+        onSwitchVault={vi.fn()}
+      />,
+    )
+
+    const trigger = screen.getByTestId('status-vault-trigger')
+    expect(trigger).toHaveTextContent('Getting Started')
+    expect(trigger).not.toHaveTextContent('\\\\?\\')
+    const label = trigger.querySelector('span[title]')
+    expect(label).toHaveAttribute('title', longPath)
+  })
+
   it('displays build number when provided', () => {
     render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} buildNumber="b223" />)
     expect(screen.getByText('b223')).toBeInTheDocument()
@@ -188,7 +206,7 @@ describe('StatusBar', () => {
 
   it('shows fallback "Vault" when vault path does not match', () => {
     render(<StatusBar noteCount={100} vaultPath="/unknown/path" vaults={vaults} onSwitchVault={vi.fn()} />)
-    expect(screen.getByText('Vault')).toBeInTheDocument()
+    expect(screen.getByText('path')).toBeInTheDocument()
   })
 
   it('opens vault menu on click and shows all vault options', () => {

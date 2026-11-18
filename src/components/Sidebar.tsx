@@ -11,7 +11,6 @@ import {
   CustomizeOverlay,
   FavoritesSection,
   type SidebarSectionProps,
-  SidebarTitleBar,
   SidebarTopNav,
   TypesSection,
   ViewsSection,
@@ -66,10 +65,6 @@ interface SidebarProps {
   pluralizeTypeLabels?: boolean
   locale?: AppLocale
   onQuickOpen?: () => void
-  onGoBack?: () => void
-  onGoForward?: () => void
-  canGoBack?: boolean
-  canGoForward?: boolean
   loading?: boolean
 }
 
@@ -694,14 +689,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   const runtime = useSidebarRuntime(props)
 
   return (
-    <aside className="flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-foreground">
-      <SidebarTitleBar
-        locale={locale}
-        onGoBack={props.onGoBack}
-        onGoForward={props.onGoForward}
-        canGoBack={props.canGoBack}
-        canGoForward={props.canGoForward}
-      />
+    <aside className="app__sidebar flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-foreground">
       {props.vaultRootPath && (
         <div className="sidebar-workspace-name" title={props.vaultRootPath}>
           <span className="truncate">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)}</span>

@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { SidebarSimple } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, SidebarSimple } from '@phosphor-icons/react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { useDragRegion } from '../hooks/useDragRegion'
@@ -48,7 +48,7 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
   const locale = localeOverride ?? documentLocale
   const { dragRegionRef } = useDragRegion<HTMLDivElement>()
   const maximized = useLinuxMaximizedState(customChromeEnabled)
-  const sidebarVisible = useSidebarVisibleState(customChromeEnabled)
+  const chromeState = useTitlebarChromeState(customChromeEnabled)
 
   useEffect(() => {
     if (localeOverride || !customChromeEnabled || typeof document === 'undefined') return
@@ -71,20 +71,35 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
       <ResizeHandles />
       <div
         ref={dragRegionRef}
-        className="fixed top-0 right-0 left-0 z-[1000] flex items-center justify-between border-b border-border bg-background select-none"
+        className="fixed top-0 right-0 left-0 z-[1000] flex items-center justify-between border-b border-transparent bg-[var(--surface-sidebar)] select-none"
         style={{ height: LINUX_TITLEBAR_HEIGHT }}
         data-testid="linux-titlebar"
       >
-        <div className="flex h-full items-center pl-1" data-no-drag>
-          <TitlebarSidebarToggle
+        <div className="flex h-full items-center gap-0.5 pl-1" data-no-drag>
+          <TitlebarIconButton
             locale={locale}
-            sidebarVisible={sidebarVisible}
-            onClick={() => {
-              window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, {
-                detail: sidebarVisible ? 'view-editor-only' : 'view-all',
-              }))
-            }}
-          />
+            labelKey={chromeState.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
+            onClick={() => dispatchTitlebarCommand(chromeState.sidebarVisible ? 'view-editor-only' : 'view-all')}
+          >
+            <SidebarSimple size={16} weight="regular" />
+          </TitlebarIconButton>
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
+          <TitlebarIconButton
+            locale={locale}
+            labelKey="command.navigation.goBack"
+            disabled={!chromeState.canGoBack}
+            onClick={() => dispatchTitlebarCommand('view-go-back')}
+          >
+            <ArrowLeft size={16} weight="regular" />
+          </TitlebarIconButton>
+          <TitlebarIconButton
+            locale={locale}
+            labelKey="command.navigation.goForward"
+            disabled={!chromeState.canGoForward}
+            onClick={() => dispatchTitlebarCommand('view-go-forward')}
+          >
+            <ArrowRight size={16} weight="regular" />
+          </TitlebarIconButton>
         </div>
         <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
       </div>
@@ -92,16 +107,24 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
   )
 }
 
-function TitlebarSidebarToggle({
+function dispatchTitlebarCommand(command: string): void {
+  window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: command }))
+}
+
+function TitlebarIconButton({
   locale,
-  sidebarVisible,
+  labelKey,
+  disabled = false,
   onClick,
+  children,
 }: {
   locale: AppLocale
-  sidebarVisible: boolean
+  labelKey: Parameters<typeof translate>[1]
+  disabled?: boolean
   onClick: () => void
+  children: ReactNode
 }) {
-  const label = translate(locale, sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand')
+  const label = translate(locale, labelKey)
   return (
     <Button
       type="button"
@@ -109,26 +132,34 @@ function TitlebarSidebarToggle({
       size="icon-xs"
       aria-label={label}
       title={label}
-      className="h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+      disabled={disabled}
+      className="h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-35"
       onClick={onClick}
     >
-      <SidebarSimple size={16} weight="regular" />
+      {children}
     </Button>
   )
 }
 
-function useSidebarVisibleState(enabled: boolean): boolean {
-  const read = () => document.body.dataset.sidebarVisible !== 'false'
-  const [visible, setVisible] = useState(read)
+function useTitlebarChromeState(enabled: boolean) {
+  const read = () => ({
+    sidebarVisible: document.body.dataset.sidebarVisible !== 'false',
+    canGoBack: document.body.dataset.canGoBack === 'true',
+    canGoForward: document.body.dataset.canGoForward === 'true',
+  })
+  const [state, setState] = useState(read)
 
   useEffect(() => {
     if (!enabled) return
-    const observer = new MutationObserver(() => setVisible(read()))
-    observer.observe(document.body, { attributes: true, attributeFilter: ['data-sidebar-visible'] })
+    const observer = new MutationObserver(() => setState(read()))
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['data-sidebar-visible', 'data-can-go-back', 'data-can-go-forward'],
+    })
     return () => observer.disconnect()
   }, [enabled])
 
-  return visible
+  return state
 }
 
 function readDocumentLocale(): AppLocale {
