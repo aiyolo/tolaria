@@ -2,7 +2,9 @@ import { startTransition, useCallback, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri, mockInvoke } from '../mock-tauri'
 import { trackEvent } from '../lib/telemetry'
+import { translate } from '../lib/i18n'
 import { deleteRemoteNotes, hasRemoteVault } from '../lib/remoteNotes'
+import { useAppLocale } from './useAppPreferences'
 
 interface ConfirmDeleteState {
   title: string
@@ -170,6 +172,7 @@ export function useDeleteActions({
   reloadVault,
   setToastMessage,
 }: UseDeleteActionsInput) {
+  const locale = useAppLocale()
   const [confirmDelete, setConfirmDelete] = useState<ConfirmDeleteState | null>(null)
   const {
     deleteNoteFromDisk,
@@ -186,27 +189,30 @@ export function useDeleteActions({
   })
 
   const handleDeleteNote = useCallback(async (path: string) => {
+    const confirmLabel = translate(locale, 'noteList.bulk.delete')
     setConfirmDelete({
-      title: 'Delete permanently?',
-      message: 'Delete permanently? This cannot be undone. You can recover it from Git history.',
+      title: translate(locale, 'editor.toolbar.delete'),
+      message: confirmLabel,
+      confirmLabel,
       onConfirm: async () => {
         setConfirmDelete(null)
         await deleteNoteFromDisk(path)
       },
     })
-  }, [deleteNoteFromDisk])
+  }, [deleteNoteFromDisk, locale])
 
   const handleBulkDeletePermanently = useCallback((paths: string[]) => {
-    const count = paths.length
+    const confirmLabel = translate(locale, 'noteList.bulk.delete')
     setConfirmDelete({
-      title: `Delete ${count} ${count === 1 ? 'note' : 'notes'} permanently?`,
-      message: `${count === 1 ? 'This note' : `These ${count} notes`} will be permanently deleted. This cannot be undone.`,
+      title: confirmLabel,
+      message: confirmLabel,
+      confirmLabel,
       onConfirm: async () => {
         setConfirmDelete(null)
         await deleteNotesFromDisk(paths)
       },
     })
-  }, [deleteNotesFromDisk])
+  }, [deleteNotesFromDisk, locale])
 
   return {
     confirmDelete,

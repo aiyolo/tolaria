@@ -43,7 +43,7 @@ test('an agent finds the named destructive dialog and its confirm and cancel act
 
   const dialog = components.find((entry) => entry.component === 'alert-dialog')
   expect(dialog, 'destructive dialog is missing from the snapshot').toBeTruthy()
-  expect(dialog?.buttons, 'confirm action is missing').toContain('Delete permanently')
+  expect(dialog?.buttons, 'confirm action is missing').toContain('Permanently delete selected notes')
   expect(dialog?.buttons, 'cancel action is missing').toContain('Cancel')
 })
 
@@ -56,7 +56,7 @@ test('an agent cannot confirm the destructive action until a person allows it', 
   expect(dialog, 'destructive dialog is missing from the snapshot').toBeTruthy()
 
   const step = {
-    steps: [{ ref: dialog!.ref, action: 'press', args: ['Delete permanently'] }],
+    steps: [{ ref: dialog!.ref, action: 'press', args: ['Permanently delete selected notes'] }],
   }
 
   approve = false

@@ -150,7 +150,7 @@ describe('useDeleteActions', () => {
       const { result } = renderDeleteActions()
       await openDeleteDialog(result, ['/vault/a.md'])
       expect(result.current.confirmDelete).not.toBeNull()
-      expect(result.current.confirmDelete?.title).toBe('Delete permanently?')
+      expect(result.current.confirmDelete?.title).toBe('Delete this note')
     })
 
     it('onConfirm deletes the note and clears dialog', async () => {
@@ -163,8 +163,8 @@ describe('useDeleteActions', () => {
 
   describe('handleBulkDeletePermanently', () => {
     it.each([
-      { paths: ['/vault/a.md'], expectedTitle: 'Delete 1 note permanently?' },
-      { paths: ['/vault/a.md', '/vault/b.md'], expectedTitle: 'Delete 2 notes permanently?' },
+      { paths: ['/vault/a.md'], expectedTitle: 'Permanently delete selected notes' },
+      { paths: ['/vault/a.md', '/vault/b.md'], expectedTitle: 'Permanently delete selected notes' },
     ])('sets confirmDelete title for $expectedTitle', ({ paths, expectedTitle }) => {
       const { result } = renderDeleteActions()
       act(() => {

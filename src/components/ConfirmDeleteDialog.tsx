@@ -11,6 +11,8 @@ import {
 } from '@ui-sdk/react/alert-dialog'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { translate } from '@/lib/i18n'
+import { useAppLocale } from '@/hooks/useAppPreferences'
 
 interface ConfirmDeleteDialogProps {
   open: boolean
@@ -46,7 +48,10 @@ function isConfirmShortcut(event: ConfirmShortcutEvent) {
   )
 }
 
-export const ConfirmDeleteDialog = memo(function ConfirmDeleteDialog({ open, title, message, confirmLabel = 'Delete permanently', onConfirm, onCancel }: ConfirmDeleteDialogProps) {
+export const ConfirmDeleteDialog = memo(function ConfirmDeleteDialog({ open, title, message, confirmLabel, onConfirm, onCancel }: ConfirmDeleteDialogProps) {
+  const locale = useAppLocale()
+  const resolvedConfirmLabel = confirmLabel ?? translate(locale, 'noteList.bulk.delete')
+  const cancelLabel = translate(locale, 'common.cancel')
   const confirmingRef = useRef(false)
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null)
 
@@ -126,13 +131,13 @@ export const ConfirmDeleteDialog = memo(function ConfirmDeleteDialog({ open, tit
             onClick={handleConfirm}
             className={buttonVariants({ variant: 'destructive' })}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </AlertDialogClose>
           <AlertDialogClose
             data-confirm-delete-cancel="true"
             className={buttonVariants({ variant: 'outline' })}
           >
-            Cancel
+            {cancelLabel}
           </AlertDialogClose>
         </div>
       </AlertDialogContent>
