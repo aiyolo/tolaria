@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useDeleteActions } from './useDeleteActions'
+import type { AppLocale } from '../lib/i18n'
 
 vi.mock('../mock-tauri', () => ({
   isTauri: () => false,
@@ -30,9 +31,10 @@ describe('useDeleteActions', () => {
     mockInvokeFn.mockReset()
   })
 
-  function renderDeleteActions(options: { resolveVaultPathForPath?: (path: string) => string | null | undefined } = {}) {
+  function renderDeleteActions(options: { locale?: AppLocale; resolveVaultPathForPath?: (path: string) => string | null | undefined } = {}) {
     return renderHook(() =>
       useDeleteActions({
+        locale: options.locale,
         onDeselectNote,
         removeEntry,
         removeEntries,
@@ -156,6 +158,14 @@ describe('useDeleteActions', () => {
     it('onConfirm deletes the note and clears dialog', async () => {
       await confirmDeleteAndExpectBatchCall(['/vault/a.md'])
       expect(setToastMessage).toHaveBeenCalledWith('Note permanently deleted')
+    })
+
+    it('uses the provided app locale for confirmation copy', async () => {
+      const { result } = renderDeleteActions({ locale: 'zh-CN' })
+      await openDeleteDialog(result, ['/vault/a.md'])
+      expect(result.current.confirmDelete?.title).toBe('删除这条笔记')
+      expect(result.current.confirmDelete?.message).toBe('永久删除所选笔记')
+      expect(result.current.confirmDelete?.confirmLabel).toBe('永久删除所选笔记')
     })
   })
 

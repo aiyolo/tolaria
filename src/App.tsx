@@ -1116,6 +1116,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   }, [resolvedPath, vault.entries])
 
   const deleteActions = useDeleteActions({
+    locale: appLocale,
     onDeselectNote: (path: string) => { if (notes.activeTabPath === path) notes.closeAllTabs() },
     removeEntry: vault.removeEntry,
     removeEntries: vault.removeEntries,

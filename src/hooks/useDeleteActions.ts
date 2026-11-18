@@ -2,9 +2,8 @@ import { startTransition, useCallback, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri, mockInvoke } from '../mock-tauri'
 import { trackEvent } from '../lib/telemetry'
-import { translate } from '../lib/i18n'
+import { translate, DEFAULT_APP_LOCALE, type AppLocale } from '../lib/i18n'
 import { deleteRemoteNotes, hasRemoteVault } from '../lib/remoteNotes'
-import { useAppLocale } from './useAppPreferences'
 
 interface ConfirmDeleteState {
   title: string
@@ -14,6 +13,8 @@ interface ConfirmDeleteState {
 }
 
 interface UseDeleteActionsInput {
+  /** Current UI locale for confirmation copy. */
+  locale?: AppLocale
   /** Called to deselect the note if it is currently open. */
   onDeselectNote: (path: string) => void
   removeEntry: (path: string) => void
@@ -164,6 +165,7 @@ function buildDeleteSuccessMessage(count: number): string {
 }
 
 export function useDeleteActions({
+  locale = DEFAULT_APP_LOCALE,
   onDeselectNote,
   removeEntry,
   removeEntries,
@@ -172,7 +174,6 @@ export function useDeleteActions({
   reloadVault,
   setToastMessage,
 }: UseDeleteActionsInput) {
-  const locale = useAppLocale()
   const [confirmDelete, setConfirmDelete] = useState<ConfirmDeleteState | null>(null)
   const {
     deleteNoteFromDisk,
