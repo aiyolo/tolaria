@@ -79,6 +79,11 @@
   width: auto !important;
 }
 
+.app__navigation-panel > .app__sidebar {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .app__navigation-handle {
   position: relative;
   flex: 0 0 4px;

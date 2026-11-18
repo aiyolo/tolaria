@@ -113,4 +113,7 @@ test('the folder sidebar fills the navigation pane', () => {
 
   expect(childRule).toContain('flex: 1;')
   expect(childRule).toContain('min-width: 0;')
+  const sidebarRule = appCss.match(/\.app__navigation-panel > \.app__sidebar\s*{[^}]+}/)?.[0] ?? ''
+  expect(sidebarRule).toContain('flex: 1 1 0;')
+  expect(sidebarRule).toContain('min-width: 0;')
 })
