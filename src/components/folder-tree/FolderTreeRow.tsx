@@ -1,12 +1,17 @@
+import { FileText } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
 import { memo, useCallback, type MouseEvent as ReactMouseEvent } from 'react'
-import type { FolderCreationParent, FolderNode, SidebarSelection } from '../../types'
+import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry } from '../../types'
 import { FolderNameInput } from './FolderNameInput'
 import { FolderItemRow } from './FolderItemRow'
 import { FOLDER_ROW_CONTENT_INSET, getFolderConnectorLeft, getFolderDepthIndent } from './folderTreeLayout'
+import { notesForFolder, type FolderNotesIndex } from './folderTreeNotes'
 import { folderNodeKey } from './folderTreeUtils'
 import { translate, type AppLocale } from '../../lib/i18n'
 
 interface FolderTreeRowProps {
+  notesIndex: FolderNotesIndex
+  onSelectNote?: (entry: VaultEntry) => void
   depth: number
   expanded: Record<string, boolean>
   node: FolderNode
@@ -131,7 +136,7 @@ function FolderCreateRowSlot(options: {
 }
 
 function FolderChildren(options: FolderTreeRowProps) {
-  const {
+  const { notesIndex, onSelectNote,
     creationParent,
     depth,
     expanded,
@@ -154,8 +159,8 @@ function FolderChildren(options: FolderTreeRowProps) {
     selection,
   } = options
   const isExpanded = expanded[folderNodeKey({ path: node.path, rootPath: node.rootPath ?? rootPath })] ?? false
-  const hasChildren = node.children.length > 0
-  if (!isExpanded || !hasChildren) return null
+  const notes = notesForFolder(notesIndex, node, rootPath)
+  if (!isExpanded || (!node.children.length && !notes.length)) return null
 
   return (
     <div className="relative" data-testid={`folder-children:${node.path}`}>
@@ -166,6 +171,8 @@ function FolderChildren(options: FolderTreeRowProps) {
       />
       {node.children.map((child) => (
         <FolderTreeRow
+          notesIndex={notesIndex}
+          onSelectNote={onSelectNote}
           key={folderNodeKey({
             path: child.path,
             rootPath: child.rootPath ?? rootPath,
@@ -191,6 +198,14 @@ function FolderChildren(options: FolderTreeRowProps) {
           rootPath={rootPath}
           selection={selection}
         />
+      ))}
+      {notes.map((entry) => (
+        <Button key={entry.path} type="button" variant="ghost" data-testid={`folder-note-row:${entry.path}`}
+          className="h-auto w-full justify-start gap-2 rounded text-left text-[13px] font-medium"
+          style={{ paddingLeft: getFolderDepthIndent(depth + 1) + FOLDER_ROW_CONTENT_INSET, paddingTop: 6, paddingBottom: 6 }}
+          onClick={() => onSelectNote ? onSelectNote(entry) : onSelect({ kind: 'entity', entry })}>
+          <FileText size={17} className="shrink-0" /><span className="truncate">{entry.title}</span>
+        </Button>
       ))}
     </div>
   )
@@ -221,7 +236,7 @@ function selectionForFolder(path: string, rootPath?: string): SidebarSelection {
 }
 
 export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowProps) {
-  const {
+  const { notesIndex, onSelectNote,
     creationParent,
     depth,
     expanded,
@@ -254,6 +269,7 @@ export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowP
   }, [node.path, nodeRootPath, onStartRenameFolder])
   const row = (
     <FolderItemRow
+      hasNotes={notesForFolder(notesIndex, node, rootPath).length > 0}
       canOpenMenu={canUseDefaultFolderActions}
       contentInset={contentInset}
       depthIndent={depthIndent}
@@ -295,6 +311,8 @@ export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowP
         rootPath={rootPath}
       />
       <FolderChildren
+        notesIndex={notesIndex}
+        onSelectNote={onSelectNote}
         creationParent={creationParent}
         depth={depth}
         expanded={expanded}

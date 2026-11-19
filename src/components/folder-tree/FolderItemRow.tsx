@@ -9,6 +9,7 @@ import { useFolderRowInteractions } from './useFolderRowInteractions'
 interface FolderItemRowProps {
   contentInset: number
   depthIndent: number
+  hasNotes?: boolean
   isExpanded: boolean
   isSelected: boolean
   node: FolderNode
@@ -61,6 +62,7 @@ export function FolderItemRow(options: FolderItemRowProps) {
   const {
     contentInset,
     depthIndent,
+    hasNotes,
     isExpanded,
     isSelected,
     node,
@@ -72,7 +74,7 @@ export function FolderItemRow(options: FolderItemRowProps) {
     onCanDropNote,
     onMoveNoteToFolder,
   } = options
-  const hasChildren = node.children.length > 0
+  const hasChildren = node.children.length > 0 || Boolean(hasNotes)
   const { handleRenameDoubleClick, handleSelectClick } = useFolderRowInteractions({
     hasChildren,
     onRenameFolder: onStartRenameFolder ? () => onStartRenameFolder(node.path) : undefined,

@@ -75,6 +75,7 @@ interface SidebarNavigationProps
   | 'selection'
   | 'onSelect'
   | 'onSelectFavorite'
+  | 'onSelectNote'
   | 'onReorderFavorites'
   | 'views'
   | 'onCreateView'
@@ -170,8 +171,10 @@ type SidebarFoldersNavigationProps = Pick<
   SidebarNavigationProps,
   | 'loading'
   | 'folders'
+  | 'entries'
   | 'selection'
   | 'onSelect'
+  | 'onSelectNote'
   | 'onCreateFolder'
   | 'onRenameFolder'
   | 'onDeleteFolder'
@@ -327,6 +330,7 @@ function SidebarTypesNavigation(options: SidebarTypesNavigationProps) {
 
 function SidebarFoldersNavigation(options: SidebarFoldersNavigationProps) {
   const {
+    entries, onSelectNote,
     loading,
     folders,
     selection,
@@ -358,6 +362,8 @@ function SidebarFoldersNavigation(options: SidebarFoldersNavigationProps) {
 
   return (
     <FolderTree
+      entries={entries}
+      onSelectNote={onSelectNote}
       folders={folders ?? []}
       selection={selection}
       onSelect={onSelect}
@@ -460,6 +466,8 @@ function SidebarNavigation(props: SidebarNavigationProps) {
       <SidebarTopNavigation {...props} />
       <SidebarViewAndTypeNavigation {...props} />
       <SidebarFoldersNavigation
+        entries={props.entries}
+        onSelectNote={props.onSelectNote}
         loading={props.loading}
         folders={props.folders ?? []}
         selection={props.selection}
@@ -608,6 +616,7 @@ function SidebarRuntimeNavigation({
 }) {
   return (
     <SidebarNavigation
+      onSelectNote={props.onSelectNote}
       entries={props.entries}
       selection={props.selection}
       onSelect={props.onSelect}

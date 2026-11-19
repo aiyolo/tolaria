@@ -316,12 +316,14 @@ export interface ViewFile extends ViewFileCore {
   workspace?: WorkspaceIdentity
 }
 
-/** A node in the vault's folder tree (directories only, no files). */
+/** A node in the vault's folder tree (directories only, no files by default). */
 export interface FolderNode {
   name: string
   path: string
   rootPath?: string
   children: FolderNode[]
+  /** Optional file entries shown directly inside this folder. */
+  files?: VaultEntry[]
 }
 
 /**

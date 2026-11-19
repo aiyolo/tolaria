@@ -1,10 +1,11 @@
 import { memo, type MouseEvent as ReactMouseEvent, useCallback, useMemo, useState } from 'react'
 import { Plus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import type { FolderCreationParent, FolderNode, SidebarSelection } from '../types'
+import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry } from '../types'
 import { FolderContextMenu } from './folder-tree/FolderContextMenu'
 import { FolderNameInput } from './folder-tree/FolderNameInput'
 import { FolderTreeRow } from './folder-tree/FolderTreeRow'
+import { indexNotesByFolder, type FolderNotesIndex } from './folder-tree/folderTreeNotes'
 import { folderNodeKey } from './folder-tree/folderTreeUtils'
 import { useFolderContextMenu } from './folder-tree/useFolderContextMenu'
 import { useFolderTreeDisclosure } from './folder-tree/useFolderTreeDisclosure'
@@ -14,6 +15,8 @@ import type { FolderFileActions } from '../hooks/useFileActions'
 
 interface FolderTreeProps {
   folders: FolderNode[]
+  entries?: VaultEntry[]
+  onSelectNote?: (entry: VaultEntry) => void
   selection: SidebarSelection
   onSelect: (selection: SidebarSelection) => void
   onCreateFolder?: (name: string, parent?: FolderCreationParent) => Promise<boolean> | boolean
@@ -45,6 +48,8 @@ interface FolderTreeBodyProps
   | 'renamingFolderPath'
   | 'selection'
 > {
+  notesIndex: FolderNotesIndex
+  onSelectNote?: (entry: VaultEntry) => void
   displayedExpanded: Record<string, boolean>
   displayedFolders: FolderNode[]
   isCreating: boolean
@@ -141,7 +146,7 @@ function useCreateFolderSubmit({
 }
 
 export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
-  const { folders, selection, onSelect, onCreateFolder, onRenameFolder, onDeleteFolder, folderFileActions, renamingFolderPath, onStartRenameFolder, onCancelRenameFolder, onCanDropNote, onMoveNoteToFolder, collapsed: externalCollapsed, locale = 'en', onToggle, vaultRootPath } = options
+  const { folders, entries, onSelectNote, selection, onSelect, onCreateFolder, onRenameFolder, onDeleteFolder, folderFileActions, renamingFolderPath, onStartRenameFolder, onCancelRenameFolder, onCanDropNote, onMoveNoteToFolder, collapsed: externalCollapsed, locale = 'en', onToggle, vaultRootPath } = options
   const [creationParent, setCreationParent] = useState<FolderCreationParent | undefined>(undefined)
   const {
         closeCreateForm,
@@ -208,6 +213,8 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
 
       const { displayedExpanded, displayedFolders } = useDisplayedFolders(folders, expanded, vaultRootPath, locale)
 
+      const notesIndex = useMemo(() => indexNotesByFolder(entries, folders, vaultRootPath), [entries, folders, vaultRootPath])
+
       if (displayedFolders.length === 0 && !isCreating) return null
 
       return (
@@ -220,6 +227,8 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
             {onCreateFolder && <CreateFolderButton locale={locale} onCreate={handleCreateFolderClick} />}
           </SidebarGroupHeader>
           <FolderTreeBody
+            notesIndex={notesIndex}
+            onSelectNote={onSelectNote}
             displayedExpanded={displayedExpanded}
             displayedFolders={displayedFolders}
             isCreating={isCreating}
@@ -257,7 +266,7 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
     })
 
     function FolderTreeBody(options: FolderTreeBodyProps) {
-      const { displayedExpanded, displayedFolders, isCreating, locale = 'en', creationParent, onCancelCreateFolder, onCancelRenameFolder, onCreateFolderSubmit, onDeleteFolder, onOpenMenu, onRenameFolder, onSelect, onStartRenameFolder, onCanDropNote, onMoveNoteToFolder, renamingFolderPath, rootPath, sectionCollapsed, selection, toggleFolder } = options
+      const { notesIndex, onSelectNote, displayedExpanded, displayedFolders, isCreating, locale = 'en', creationParent, onCancelCreateFolder, onCancelRenameFolder, onCreateFolderSubmit, onDeleteFolder, onOpenMenu, onRenameFolder, onSelect, onStartRenameFolder, onCanDropNote, onMoveNoteToFolder, renamingFolderPath, rootPath, sectionCollapsed, selection, toggleFolder } = options
   if (sectionCollapsed) return null
 
   return (
@@ -265,6 +274,8 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
       {displayedFolders.map((node) => (
         <FolderTreeRow
           key={folderNodeKey(node)}
+          notesIndex={notesIndex}
+          onSelectNote={onSelectNote}
           depth={0}
           expanded={displayedExpanded}
           node={node}

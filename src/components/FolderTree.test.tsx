@@ -5,7 +5,43 @@ import { FolderTree } from './FolderTree'
 import { FOLDER_ROW_SINGLE_CLICK_DELAY_MS } from './folder-tree/useFolderRowInteractions'
 import { FOLDER_ROW_NESTING_INDENT, getFolderConnectorLeft } from './folder-tree/folderTreeLayout'
 import { CREATE_NOTE_IN_FOLDER_EVENT } from '../hooks/noteCreationRequests'
-import type { FolderNode, SidebarSelection } from '../types'
+import type { FolderNode, SidebarSelection, VaultEntry, WorkspaceIdentity } from '../types'
+
+const makeEntry = (overrides: Partial<VaultEntry> = {}): VaultEntry => ({
+  path: '/vault/note/test.md',
+  filename: 'test.md',
+  title: 'Test Note',
+  isA: 'Note',
+  aliases: [],
+  belongsTo: [],
+  relatedTo: [],
+  status: null,
+  owner: null,
+  cadence: null,
+  archived: false,
+  modifiedAt: 1700000000,
+  createdAt: 1700000000,
+  fileSize: 100,
+  snippet: '',
+  wordCount: 0,
+  relationships: {},
+  icon: null,
+  color: null,
+  order: null,
+  sidebarLabel: null,
+  template: null,
+  sort: null,
+  view: null,
+  visible: null,
+  organized: false,
+  favorite: false,
+  favoriteIndex: null,
+  listPropertiesDisplay: [],
+  outgoingLinks: [],
+  properties: {},
+  hasH1: false,
+  ...overrides,
+})
 
 const mockFolders: FolderNode[] = [
   {
@@ -778,5 +814,184 @@ describe('FolderTree', () => {
     fireEvent.drop(screen.getByTestId('folder-row:'), { dataTransfer })
 
     expect(onMoveNoteToFolder).toHaveBeenCalledWith('/vault/projects/alpha.md', '')
+  })
+})
+
+describe('FolderTree folder notes', () => {
+  const notes: VaultEntry[] = [
+    makeEntry({ path: `${vaultRootPath}/projects/alpha.md`, filename: 'alpha.md', title: 'Alpha Note' }),
+    makeEntry({ path: `${vaultRootPath}/projects/beta.md`, filename: 'beta.md', title: 'Beta Note' }),
+    makeEntry({ path: `${vaultRootPath}/projects/laputa/deep.md`, filename: 'deep.md', title: 'Deep Note' }),
+    makeEntry({ path: `${vaultRootPath}/areas/area.md`, filename: 'area.md', title: 'Area Note' }),
+    makeEntry({ path: `${vaultRootPath}/top.md`, filename: 'top.md', title: 'Top Note' }),
+  ]
+
+  function expand(path: string) {
+    fireEvent.click(screen.getByTestId(`folder-row:${path}`))
+    act(() => {
+      vi.advanceTimersByTime(FOLDER_ROW_SINGLE_CLICK_DELAY_MS)
+    })
+  }
+
+  it('shows notes that live directly in an expanded folder', () => {
+    vi.useFakeTimers()
+    render(
+      <FolderTree
+        folders={mockFolders}
+        entries={notes}
+        vaultRootPath={vaultRootPath}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('Alpha Note')).not.toBeInTheDocument()
+    expand('projects')
+    expect(screen.getByText('Alpha Note')).toBeInTheDocument()
+    expect(screen.getByText('Beta Note')).toBeInTheDocument()
+    expect(screen.queryByText('Deep Note')).not.toBeInTheDocument()
+
+    expand('projects/laputa')
+    expect(screen.getByText('Deep Note')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('matches Windows paths to their containing folder', () => {
+    vi.useFakeTimers()
+    const note = makeEntry({ path: 'c:\\VAULT\\PROJECTS\\win.md', filename: 'win.md', title: 'Windows Note' })
+    render(<FolderTree folders={mockFolders} entries={[note]} vaultRootPath={'C:\\vault'} selection={defaultSelection} onSelect={vi.fn()} />)
+    expand('projects')
+    expect(screen.getByText('Windows Note')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('shows notes at the vault root in the expanded synthetic root folder', () => {
+    render(
+      <FolderTree
+        folders={mockFolders}
+        entries={notes}
+        vaultRootPath={vaultRootPath}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Top Note')).toBeInTheDocument()
+    expect(screen.queryByText('Alpha Note')).not.toBeInTheDocument()
+  })
+
+  it('lets a folder with notes but no subfolders expand', () => {
+    vi.useFakeTimers()
+    render(
+      <FolderTree
+        folders={mockFolders}
+        entries={notes}
+        vaultRootPath={vaultRootPath}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    const areasRow = screen.getByTestId('folder-row:areas')
+    expect(areasRow).toHaveAttribute('aria-expanded', 'false')
+    expand('areas')
+    expect(screen.getByText('Area Note')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('opens a note row through onSelectNote when provided', () => {
+    vi.useFakeTimers()
+    const onSelectNote = vi.fn()
+    render(
+      <FolderTree
+        folders={mockFolders}
+        entries={notes}
+        vaultRootPath={vaultRootPath}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+        onSelectNote={onSelectNote}
+      />,
+    )
+
+    expand('projects')
+    fireEvent.click(screen.getByTestId(`folder-note-row:${notes[0].path}`))
+    expect(onSelectNote).toHaveBeenCalledWith(notes[0])
+    vi.useRealTimers()
+  })
+
+  it('falls back to an entity selection when onSelectNote is unavailable', () => {
+    vi.useFakeTimers()
+    const onSelect = vi.fn()
+    render(
+      <FolderTree
+        folders={mockFolders}
+        entries={notes}
+        vaultRootPath={vaultRootPath}
+        selection={defaultSelection}
+        onSelect={onSelect}
+      />,
+    )
+
+    expand('projects')
+    fireEvent.click(screen.getByTestId(`folder-note-row:${notes[0].path}`))
+    expect(onSelect).toHaveBeenCalledWith({ kind: 'entity', entry: notes[0] })
+    vi.useRealTimers()
+  })
+
+  it('renders files attached to a folder node', () => {
+    vi.useFakeTimers()
+    const attached = notes[0]
+    render(
+      <FolderTree
+        folders={[{ name: 'projects', path: 'projects', children: [], files: [attached] }]}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('Alpha Note')).not.toBeInTheDocument()
+    expand('projects')
+    expect(screen.getByText('Alpha Note')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('keeps notes scoped to their mounted vault', () => {
+    vi.useFakeTimers()
+    const workspaceA: WorkspaceIdentity = {
+      id: 'a', label: 'A', alias: 'a', path: '/vaults/a', shortLabel: 'A', color: null,
+      icon: null, mounted: true, available: true, defaultForNewNotes: true,
+    }
+    const workspaceB: WorkspaceIdentity = {
+      id: 'b', label: 'B', alias: 'b', path: '/vaults/b', shortLabel: 'B', color: null,
+      icon: null, mounted: true, available: true, defaultForNewNotes: false,
+    }
+    const aNote = makeEntry({ path: 'projects/same.md', filename: 'same.md', title: 'A Note', workspace: workspaceA })
+    const bNote = makeEntry({ path: 'projects/same.md', filename: 'same.md', title: 'B Note', workspace: workspaceB })
+    const folders: FolderNode[] = [
+      { name: 'A', path: '', rootPath: workspaceA.path, children: [{ name: 'projects', path: 'projects', rootPath: workspaceA.path, children: [] }] },
+      { name: 'B', path: '', rootPath: workspaceB.path, children: [{ name: 'projects', path: 'projects', rootPath: workspaceB.path, children: [] }] },
+    ]
+
+    render(
+      <FolderTree
+        folders={folders}
+        entries={[aNote, bNote]}
+        vaultRootPath={workspaceA.path}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    const projectRows = screen.getAllByTestId('folder-row:projects')
+    fireEvent.click(projectRows[0])
+    act(() => { vi.advanceTimersByTime(FOLDER_ROW_SINGLE_CLICK_DELAY_MS) })
+    expect(screen.getByText('A Note')).toBeInTheDocument()
+    expect(screen.queryByText('B Note')).not.toBeInTheDocument()
+
+    fireEvent.click(projectRows[1])
+    act(() => { vi.advanceTimersByTime(FOLDER_ROW_SINGLE_CLICK_DELAY_MS) })
+    expect(screen.getByText('A Note')).toBeInTheDocument()
+    expect(screen.getByText('B Note')).toBeInTheDocument()
+    vi.useRealTimers()
   })
 })

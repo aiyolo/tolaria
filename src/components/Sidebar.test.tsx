@@ -11,6 +11,13 @@ import {
 } from "./Sidebar.testUtils";
 
 describe("Sidebar", () => {
+	it("opens a root folder note through the sidebar callback", () => {
+		const note = buildSidebarEntry({ path: "/vault/root.md", filename: "root.md", title: "Root note" });
+		const onSelectNote = vi.fn();
+		renderSidebar({ entries: [note], folders: [], vaultRootPath: "/vault", onSelectNote });
+		fireEvent.click(screen.getByTestId("folder-note-row:/vault/root.md"));
+		expect(onSelectNote).toHaveBeenCalledWith(note);
+	});
 	it("renders top nav items (All Notes)", () => {
 		renderSidebar({ entries: [] });
 		expect(screen.getByText("All Notes")).toBeInTheDocument();
