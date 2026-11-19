@@ -1,10 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Public starter vault cloned when the user chooses Getting Started.
-pub const GETTING_STARTED_REPO_URL: &str =
-    "https://github.com/refactoringhq/tolaria-getting-started.git";
-
 /// Default location for the Getting Started vault.
 pub fn default_vault_path() -> Result<PathBuf, String> {
     documents_dir()
@@ -515,96 +511,39 @@ Use kebab-case: `my-note-title.md`. One note per file.
 Do not modify app configuration files — those are local to each installation.
 "##;
 
-/// Clone the public starter vault into the requested path.
+/// Create a local starter vault without requiring a Git installation or network.
 pub fn create_getting_started_vault(target_path: &str) -> Result<String, String> {
-    let vault_path = create_getting_started_vault_from_repo(
-        Path::new(target_path),
-        &getting_started_repo_url(),
-    )?;
-    Ok(vault_path.to_string_lossy().to_string())
-}
-
-fn create_getting_started_vault_from_repo(
-    target_path: &Path,
-    repo_url: &str,
-) -> Result<PathBuf, String> {
-    let target_path_str = target_path.to_string_lossy();
-    if target_path_str.trim().is_empty() {
+    if target_path.trim().is_empty() {
         return Err("Target path is required".to_string());
     }
-
-    crate::git::clone_repo(repo_url, &target_path_str)?;
-    let vault_path = canonical_vault_path(target_path)?;
-    crate::git::disconnect_all_remotes(path_to_utf8(&vault_path, "Vault path")?)?;
-    refresh_cloned_vault_config_files(&vault_path)?;
-    Ok(vault_path)
-}
-
-fn getting_started_repo_url() -> String {
-    std::env::var("TOLARIA_GETTING_STARTED_REPO_URL")
-        .or_else(|_| std::env::var("LAPUTA_GETTING_STARTED_REPO_URL"))
-        .unwrap_or_else(|_| GETTING_STARTED_REPO_URL.to_string())
-}
-
-fn canonical_vault_path(target_path: &Path) -> Result<PathBuf, String> {
-    target_path.canonicalize().map_err(|e| {
-        format!(
-            "Failed to resolve vault path '{}': {}",
-            target_path.display(),
-            e
-        )
-    })
-}
-
-fn path_to_utf8<'a>(path: &'a Path, context: &str) -> Result<&'a str, String> {
-    path.to_str()
-        .ok_or_else(|| format!("{context} '{}' is not valid UTF-8", path.display()))
-}
-
-fn refresh_cloned_vault_config_files(vault_path: &Path) -> Result<(), String> {
-    let agents_path = vault_path.join("AGENTS.md");
-    let refresh_agents = if !agents_path.exists() {
-        true
-    } else {
-        let content = fs::read_to_string(&agents_path)
-            .map_err(|e| format!("Failed to read {}: {e}", agents_path.display()))?;
-        agents_content_can_be_refreshed(&content)
-    };
-
-    if refresh_agents {
-        fs::write(&agents_path, AGENTS_MD)
-            .map_err(|e| format!("Failed to write {}: {e}", agents_path.display()))?;
+    let target = Path::new(target_path);
+    if target.exists() {
+        if !target.is_dir() {
+            return Err("Choose a folder path for the new vault".to_string());
+        }
+        if fs::read_dir(target)
+            .map_err(|e| format!("Failed to inspect target folder: {e}"))?
+            .next()
+            .is_some()
+        {
+            return Err("Choose an empty folder to create a new vault".to_string());
+        }
     }
-
-    crate::vault::repair_config_files(path_to_utf8(vault_path, "Vault path")?)?;
-
-    if !vault_has_pending_changes(vault_path)? {
-        return Ok(());
-    }
-
-    crate::git::ensure_author_config(vault_path)?;
-    crate::git::git_commit(
-        path_to_utf8(vault_path, "Vault path")?,
-        "Initialize Tolaria config files",
-    )?;
-    Ok(())
-}
-
-fn vault_has_pending_changes(vault_path: &Path) -> Result<bool, String> {
-    let output = crate::hidden_command("git")
-        .args(["status", "--porcelain"])
-        .current_dir(vault_path)
-        .output()
-        .map_err(|e| format!("Failed to inspect cloned vault status: {e}"))?;
-
-    if output.status.success() {
-        return Ok(!String::from_utf8_lossy(&output.stdout).trim().is_empty());
-    }
-
-    Err(format!(
-        "git status failed: {}",
-        String::from_utf8_lossy(&output.stderr).trim()
-    ))
+    fs::create_dir_all(target).map_err(|e| format!("Failed to create vault directory: {e}"))?;
+    crate::vault::repair_config_files(target_path)?;
+    use std::io::Write;
+    let welcome_path = target.join("welcome.md");
+    let mut welcome = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&welcome_path)
+        .map_err(|e| format!("Failed to create {}: {e}", welcome_path.display()))?;
+    welcome.write_all(b"---\ntype: Note\n---\n\n# Welcome to Tolaria\n\nThis is your Getting Started vault. Create notes and connect them with [[wikilinks]].\n")
+        .map_err(|e| format!("Failed to write {}: {e}", welcome_path.display()))?;
+    let path = target
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve vault path: {e}"))?;
+    Ok(path.to_string_lossy().to_string())
 }
 
 #[cfg(test)]
@@ -612,50 +551,6 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::Path;
-    use std::process::Command as StdCommand;
-
-    fn init_source_repo(path: &Path, agents_content: Option<&str>) {
-        fs::create_dir_all(path.join("views")).unwrap();
-        fs::write(
-            path.join("welcome.md"),
-            "# Welcome to Tolaria\n\nThis is the starter vault.\n",
-        )
-        .unwrap();
-        fs::write(
-            path.join("views").join("active-projects.yml"),
-            "title: Active Projects\nfilters: []\n",
-        )
-        .unwrap();
-        if let Some(content) = agents_content {
-            fs::write(path.join("AGENTS.md"), content).unwrap();
-        }
-
-        StdCommand::new("git")
-            .args(["init"])
-            .current_dir(path)
-            .output()
-            .unwrap();
-        StdCommand::new("git")
-            .args(["config", "user.email", "tolaria@app.local"])
-            .current_dir(path)
-            .output()
-            .unwrap();
-        StdCommand::new("git")
-            .args(["config", "user.name", "Tolaria App"])
-            .current_dir(path)
-            .output()
-            .unwrap();
-        StdCommand::new("git")
-            .args(["add", "."])
-            .current_dir(path)
-            .output()
-            .unwrap();
-        StdCommand::new("git")
-            .args(["commit", "-m", "Initial starter vault"])
-            .current_dir(path)
-            .output()
-            .unwrap();
-    }
 
     fn write_tolaria_config_files(path: &Path) {
         fs::create_dir_all(path).unwrap();
@@ -664,33 +559,11 @@ mod tests {
         fs::write(path.join("note.md"), "# Note\n").unwrap();
     }
 
-    fn assert_getting_started_vault_replaces_template(agents_content: &str) {
-        let dir = tempfile::TempDir::new().unwrap();
-        let source = dir.path().join("starter");
-        let dest = dir.path().join("Getting Started");
-        init_source_repo(&source, Some(agents_content));
-
-        create_getting_started_vault_from_repo(dest.as_path(), source.to_str().unwrap()).unwrap();
-
-        let content = fs::read_to_string(dest.join("AGENTS.md")).unwrap();
-        assert_eq!(content, AGENTS_MD);
-        assert!(dest.join("type.md").exists());
-        assert!(dest.join("note.md").exists());
-    }
-
     #[test]
     fn test_default_vault_path_appends_getting_started() {
         let path = default_vault_path().unwrap();
         let path_str = path.to_string_lossy();
         assert!(path_str.ends_with("Getting Started"));
-    }
-
-    #[test]
-    fn test_default_getting_started_repo_url_uses_tolaria_slug() {
-        assert_eq!(
-            GETTING_STARTED_REPO_URL,
-            "https://github.com/refactoringhq/tolaria-getting-started.git"
-        );
     }
 
     #[test]
@@ -721,110 +594,51 @@ mod tests {
     }
 
     #[test]
-    fn test_create_getting_started_vault_clones_repo() {
+    fn local_starter_has_example_and_no_git_metadata() {
         let dir = tempfile::TempDir::new().unwrap();
-        let source = dir.path().join("starter");
-        let dest = dir.path().join("Getting Started");
-        init_source_repo(&source, None);
+        let target = dir.path().join("Getting Started");
+        let result = create_getting_started_vault(target.to_str().unwrap()).unwrap();
+        assert_eq!(Path::new(&result), target.canonicalize().unwrap());
+        assert!(fs::read_to_string(target.join("welcome.md"))
+            .unwrap()
+            .contains("# Welcome"));
+        assert!(target.join("type.md").is_file());
+        assert!(target.join("note.md").is_file());
+        assert!(!target.join(".git").exists());
+        assert!(!target.join(".gitignore").exists());
+        assert!(vault_exists_with_default_path(&target, Some(&target)));
+    }
 
-        let result =
-            create_getting_started_vault_from_repo(dest.as_path(), source.to_str().unwrap())
-                .unwrap();
+    #[test]
+    fn local_starter_accepts_empty_directory_and_rejects_invalid_targets() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let empty = dir.path().join("empty");
+        fs::create_dir(&empty).unwrap();
+        create_getting_started_vault(empty.to_str().unwrap()).unwrap();
+        assert!(empty.join("welcome.md").is_file());
+        assert!(create_getting_started_vault("  ").is_err());
+        let file = dir.path().join("file");
+        fs::write(&file, "keep").unwrap();
+        assert!(create_getting_started_vault(file.to_str().unwrap()).is_err());
+        assert_eq!(fs::read_to_string(file).unwrap(), "keep");
+    }
 
-        assert_eq!(result, dest.canonicalize().unwrap());
-        assert!(dest.join("welcome.md").exists());
-        assert!(dest.join("views").join("active-projects.yml").exists());
-        assert!(dest.join(".git").exists());
+    #[test]
+    fn local_starter_rejects_existing_files_and_preserves_git() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let target = dir.path().join("Getting Started");
+        fs::create_dir_all(target.join(".git")).unwrap();
+        fs::write(target.join(".git/config"), "user data").unwrap();
+        fs::write(target.join("welcome.md"), "my note").unwrap();
+        assert!(create_getting_started_vault(target.to_str().unwrap()).is_err());
         assert_eq!(
-            fs::read_to_string(dest.join("AGENTS.md")).unwrap(),
-            AGENTS_MD
+            fs::read_to_string(target.join(".git/config")).unwrap(),
+            "user data"
         );
-        assert!(dest.join("type.md").exists());
-        assert!(dest.join("note.md").exists());
-    }
-
-    #[test]
-    fn test_canonical_getting_started_path_accepts_cloned_starter_vault() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let source = dir.path().join("starter");
-        let default_path = dir.path().join("Getting Started");
-        init_source_repo(&source, None);
-
-        create_getting_started_vault_from_repo(default_path.as_path(), source.to_str().unwrap())
-            .unwrap();
-
-        assert!(vault_exists_with_default_path(
-            default_path.as_path(),
-            Some(default_path.as_path())
-        ));
-    }
-
-    #[test]
-    fn test_create_getting_started_vault_rejects_nonempty_destination() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let source = dir.path().join("starter");
-        let dest = dir.path().join("Getting Started");
-        init_source_repo(&source, None);
-        fs::create_dir_all(&dest).unwrap();
-        fs::write(dest.join("existing.md"), "# Existing\n").unwrap();
-
-        let err = create_getting_started_vault_from_repo(dest.as_path(), source.to_str().unwrap())
-            .unwrap_err();
-
-        assert!(err.contains("already exists and is not empty"));
-    }
-
-    #[test]
-    fn test_create_getting_started_vault_cleans_partial_clone_on_failure() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let missing_repo = dir.path().join("missing");
-        let dest = dir.path().join("Getting Started");
-
-        let err =
-            create_getting_started_vault_from_repo(dest.as_path(), missing_repo.to_str().unwrap())
-                .unwrap_err();
-
-        assert!(err.contains("git clone failed"));
-        assert!(!dest.exists());
-    }
-
-    #[test]
-    fn test_create_getting_started_vault_leaves_clean_worktree() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let source = dir.path().join("starter");
-        let dest = dir.path().join("Getting Started");
-        init_source_repo(&source, None);
-
-        create_getting_started_vault_from_repo(dest.as_path(), source.to_str().unwrap()).unwrap();
-
-        let output = StdCommand::new("git")
-            .args(["status", "--porcelain"])
-            .current_dir(&dest)
-            .output()
-            .unwrap();
-        assert!(String::from_utf8_lossy(&output.stdout).trim().is_empty());
-    }
-
-    #[test]
-    fn test_create_getting_started_vault_removes_the_starter_remote() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let source = dir.path().join("starter");
-        let dest = dir.path().join("Getting Started");
-        init_source_repo(&source, None);
-
-        create_getting_started_vault_from_repo(dest.as_path(), source.to_str().unwrap()).unwrap();
-
-        assert!(!crate::git::has_remote(dest.to_str().unwrap()).unwrap());
-    }
-
-    #[test]
-    fn test_create_getting_started_vault_replaces_legacy_agents_template() {
-        assert_getting_started_vault_replaces_template(LEGACY_AGENTS_MD);
-    }
-
-    #[test]
-    fn test_create_getting_started_vault_replaces_pre_type_agents_template() {
-        assert_getting_started_vault_replaces_template(PRE_TYPE_AGENTS_MD);
+        assert_eq!(
+            fs::read_to_string(target.join("welcome.md")).unwrap(),
+            "my note"
+        );
     }
 
     #[test]

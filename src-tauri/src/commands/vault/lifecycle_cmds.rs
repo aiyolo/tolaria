@@ -1,5 +1,5 @@
 use crate::commands::expand_tilde;
-use crate::{git, vault};
+use crate::vault;
 use std::path::Path;
 
 #[tauri::command]
@@ -21,7 +21,6 @@ fn initialize_empty_vault(vault_dir: &Path, vault_path: &str) -> Result<(), Stri
     std::fs::create_dir_all(vault_dir)
         .map_err(|e| format!("Failed to create vault directory: {}", e))?;
 
-    git::init_repo(vault_path)?;
     vault::seed_config_files(vault_path);
     Ok(())
 }
@@ -86,7 +85,6 @@ pub fn repair_vault(vault_path: String) -> Result<String, String> {
     let vault_path = expand_tilde(&vault_path);
     vault::migrate_is_a_to_type(&vault_path)?;
     vault::repair_config_files(&vault_path)?;
-    git::ensure_gitignore(std::path::Path::new(vault_path.as_ref()))?;
     Ok("Vault repaired".to_string())
 }
 
@@ -94,6 +92,37 @@ pub fn repair_vault(vault_path: String) -> Result<String, String> {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn empty_vault_and_repair_do_not_create_git_metadata() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let vault = dir.path().join("vault");
+        let path = vault.to_str().unwrap().to_string();
+        create_empty_vault(path.clone()).unwrap();
+        assert!(vault.join("type.md").is_file());
+        assert!(!vault.join(".git").exists());
+        assert!(!vault.join(".gitignore").exists());
+        repair_vault(path).unwrap();
+        assert!(!vault.join(".git").exists());
+        assert!(!vault.join(".gitignore").exists());
+    }
+
+    #[test]
+    fn repair_preserves_existing_git_and_notes() {
+        let dir = tempfile::TempDir::new().unwrap();
+        fs::create_dir(dir.path().join(".git")).unwrap();
+        fs::write(dir.path().join(".git/config"), "user data").unwrap();
+        fs::write(dir.path().join("note.md"), "custom note").unwrap();
+        repair_vault(dir.path().to_str().unwrap().to_string()).unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.path().join(".git/config")).unwrap(),
+            "user data"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.path().join("note.md")).unwrap(),
+            "custom note"
+        );
+    }
 
     #[test]
     fn empty_vault_target_validation_allows_missing_or_empty_directories() {
