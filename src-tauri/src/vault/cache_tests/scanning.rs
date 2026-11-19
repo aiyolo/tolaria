@@ -2,6 +2,67 @@ use super::super::*;
 use super::support::*;
 
 #[test]
+fn local_scan_and_refresh_preserve_index_and_use_filesystem_dates() {
+    let (_lock, _cache_tmp, dir) = setup_git_vault();
+    let vault = dir.path();
+    create_test_file(vault, ".gitignore", "ignored.md\n");
+    create_test_file(vault, "ignored.md", "# Ignored\n");
+    create_test_file(vault, "note.md", "# Note\n");
+    create_test_file(vault, ".laputa-cache.json", "user data");
+    git_add_commit(vault, "initial");
+    create_test_file(vault, "note.md", "# Staged\n");
+    assert!(crate::hidden_command("git")
+        .args(["add", "note.md"])
+        .current_dir(vault)
+        .status()
+        .unwrap()
+        .success());
+    let index_before = fs::read(vault.join(".git/index")).unwrap();
+    let direct = scan_vault(vault, &HashMap::new()).unwrap();
+    let _guard = panic_on_git_date_lookup();
+    for entries in [
+        scan_vault_cached(vault).unwrap(),
+        refresh_vault_cache(vault).unwrap(),
+    ] {
+        assert!(entries.iter().any(|entry| entry.title == "Ignored"));
+        let actual = entries
+            .iter()
+            .find(|entry| entry.title == "Staged")
+            .unwrap();
+        let expected = direct.iter().find(|entry| entry.title == "Staged").unwrap();
+        assert_eq!(
+            (actual.created_at, actual.modified_at),
+            (expected.created_at, expected.modified_at)
+        );
+    }
+    assert_eq!(fs::read(vault.join(".git/index")).unwrap(), index_before);
+    assert_eq!(
+        fs::read_to_string(vault.join(".laputa-cache.json")).unwrap(),
+        "user data"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn local_scan_follows_symlinked_directories() {
+    let _lock = ENV_LOCK.lock().unwrap();
+    let cache = TempDir::new().unwrap();
+    set_test_cache_dir(cache.path());
+    let vault = TempDir::new().unwrap();
+    let external = TempDir::new().unwrap();
+    create_test_file(external.path(), "linked.md", "# Linked\n");
+    std::os::unix::fs::symlink(external.path(), vault.path().join("link")).unwrap();
+    assert!(scan_vault_cached(vault.path())
+        .unwrap()
+        .iter()
+        .any(|entry| entry.title == "Linked"));
+    assert!(refresh_vault_cache(vault.path())
+        .unwrap()
+        .iter()
+        .any(|entry| entry.title == "Linked"));
+}
+
+#[test]
 fn test_scan_vault_cached_no_git() {
     let _lock = ENV_LOCK.lock().unwrap();
     let cache_dir = TempDir::new().unwrap();
@@ -59,7 +120,7 @@ fn test_warm_same_commit_cache_skips_full_git_date_lookup_when_clean() {
 
     assert_eq!(entries2.len(), 1);
     assert_eq!(entries2[0].title, "Note");
-    assert_eq!(CACHE_WRITE_COUNT.load(Ordering::SeqCst), 0);
+    assert_eq!(CACHE_WRITE_COUNT.load(Ordering::SeqCst), 1);
 }
 
 #[test]
@@ -111,8 +172,8 @@ fn test_nested_vault_cache_resolves_git_workspace_once_per_scan() {
 
     assert_eq!(
         (same_commit_resolutions, different_commit_resolutions),
-        (1, 1),
-        "each cache scan should resolve the nested Git workspace exactly once"
+        (0, 0),
+        "local scans should not resolve a Git workspace"
     );
 }
 

@@ -30,7 +30,7 @@ use cache_io::{
 /// v12: fix gray_matter YAML sanitization (unquoted colons / hash comments in list items)
 /// v14: preserve scalar-array custom frontmatter properties in VaultEntry
 /// v15: preserve Type status fields as instance defaults
-const CACHE_VERSION: u32 = 15;
+const CACHE_VERSION: u32 = 16;
 const CACHE_WRITE_LOCK_STALE_SECS: u64 = 30;
 
 #[cfg(test)]
@@ -309,8 +309,7 @@ fn copy_legacy_cache_to(legacy: &Path, dest: &Path) {
     }
 }
 
-/// Migrate legacy cache from inside the vault to the new external location.
-/// Also removes the legacy file from git tracking if present.
+/// Copy legacy cache from inside the vault to the external location, leaving the original intact.
 fn migrate_legacy_cache(vault: &Path) {
     let legacy = legacy_cache_path(vault);
     if !legacy.exists() {
@@ -322,20 +321,7 @@ fn migrate_legacy_cache(vault: &Path) {
         copy_legacy_cache_to(&legacy, &new_path);
     }
 
-    // Remove legacy file from git tracking if present
-    let _ = crate::hidden_command("git")
-        .args([
-            "rm",
-            "--cached",
-            "--quiet",
-            "--ignore-unmatch",
-            ".laputa-cache.json",
-        ])
-        .current_dir(vault)
-        .output();
-
-    // Delete the legacy file from disk
-    let _ = fs::remove_file(&legacy);
+    // The legacy file belongs to the user. Leave it and the Git index untouched.
 }
 
 /// Remove entries for files that no longer exist on disk and deduplicate
@@ -486,8 +472,7 @@ pub fn read_vault_snapshot(vault_path: &Path) -> Result<Option<Vec<VaultEntry>>,
     }
 }
 
-/// Scan vault with incremental caching via git.
-/// Falls back to full scan if cache is missing/corrupt or git is unavailable.
+/// Scan the vault from disk and update the external startup snapshot.
 pub fn scan_vault_cached(vault_path: &Path) -> Result<Vec<VaultEntry>, String> {
     if !vault_path.exists() || !vault_path.is_dir() {
         return Err(format!(
@@ -496,78 +481,29 @@ pub fn scan_vault_cached(vault_path: &Path) -> Result<Vec<VaultEntry>, String> {
         ));
     }
 
-    // Migrate legacy in-vault cache to external location on first run
-    migrate_legacy_cache(vault_path);
-
-    let Some(workspace) = resolve_git_workspace(vault_path) else {
-        return scan_vault(vault_path, &HashMap::new());
-    };
-    let current_hash = match git_head_hash(&workspace) {
-        Some(h) => h,
-        None => return scan_vault(vault_path, &HashMap::new()),
-    };
-
-    match load_cache(vault_path) {
-        CacheLoadState::Missing => {}
-        CacheLoadState::Unreadable(error) => log::warn!("{error}"),
-        CacheLoadState::Invalid(error) => {
+    // Reconcile from disk each time: metadata-only fingerprints can miss edits
+    // that preserve file size and timestamps. The snapshot remains available for
+    // startup while this authoritative scan runs in the background.
+    let expected_previous = match read_cache_fingerprint(&cache_path(vault_path)) {
+        Ok(fingerprint) => fingerprint,
+        Err(error) => {
             log::warn!("{error}");
-            remove_cache_file(&cache_path(vault_path), "invalid cache file");
+            return scan_vault(vault_path, &HashMap::new());
         }
-        CacheLoadState::Loaded(loaded_cache) => {
-            if cache_requires_full_rescan(&loaded_cache.cache, vault_path) {
-                let git_dates = load_git_dates(&workspace);
-                return scan_and_cache_full(
-                    vault_path,
-                    &git_dates,
-                    current_hash,
-                    Some(loaded_cache.fingerprint),
-                );
-            }
-            return if loaded_cache.cache.commit_hash == current_hash {
-                Ok(update_same_commit(vault_path, &workspace, loaded_cache))
-            } else {
-                let git_dates = load_git_dates(&workspace);
-                Ok(update_different_commit(
-                    vault_path,
-                    &workspace,
-                    loaded_cache,
-                    current_hash,
-                    &git_dates,
-                ))
-            };
-        }
-    }
-
-    // No cache — full scan and write cache
-    let git_dates = load_git_dates(&workspace);
-    scan_and_cache_full(vault_path, &git_dates, current_hash, None)
+    };
+    scan_and_cache_full(
+        vault_path,
+        &HashMap::new(),
+        String::new(),
+        expected_previous,
+    )
 }
 
 /// Rebuild a vault from disk while keeping the previous snapshot readable until
 /// the replacement is complete. This makes explicit reloads crash-safe: an app
 /// exit during the scan cannot leave the next startup without a usable cache.
 pub fn refresh_vault_cache(vault_path: &Path) -> Result<Vec<VaultEntry>, String> {
-    if !vault_path.is_dir() {
-        return Err(format!(
-            "Vault path does not exist or is not a directory: {}",
-            vault_path.display()
-        ));
-    }
-
-    migrate_legacy_cache(vault_path);
-    // Fingerprint the bytes directly so even an invalid cache can be replaced
-    // transactionally. Parsing it first would lose the expected fingerprint
-    // and make `write_cache` treat the same corrupt file as a concurrent write.
-    let expected_previous = read_cache_fingerprint(&cache_path(vault_path))?;
-    let Some(workspace) = resolve_git_workspace(vault_path) else {
-        return scan_vault(vault_path, &HashMap::new());
-    };
-    let Some(current_hash) = git_head_hash(&workspace) else {
-        return scan_vault(vault_path, &HashMap::new());
-    };
-    let git_dates = load_git_dates(&workspace);
-    scan_and_cache_full(vault_path, &git_dates, current_hash, expected_previous)
+    scan_vault_cached(vault_path)
 }
 
 #[cfg(test)]

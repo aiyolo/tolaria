@@ -112,6 +112,5 @@ fn test_legacy_cache_migration() {
     let loaded: VaultCache = serde_json::from_str(&data).unwrap();
     assert_eq!(loaded.commit_hash, "old123");
 
-    // Legacy file should be deleted
-    assert!(!legacy.exists(), "legacy cache file must be removed");
+    assert!(legacy.exists(), "legacy cache belongs to the user");
 }

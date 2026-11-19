@@ -1,10 +1,7 @@
 use super::{FolderNode, VaultEntry};
-use std::collections::HashSet;
-use std::io::Write;
+use ignore::gitignore::{Gitignore, GitignoreBuilder};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdin, Stdio};
-use std::thread::JoinHandle;
-use walkdir::{DirEntry, WalkDir};
 
 fn normalize_relative_path(path: &str) -> String {
     path.replace('\\', "/")
@@ -27,92 +24,55 @@ fn relative_path(vault_path: &Path, path: &Path) -> Option<String> {
     })
 }
 
-fn should_descend_for_gitignore(entry: &DirEntry) -> bool {
-    entry.depth() == 0 || entry.file_name().to_string_lossy() != ".git"
-}
-
-fn has_gitignore_file(vault_path: &Path) -> bool {
-    if vault_path.join(".gitignore").is_file() {
-        return true;
-    }
-
-    let has_nested_gitignore = WalkDir::new(vault_path)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(should_descend_for_gitignore)
-        .filter_map(Result::ok)
-        .any(|entry| {
-            entry.file_type().is_file() && entry.file_name().to_string_lossy() == ".gitignore"
-        });
-    if has_nested_gitignore {
-        return true;
-    }
-
-    let Ok(Some(workspace)) = crate::git::GitWorkspace::resolve(vault_path) else {
-        return false;
-    };
-    let Ok(resolved_vault_path) = vault_path.canonicalize() else {
-        return false;
-    };
-
-    resolved_vault_path
-        .ancestors()
-        .skip(1)
-        .take_while(|ancestor| ancestor.starts_with(workspace.git_root()))
-        .any(|ancestor| ancestor.join(".gitignore").is_file())
-}
-
-fn run_git_check_ignore(vault_path: &Path, relative_paths: &[String]) -> Option<String> {
-    let mut child = crate::hidden_command("git")
-        .args(["check-ignore", "--no-index", "--stdin"])
-        .current_dir(vault_path)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-
-    let writer = spawn_ignore_writer(child.stdin.take()?, relative_paths.to_vec());
-
-    let output = child.wait_with_output().ok()?;
-    writer.join().ok()?.ok()?;
-    if output.status.success() || output.status.code() == Some(1) {
-        return Some(String::from_utf8_lossy(&output.stdout).to_string());
-    }
-    None
-}
-
-fn spawn_ignore_writer(
-    mut stdin: ChildStdin,
-    paths: Vec<String>,
-) -> JoinHandle<std::io::Result<()>> {
-    std::thread::spawn(move || {
-        for path in paths {
-            writeln!(stdin, "{path}")?;
-        }
-        Ok(())
-    })
-}
-
+// Read ignore rules locally. The closest repository boundary limits parent rules;
+// a non-repository vault uses its own root as the boundary.
 fn ignored_relative_paths(vault_path: &Path, relative_paths: &[String]) -> HashSet<String> {
-    if relative_paths.is_empty() || !has_gitignore_file(vault_path) {
-        return HashSet::new();
+    let vault = vault_path
+        .canonicalize()
+        .unwrap_or_else(|_| vault_path.to_path_buf());
+    let root = vault
+        .ancestors()
+        .find(|path| path.join(".git").exists())
+        .unwrap_or(&vault);
+    let mut matchers: HashMap<PathBuf, Gitignore> = HashMap::new();
+    let mut ignored = HashSet::new();
+    for relative in relative_paths {
+        let normalized = normalize_relative_path(relative);
+        if normalized.is_empty() {
+            continue;
+        }
+        let path = vault.join(&normalized);
+        let parent = path.parent().unwrap_or(&vault);
+        let matcher = matchers.entry(parent.to_path_buf()).or_insert_with(|| {
+            let mut builder = GitignoreBuilder::new(root);
+            let mut ancestors: Vec<_> = parent
+                .ancestors()
+                .take_while(|p| p.starts_with(root))
+                .collect();
+            ancestors.reverse();
+            for directory in ancestors {
+                let file = directory.join(".gitignore");
+                if file.is_file() {
+                    if let Some(error) = builder.add(&file) {
+                        log::warn!("Failed to read {}: {}", file.display(), error);
+                    }
+                }
+            }
+            builder.build().unwrap_or_else(|error| {
+                log::warn!("Failed to build ignore rules: {}", error);
+                Gitignore::empty()
+            })
+        });
+        // An ignored directory cannot be re-included by a rule for a child.
+        let ignored_parent = parent
+            .ancestors()
+            .take_while(|ancestor| ancestor.starts_with(root) && *ancestor != root)
+            .any(|ancestor| matcher.matched(ancestor, true).is_ignore());
+        if ignored_parent || matcher.matched(&path, path.is_dir()).is_ignore() {
+            ignored.insert(normalized);
+        }
     }
-
-    let mut candidates = relative_paths
-        .iter()
-        .map(|path| normalize_relative_path(path))
-        .filter(|path| !path.is_empty())
-        .collect::<Vec<_>>();
-    candidates.sort();
-    candidates.dedup();
-
-    run_git_check_ignore(vault_path, &candidates)
-        .unwrap_or_default()
-        .lines()
-        .map(normalize_relative_path)
-        .filter(|path| !path.is_empty())
-        .collect()
+    ignored
 }
 
 fn filter_gitignored_items<T>(
@@ -257,6 +217,36 @@ mod tests {
             .iter()
             .map(|entry| relative_path(root, Path::new(&entry.path)).unwrap())
             .collect()
+    }
+
+    #[test]
+    fn excluded_parent_cannot_be_reincluded_by_child_rule() {
+        let dir = TempDir::new().unwrap();
+        write_file(dir.path(), ".gitignore", "private/\n!private/keep.md\n");
+        write_file(dir.path(), "private/keep.md", "keep");
+        let entries = vec![entry(dir.path(), "private/keep.md")];
+        assert!(filter_gitignored_entries(dir.path(), entries, true).is_empty());
+    }
+
+    #[test]
+    fn filters_nested_rules_without_a_git_repository() {
+        let dir = TempDir::new().unwrap();
+        write_file(dir.path(), ".gitignore", "*.tmp\n");
+        write_file(dir.path(), "notes/.gitignore", "*.md\n!keep.md\n");
+        write_file(dir.path(), "notes/hidden.md", "hidden");
+        write_file(dir.path(), "notes/keep.md", "keep");
+        write_file(dir.path(), "notes/other.tmp", "temp");
+        let filtered = filter_gitignored_entries(
+            dir.path(),
+            vec![
+                entry(dir.path(), "notes/hidden.md"),
+                entry(dir.path(), "notes/keep.md"),
+                entry(dir.path(), "notes/other.tmp"),
+            ],
+            true,
+        );
+        assert_eq!(entry_paths(dir.path(), &filtered), vec!["notes/keep.md"]);
+        assert!(dir.path().join(".gitignore").exists());
     }
 
     #[test]
