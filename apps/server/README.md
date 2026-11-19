@@ -18,6 +18,8 @@ pnpm run server
 
 The vault is created at `$TOLARIA_SERVER_DATA_DIR/vault` as ordinary Markdown files. Open the same URL and token on another host on the LAN to edit the same vault in real time.
 
+When a built web client is present (the repository's `apps/web/dist` by default, or `TOLARIA_WEB_DIR`), the server also serves it at `/`: a browser on the LAN can open `http://<host>:8787` and use the collaborative front end without the desktop app. Build it first with `pnpm build:web`. Hosting is disabled when the directory or its `index.html` is missing, and only `GET`/`HEAD` are served; `/v1` and `/healthz` are never answered with the app shell. The page receives `TOLARIA_SERVER_TOKEN` inline as `window.TOLARIA_REMOTE_TOKEN`, so **the shared token is only for a trusted LAN**: anyone who can load the page can act with that token. The server speaks plain HTTP, so a non-loopback bind puts the token on the wire — only set `TOLARIA_SERVER_ALLOW_NON_LOOPBACK=1` behind a TLS-terminating reverse proxy.
+
 Use `pnpm run server`: bare `pnpm server` is a pnpm built-in command.
 
 | Variable | Default | Meaning |
@@ -28,6 +30,7 @@ Use `pnpm run server`: bare `pnpm server` is a pnpm built-in command.
 | `TOLARIA_VAULT_BRANCH` | the remote's default | Only for the Git backend: branch to serve |
 | `TOLARIA_VAULT_FETCH_INTERVAL_MS` | `30000` | Only for the Git backend: pull interval. `0` pulls only before a write or on `POST /v1/sync` |
 | `TOLARIA_SERVER_DATA_DIR` | `./data` | Holds `vault/` (the Markdown files) and `state/` (doc index) |
+| `TOLARIA_WEB_DIR` | `apps/web/dist` | Directory of a built web client served at `/`. Hosting is disabled when it or its `index.html` is missing. Build it with `pnpm build:web` |
 | `TOLARIA_BLOBSTORE` | `local` | Blob store for doc index and Yjs snapshots: `local` (disk under `state/`) or `r2` (S3-compatible) |
 | `TOLARIA_R2_BUCKET` | none | R2 bucket name (required when `TOLARIA_BLOBSTORE=r2` or `TOLARIA_INDEX_SNAPSHOTS=r2`) |
 | `TOLARIA_R2_ENDPOINT` | none | R2 endpoint URL (required when `TOLARIA_BLOBSTORE=r2` or `TOLARIA_INDEX_SNAPSHOTS=r2`) |

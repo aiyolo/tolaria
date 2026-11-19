@@ -18,6 +18,7 @@ import { route, type Services } from './routes.ts'
 import type { BlobStore } from './store.ts'
 import type { VaultApi } from './vault.ts'
 import { VaultIndex } from './vaultIndex.ts'
+import { openWebAssets, type WebAssets, type WebOptions } from './web.ts'
 
 export interface ServerOptions {
   vault: VaultApi
@@ -35,6 +36,12 @@ export interface ServerOptions {
   onReady?: () => void
   /** Requests per account on every route but `/healthz` and websocket upgrades; `DEFAULT_RATE_LIMIT` by default. */
   rateLimit?: RateLimit
+  /**
+   * Static build of the web client served from this origin, so a browser can use the front end
+   * without the desktop app. `false` or omitted leaves static hosting off; absent directories
+   * are ignored. A prebuilt `WebAssets` may be passed instead.
+   */
+  web?: WebOptions | WebAssets | false
 }
 
 export interface CollabOptions {
@@ -146,6 +153,17 @@ function cors(request: IncomingMessage, response: ServerResponse, origins: reado
   return true
 }
 
+/** Builds the static web handler from either prepared assets or a directory to open. */
+async function resolveWeb(
+  option: ServerOptions['web'],
+  token: string,
+  log: (message: string) => void,
+): Promise<WebAssets | undefined> {
+  if (!option) return undefined
+  if ('handle' in option) return option
+  return (await openWebAssets({ dir: option.dir, token: option.token ?? token, log })) ?? undefined
+}
+
 /** Builds the HTTP server of one vault. The caller decides where it listens. */
 export async function createVaultServer(options: ServerOptions): Promise<Server> {
   const { vault, changes } = options
@@ -164,18 +182,31 @@ export async function createVaultServer(options: ServerOptions): Promise<Server>
   const services: Services = { vault, docs, index, search, collab: tickets !== undefined, tickets, changes, revocations }
   const limiter = new RateLimiter(options.rateLimit ?? DEFAULT_RATE_LIMIT)
   const credentials = new Credentials(options.token, revocations)
+  const web = await resolveWeb(options.web, options.token, log)
 
-  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
-    if (cors(request, response, options.corsOrigins ?? [])) return
-    answer(request, response, { services, options, server, limiter, credentials })
-      .catch((error: unknown) => failure(error, log))
-      .then((reply: Reply & { sse?: boolean }) => {
-        // SSE handlers write directly to response and set a marker
-        if (!reply.sse) {
-          send(response, reply)
-        }
-      })
+  const server = createServer()
+  server.on('request', (request: IncomingMessage, response: ServerResponse) => {
+    void serve(request, response)
   })
+
+  async function serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    try {
+      if (cors(request, response, options.corsOrigins ?? [])) return
+      // Static files of the web client answer before the API, which keeps `/v1` and `/healthz` untouched.
+      if (web && (await web.handle(request, response))) return
+      const reply: Reply & { sse?: boolean } = await answer(request, response, { services, options, server, limiter, credentials })
+      // SSE handlers write directly to response and set a marker
+      if (!reply.sse) {
+        send(response, reply)
+      }
+    } catch (error: unknown) {
+      if (response.headersSent) {
+        response.destroy()
+        return
+      }
+      send(response, failure(error, log))
+    }
+  }
   READY.set(server, true)
   options.onReady?.()
   if (tickets) {

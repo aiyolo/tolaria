@@ -11,6 +11,7 @@ import { LocalDiskStore, R2BlobStore, type BlobStore, type R2Options } from './s
 import { checkStoreEndpoints } from './storeEndpoint.ts'
 import { Vault, type VaultApi } from './vault.ts'
 import { INDEX_KEY as VAULT_INDEX_KEY } from './vaultIndex.ts'
+import { openWebAssets } from './web.ts'
 
 function log(message: string): void {
   process.stdout.write(`${new Date().toISOString()} ${message}\n`)
@@ -76,6 +77,8 @@ async function main(): Promise<void> {
   log(`initializing ${backend} vault at ${config.vaultDir}`)
   const vault = await openVault(config, changes, backend)
   log('vault initialized')
+  const web = await openWebAssets({ dir: config.webDir, token: config.token })
+  log(web ? `serving web client from ${web.dir}` : `web client not hosted: ${config.webDir} is not a built web client`)
   const server = await createVaultServer({
     vault,
     store,
@@ -84,6 +87,7 @@ async function main(): Promise<void> {
     maxBodyBytes: config.maxBodyBytes,
     rateLimit: config.rateLimit,
     collab: config.collab ?? false,
+    web: web ?? false,
     log,
     changes,
     onReady: () => log('server ready'),

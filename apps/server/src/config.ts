@@ -23,6 +23,8 @@ export interface ServerConfig {
   vaultDir: string
   /** Directory of server state that is not in git (doc index, later Y.Doc snapshots). */
   stateDir: string
+  /** Directory of a built web client to serve from the server's origin. Hosting is off when it is missing. */
+  webDir: string
   maxBodyBytes: number
   /** Requests per account (the token), over every route but `/healthz`. */
   rateLimit: RateLimit
@@ -132,6 +134,11 @@ function fetchIntervalMs(env: Env): number | undefined {
   return setting(env, name) === undefined ? undefined : positiveInteger(env, name, 0, MAX_DELAY_MS)
 }
 
+/** The built web client; unset means the repository's `apps/web/dist`, served only if it exists. */
+function webDir(env: Env): string {
+  return resolve(setting(env, 'TOLARIA_WEB_DIR') ?? 'apps/web/dist')
+}
+
 function collabSettings(env: Env): ServerConfig['collab'] {
   if (setting(env, 'TOLARIA_COLLAB') === '0') return null
   const { idleMs, maxWaitMs } = DEFAULT_FLUSH_POLICY
@@ -220,6 +227,7 @@ export function loadConfig(env: Env): ServerConfig {
     fetchIntervalMs: fetchIntervalMs(env),
     vaultDir: join(dataDir, 'vault'),
     stateDir,
+    webDir: webDir(env),
     maxBodyBytes: positiveInteger(env, 'TOLARIA_SERVER_MAX_BODY_BYTES', DEFAULT_MAX_BODY_BYTES, 2 ** 31),
     rateLimit: rateLimitSettings(env),
     collab: collabSettings(env),
