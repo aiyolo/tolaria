@@ -296,12 +296,12 @@ export function CloneVaultModal({ open, onClose, onVaultCloned, defaultVaultPath
         ref={contentRef}
         aria-describedby="clone-vault-description"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-0 overflow-hidden rounded-2xl border border-border/70 bg-[var(--surface-elevated)] p-0 shadow-2xl outline-none sm:max-w-[560px]',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-0 overflow-hidden rounded-2xl border border-border/70 bg-[var(--surface-dialog)] p-0 shadow-2xl outline-none sm:max-w-[560px]',
         )}
         data-testid="clone-vault-modal"
       >
         <div className="flex items-start gap-3 border-b border-border/60 px-6 py-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-blue-light)] text-[var(--accent-blue)]">
             <GitBranch size={20} weight="duotone" />
           </div>
           <div className="min-w-0 flex-1">
