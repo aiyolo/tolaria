@@ -36,7 +36,7 @@ test('an agent can name the clone dialog, fill the repository and clone it', asy
   mockInvokeFn.mockResolvedValue('Cloned successfully')
   const onClose = vi.fn()
   const onVaultCloned = vi.fn()
-  render(<CloneVaultModal open onClose={onClose} onVaultCloned={onVaultCloned} />)
+  render(<CloneVaultModal open onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
   await act(async () => {
     await Promise.resolve()
   })
@@ -67,9 +67,9 @@ test('an agent can name the clone dialog, fill the repository and clone it', asy
   await waitFor(() => {
     expect(mockInvokeFn).toHaveBeenCalledWith('clone_git_repo', {
       url: 'git@github.com:user/my-vault.git',
-      localPath: '~/Vaults/my-vault',
+      localPath: String.raw`C:\Users\me\Vaults\my-vault`,
     })
   })
-  expect(onVaultCloned).toHaveBeenCalledWith('~/Vaults/my-vault', 'my-vault')
+  expect(onVaultCloned).toHaveBeenCalledWith(String.raw`C:\Users\me\Vaults\my-vault`, 'my-vault')
   expect(onClose).toHaveBeenCalledOnce()
 })

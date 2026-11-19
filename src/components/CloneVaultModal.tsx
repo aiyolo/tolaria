@@ -1,5 +1,6 @@
-import { type ChangeEvent, type FormEvent, useCallback, useRef, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { FolderOpen, GitBranch, X } from '@phosphor-icons/react'
 import {
   Dialog,
   DialogBackdrop,
@@ -8,15 +9,23 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/react/dialog'
+import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
+import { Input } from '@ui-sdk/react/input'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { pickFolder } from '@/utils/vault-dialog'
+import {
+  basenameFromVaultPath,
+  isVaultLikePath,
+  normalizeVaultPath,
+  suggestVaultPath,
+} from '@/utils/vaultPath'
 import { useMacosDismissableEscapeSurfaceRef } from '@/utils/macosDismissableEscapeSurface'
 import { isTauri, mockInvoke } from '../mock-tauri'
 
 type CloneStatus = 'idle' | 'cloning' | 'error'
 type CloneAttemptResult =
-  | { ok: true }
+  | { ok: true; path: string }
   | { ok: false; errorMessage: string }
 type CloneRequest = Record<string, unknown> & {
   url: string
@@ -27,6 +36,7 @@ interface CloneVaultModalProps {
   open: boolean
   onClose: () => void
   onVaultCloned: (path: string, label: string) => void
+  defaultVaultPath?: string
 }
 
 interface CloneVaultFormState {
@@ -39,6 +49,7 @@ interface CloneVaultFormState {
   handleClose: () => void
   handleRepoUrlChange: (event: ChangeEvent<HTMLInputElement>) => void
   handleLocalPathChange: (event: ChangeEvent<HTMLInputElement>) => void
+  handleBrowse: () => Promise<void>
   handleClone: () => Promise<void>
 }
 
@@ -48,27 +59,16 @@ interface CloneVaultInputsProps {
   isCloning: boolean
   handleRepoUrlChange: (event: ChangeEvent<HTMLInputElement>) => void
   handleLocalPathChange: (event: ChangeEvent<HTMLInputElement>) => void
+  handleBrowse: () => Promise<void>
 }
 
 function tauriCall<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   return isTauri() ? invoke<T>(cmd, args) : mockInvoke<T>(cmd, args)
 }
 
-function repoNameFromUrl(request: Pick<CloneRequest, 'url'>): string {
-  const trimmed = request.url.trim().replace(/\/+$/g, '')
-  if (!trimmed) return ''
-  const segment = trimmed.split(/[/:]/).pop() ?? ''
-  return segment.replace(/\.git$/i, '')
-}
-
-function suggestedPathFromUrl(request: Pick<CloneRequest, 'url'>): string {
-  const repoName = repoNameFromUrl(request)
-  return repoName ? `~/Vaults/${repoName}` : ''
-}
-
-function labelFromPath(request: Pick<CloneRequest, 'localPath'>): string {
-  const trimmed = request.localPath.trim().replace(/\/+$/g, '')
-  return trimmed.split('/').pop() || 'Vault'
+function resolvedClonePath(returned: string, requested: string): string {
+  const value = returned.trim()
+  return isVaultLikePath(value) ? normalizeVaultPath(value) : requested
 }
 
 function shouldSyncSuggestedPath(localPath: string, pathDirty: boolean, previousSuggestedPath: string): boolean {
@@ -77,21 +77,30 @@ function shouldSyncSuggestedPath(localPath: string, pathDirty: boolean, previous
 
 async function attemptClone(request: CloneRequest): Promise<CloneAttemptResult> {
   try {
-    await tauriCall<string>('clone_git_repo', request)
-    return { ok: true }
+    const path = await tauriCall<string>('clone_git_repo', request)
+    return { ok: true, path: resolvedClonePath(path, request.localPath) }
   } catch (error) {
     return { ok: false, errorMessage: `Clone failed: ${String(error)}` }
   }
 }
 
-function useCloneVaultForm(onClose: () => void, onVaultCloned: (path: string, label: string) => void): CloneVaultFormState {
+function useCloneVaultForm(
+  onClose: () => void,
+  onVaultCloned: (path: string, label: string) => void,
+  defaultVaultPath?: string,
+): CloneVaultFormState {
   const [repoUrl, setRepoUrl] = useState('')
   const [localPath, setLocalPath] = useState('')
   const [pathDirty, setPathDirty] = useState(false)
   const [cloneStatus, setCloneStatus] = useState<CloneStatus>('idle')
   const [cloneError, setCloneError] = useState<string | null>(null)
   const cloneInFlightRef = useRef(false)
+  const closeNotifiedRef = useRef(false)
   const previousSuggestedPathRef = useRef('')
+
+  useEffect(() => {
+    closeNotifiedRef.current = false
+  }, [])
 
   const resetState = useCallback(() => {
     setRepoUrl('')
@@ -103,7 +112,8 @@ function useCloneVaultForm(onClose: () => void, onVaultCloned: (path: string, la
   }, [])
 
   const handleClose = useCallback(() => {
-    if (cloneInFlightRef.current) return
+    if (cloneInFlightRef.current || closeNotifiedRef.current) return
+    closeNotifiedRef.current = true
     resetState()
     onClose()
   }, [onClose, resetState])
@@ -113,7 +123,7 @@ function useCloneVaultForm(onClose: () => void, onVaultCloned: (path: string, la
     setRepoUrl(value)
     setCloneError(null)
 
-    const nextSuggestedPath = suggestedPathFromUrl({ url: value })
+    const nextSuggestedPath = suggestVaultPath(value, defaultVaultPath)
     const previousSuggestedPath = previousSuggestedPathRef.current
 
     if (shouldSyncSuggestedPath(localPath, pathDirty, previousSuggestedPath)) {
@@ -121,14 +131,23 @@ function useCloneVaultForm(onClose: () => void, onVaultCloned: (path: string, la
     }
 
     previousSuggestedPathRef.current = nextSuggestedPath
-  }, [localPath, pathDirty])
+  }, [defaultVaultPath, localPath, pathDirty])
 
   const handleLocalPathChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value
     setPathDirty(true)
-    setLocalPath(value)
+    setLocalPath(event.target.value)
     setCloneError(null)
   }, [])
+
+  const handleBrowse = useCallback(async () => {
+    const picked = await pickFolder('Select clone destination')
+    if (!picked) return
+    const repoName = repoUrl.trim().split(/[/:]/).filter(Boolean).pop()?.replace(/\.git$/i, '') ?? ''
+    const nextPath = basenameFromVaultPath(picked) === repoName ? picked : joinPickedPath(picked, repoName)
+    setPathDirty(true)
+    setLocalPath(nextPath)
+    setCloneError(null)
+  }, [repoUrl])
 
   const handleClone = useCallback(async () => {
     const trimmedUrl = repoUrl.trim()
@@ -143,7 +162,7 @@ function useCloneVaultForm(onClose: () => void, onVaultCloned: (path: string, la
     cloneInFlightRef.current = false
 
     if (result.ok) {
-      onVaultCloned(request.localPath, labelFromPath({ localPath: request.localPath }))
+      onVaultCloned(result.path, basenameFromVaultPath(result.path, 'Vault'))
       handleClose()
       return
     }
@@ -164,37 +183,68 @@ function useCloneVaultForm(onClose: () => void, onVaultCloned: (path: string, la
     handleClose,
     handleRepoUrlChange,
     handleLocalPathChange,
+    handleBrowse,
     handleClone,
   }
 }
 
+function joinPickedPath(parent: string, name: string): string {
+  if (!name) return parent
+  const trimmed = parent.replace(/[\\/]+$/, '')
+  const separator = trimmed.includes('\\') && !trimmed.includes('/') ? '\\' : '/'
+  return `${trimmed}${separator}${name}`
+}
+
 function CloneVaultInputs(options: CloneVaultInputsProps) {
-  const { repoUrl, localPath, isCloning, handleRepoUrlChange, handleLocalPathChange } = options
+  const { repoUrl, localPath, isCloning, handleRepoUrlChange, handleLocalPathChange, handleBrowse } = options
   return (
-    <>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-foreground" htmlFor="clone-repo-url">Repository URL</label>
+    <div className="grid gap-4">
+      <Field name="repository-url" className="gap-1.5">
+        <FieldLabel className="text-xs font-medium text-foreground">Repository URL</FieldLabel>
         <Input
           id="clone-repo-url"
+          autoFocus
           placeholder="git@host:owner/repo.git or https://host/owner/repo.git"
           value={repoUrl}
           disabled={isCloning}
           onChange={handleRepoUrlChange}
           data-testid="clone-repo-url"
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-foreground" htmlFor="clone-vault-path">Clone to</label>
-        <Input
-          id="clone-vault-path"
-          placeholder="~/Vaults/my-vault"
-          value={localPath}
-          disabled={isCloning}
-          onChange={handleLocalPathChange}
-          data-testid="clone-vault-path"
-        />
-      </div>
-    </>
+        <FieldDescription className="text-[11px] leading-4 text-muted-foreground">
+          Use an SSH or HTTPS remote URL. System git credentials are reused.
+        </FieldDescription>
+      </Field>
+
+      <Field name="clone-path" className="gap-1.5">
+        <FieldLabel className="text-xs font-medium text-foreground">Clone to</FieldLabel>
+        <div className="flex items-center gap-2">
+          <Input
+            id="clone-vault-path"
+            className="min-w-0 flex-1 font-mono text-xs"
+            placeholder="C:\\Users\\me\\Vaults\\my-vault"
+            value={localPath}
+            disabled={isCloning}
+            onChange={handleLocalPathChange}
+            data-testid="clone-vault-path"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Browse folder"
+            title="Browse folder"
+            disabled={isCloning}
+            onClick={() => void handleBrowse()}
+            data-testid="clone-vault-browse"
+          >
+            <FolderOpen size={16} />
+          </Button>
+        </div>
+        <FieldDescription className="text-[11px] leading-4 text-muted-foreground">
+          The repository is cloned into this local folder and opened as a vault.
+        </FieldDescription>
+      </Field>
+    </div>
   )
 }
 
@@ -204,18 +254,19 @@ function CloneVaultForm(form: CloneVaultFormState) {
     event.preventDefault()
     void handleClone()
   }, [handleClone])
+
   return (
-    <form className="flex flex-col gap-4 py-2" onSubmit={handleSubmit} data-testid="clone-vault-form" aria-busy={form.isCloning}>
+    <form className="flex flex-col gap-4 px-6 py-5" onSubmit={handleSubmit} data-testid="clone-vault-form" aria-busy={form.isCloning}>
       <CloneVaultInputs {...form} />
-      <p className="text-xs text-muted-foreground">
+      <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
         {form.isCloning
           ? 'Cloning repository… Tolaria will open the vault when git finishes.'
           : 'SSH keys, the git credential manager, `gh auth`, and other system git auth methods all work.'}
-      </p>
+      </div>
       {form.cloneError && (
-        <p className="text-xs text-destructive" data-testid="clone-vault-error">{form.cloneError}</p>
+        <p role="alert" className="text-xs text-destructive" data-testid="clone-vault-error">{form.cloneError}</p>
       )}
-      <div className="flex flex-row items-center justify-end gap-2 sm:justify-end">
+      <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-4">
         <DialogClose
           disabled={form.isCloning}
           className={buttonVariants({ variant: 'outline' })}
@@ -231,34 +282,46 @@ function CloneVaultForm(form: CloneVaultFormState) {
   )
 }
 
-export function CloneVaultModal({ open, onClose, onVaultCloned }: CloneVaultModalProps) {
-  const form = useCloneVaultForm(onClose, onVaultCloned)
-  const { handleClose, isCloning } = form
-  const surfaceRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
-  const handleOpenChange = useCallback((isOpen: boolean) => {
-    if (!isOpen && !isCloning) handleClose()
-  }, [handleClose, isCloning])
+export function CloneVaultModal({ open, onClose, onVaultCloned, defaultVaultPath }: CloneVaultModalProps) {
+  const form = useCloneVaultForm(onClose, onVaultCloned, defaultVaultPath)
+  const { isCloning, cloneError } = form
+  const contentRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
+
+  if (!open) return null
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
+    <Dialog open={open}>
+      <DialogBackdrop className="bg-black/45 backdrop-blur-[2px]" />
       <DialogContent
-        ref={surfaceRef}
-        initialFocus="#clone-repo-url"
+        ref={contentRef}
+        aria-describedby="clone-vault-description"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-[520px]',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-0 overflow-hidden rounded-2xl border border-border/70 bg-[var(--surface-elevated)] p-0 shadow-2xl outline-none sm:max-w-[560px]',
         )}
         data-testid="clone-vault-modal"
       >
-        <div className="flex flex-col gap-2 text-center sm:text-left">
-          <DialogTitle className="text-lg leading-none font-semibold">Clone Git Repo</DialogTitle>
-          <DialogDescription className="text-muted-foreground text-sm">
-            Clone any remote repository into a local vault folder. Tolaria uses your existing system git
-            configuration for authentication.
-          </DialogDescription>
+        <div className="flex items-start gap-3 border-b border-border/60 px-6 py-5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]">
+            <GitBranch size={20} weight="duotone" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="text-base leading-6 font-semibold">Clone Git Repo</DialogTitle>
+            <DialogDescription id="clone-vault-description" className="mt-1 text-xs leading-5 text-muted-foreground">
+              Clone any remote repository into a local vault folder. Tolaria uses your existing system git
+              configuration for authentication.
+            </DialogDescription>
+          </div>
+          <DialogClose
+            aria-label="Close clone dialog"
+            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            disabled={isCloning}
+          >
+            <X size={16} />
+          </DialogClose>
         </div>
 
         <CloneVaultForm {...form} />
+        <span hidden aria-live="polite">{cloneError ?? ''}</span>
       </DialogContent>
     </Dialog>
   )

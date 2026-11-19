@@ -26,14 +26,14 @@ describe('CloneVaultModal', () => {
 
   it('renders nothing when not open', () => {
     const { container } = render(
-      <CloneVaultModal open={false} onClose={onClose} onVaultCloned={onVaultCloned} />
+      <CloneVaultModal open={false} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />
     )
 
     expect(container.querySelector('[data-testid="clone-vault-modal"]')).not.toBeInTheDocument()
   })
 
   it('renders the clone form when open', () => {
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     expect(screen.getByText('Clone Git Repo')).toBeInTheDocument()
     expect(screen.getByTestId('clone-repo-url')).toBeInTheDocument()
@@ -41,7 +41,7 @@ describe('CloneVaultModal', () => {
   })
 
   it('focuses the repository field when the modal opens', async () => {
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     await waitFor(() => {
       expect(screen.getByTestId('clone-repo-url')).toHaveFocus()
@@ -49,17 +49,17 @@ describe('CloneVaultModal', () => {
   })
 
   it('suggests a vault path from the repository URL', () => {
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     fireEvent.change(screen.getByTestId('clone-repo-url'), {
       target: { value: 'https://gitlab.com/user/my-vault.git' },
     })
 
-    expect(screen.getByTestId('clone-vault-path')).toHaveValue('~/Vaults/my-vault')
+    expect(screen.getByTestId('clone-vault-path')).toHaveValue(String.raw`C:\Users\me\Vaults\my-vault`)
   })
 
   it('calls clone_git_repo and reports the cloned vault on submit', async () => {
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     fireEvent.change(screen.getByTestId('clone-repo-url'), {
       target: { value: 'git@github.com:user/my-vault.git' },
@@ -69,18 +69,18 @@ describe('CloneVaultModal', () => {
     await waitFor(() => {
       expect(mockInvokeFn).toHaveBeenCalledWith('clone_git_repo', {
         url: 'git@github.com:user/my-vault.git',
-        localPath: '~/Vaults/my-vault',
+        localPath: String.raw`C:\Users\me\Vaults\my-vault`,
       })
     })
 
-    expect(onVaultCloned).toHaveBeenCalledWith('~/Vaults/my-vault', 'my-vault')
+    expect(onVaultCloned).toHaveBeenCalledWith(String.raw`C:\Users\me\Vaults\my-vault`, 'my-vault')
     expect(onClose).toHaveBeenCalled()
   })
 
   it('shows the backend error when cloning fails', async () => {
     mockInvokeFn.mockRejectedValueOnce(new Error('Permission denied'))
 
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     fireEvent.change(screen.getByTestId('clone-repo-url'), {
       target: { value: 'https://example.com/user/private-vault.git' },
@@ -101,7 +101,7 @@ describe('CloneVaultModal', () => {
       resolveClone = resolve
     }))
 
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     fireEvent.change(screen.getByTestId('clone-repo-url'), {
       target: { value: 'git@github.com:user/my-vault.git' },
@@ -114,7 +114,7 @@ describe('CloneVaultModal', () => {
     resolveClone?.('Cloned successfully')
 
     await waitFor(() => {
-      expect(onVaultCloned).toHaveBeenCalledWith('~/Vaults/my-vault', 'my-vault')
+      expect(onVaultCloned).toHaveBeenCalledWith(String.raw`C:\Users\me\Vaults\my-vault`, 'my-vault')
     })
   })
 
@@ -124,7 +124,7 @@ describe('CloneVaultModal', () => {
       resolveClone = resolve
     }))
 
-    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
     fireEvent.change(screen.getByTestId('clone-repo-url'), {
       target: { value: 'git@github.com:user/my-vault.git' },
@@ -145,7 +145,24 @@ describe('CloneVaultModal', () => {
     resolveClone?.('Cloned successfully')
 
     await waitFor(() => {
-      expect(onVaultCloned).toHaveBeenCalledWith('~/Vaults/my-vault', 'my-vault')
+      expect(onVaultCloned).toHaveBeenCalledWith(String.raw`C:\Users\me\Vaults\my-vault`, 'my-vault')
+    })
+  })
+
+  it('uses the canonical Windows path returned by the backend', async () => {
+    mockInvokeFn.mockResolvedValueOnce(String.raw`C:\Users\me\Documents\Vaults\my-vault`)
+
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
+    fireEvent.change(screen.getByTestId('clone-repo-url'), {
+      target: { value: 'git@github.com:user/my-vault.git' },
+    })
+    fireEvent.click(screen.getByTestId('clone-vault-submit'))
+
+    await waitFor(() => {
+      expect(onVaultCloned).toHaveBeenCalledWith(
+        String.raw`C:\Users\me\Documents\Vaults\my-vault`,
+        'my-vault',
+      )
     })
   })
 })

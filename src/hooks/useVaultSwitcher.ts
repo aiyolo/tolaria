@@ -3,6 +3,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri, mockInvoke } from '../mock-tauri'
 import { formatFolderPickerActionError, pickFolder } from '../utils/vault-dialog'
+import { basenameFromVaultPath } from '../utils/vaultPath'
 import { loadVaultList, saveVaultList } from '../utils/vaultListStore'
 import type { VaultOption } from '../components/StatusBar'
 import { trackEvent } from '../lib/telemetry'
@@ -150,7 +151,7 @@ interface VaultPathInput {
 }
 
 function labelFromPath({ path }: VaultPathInput): string {
-  return path.split('/').pop() || 'Local Vault'
+  return basenameFromVaultPath(path, 'Local Vault')
 }
 
 function tauriCall<T>(command: string, args: Record<string, unknown>): Promise<T> {
