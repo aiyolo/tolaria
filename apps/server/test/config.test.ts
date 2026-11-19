@@ -20,6 +20,11 @@ describe('loadConfig', () => {
     expect(config.remoteUrl).toBeUndefined()
     expect(config.vaultDir).toBe(resolve('data', 'vault'))
     expect(config.stateDir).toBe(resolve('data', 'state'))
+    expect(config.webDir).toBe(resolve('apps/web/dist'))
+  })
+
+  it('reads the web client directory', () => {
+    expect(loadConfig({ TOLARIA_SERVER_TOKEN: TOKEN, TOLARIA_WEB_DIR: '/srv/tolaria/web' }).webDir).toBe(resolve('/srv/tolaria/web'))
   })
 
   it('reads the vault remote, branch, data directory, port and body limit', () => {
