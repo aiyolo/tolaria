@@ -1,31 +1,33 @@
 # Tolaria server
 
-The Tolaria remote: a small service that hosts one vault as a git working clone and exposes the file API and the collaboration channel of the [Tolaria remote protocol](../../docs/web/protocol.md). Spikes S3 (TOL-5) and S4 (TOL-8); see the spike reports for [files](../../docs/web/s3-spike-report.md) and [collaboration](../../docs/web/s4-spike-report.md).
+The Tolaria remote: a small service that hosts one vault as a local directory and exposes the file API and the collaboration channel of the [Tolaria remote protocol](../../docs/web/protocol.md). The default backend has no Git dependency, no remote clone and no background Git process. An opt-in Git backend remains available for historical deployments.
 
-Every save is one git commit, made after pulling from the vault's git remote and followed by a push. A write that is based on an outdated revision is saved as a conflict copy; nothing is overwritten silently.
+Every save writes the note file atomically, after a temporary file in the same directory, and addresses it by its content hash. A write based on an outdated revision is saved as a conflict copy; nothing is overwritten silently.
 
-A note can also be opened as a live Yjs document on `/v1/collab/docs/<docId>`. Edits are written to the note's markdown file on a cadence, with untouched lines byte-identical, and a commit pulled from git is merged into the live document or forked into a conflict copy.
+A note can also be opened as a live Yjs document on `/v1/collab/docs/<docId>`. Edits are written to the note's markdown file on a cadence, with untouched lines byte-identical. Two clients editing the same document converge through Yjs, so concurrent edits do not create a conflict copy.
 
 ## Run
 
-Node 22.14 or newer and `git` on the `PATH`. From the repository root:
+Node 22.14 or newer. From the repository root:
 
 ```bash
 TOLARIA_SERVER_TOKEN="$(openssl rand -hex 24)" \
-TOLARIA_VAULT_REMOTE_URL=/path/to/vault.git \
 TOLARIA_SERVER_DATA_DIR=/var/lib/tolaria \
 pnpm run server
 ```
+
+The vault is created at `$TOLARIA_SERVER_DATA_DIR/vault` as ordinary Markdown files. Open the same URL and token on another host on the LAN to edit the same vault in real time.
 
 Use `pnpm run server`: bare `pnpm server` is a pnpm built-in command.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `TOLARIA_SERVER_TOKEN` | none, required | Bearer token for every route except `/healthz`. At least 16 characters. The server does not start without it |
-| `TOLARIA_VAULT_REMOTE_URL` | none | Git URL of the vault. Required until the working clone exists |
-| `TOLARIA_VAULT_BRANCH` | the remote's default | Branch to serve |
-| `TOLARIA_VAULT_FETCH_INTERVAL_MS` | `30000` | Pull from the remote this often, so desktop pushes reach open documents. `0` pulls only before a write or on `POST /v1/sync` |
-| `TOLARIA_SERVER_DATA_DIR` | `./data` | Holds `vault/` (the clone) and `state/` (doc index) |
+| `TOLARIA_VAULT_BACKEND` | `local` | `local` stores the vault as ordinary files with no Git; `git` keeps the legacy clone/pull/push backend |
+| `TOLARIA_VAULT_REMOTE_URL` | none | Only for `TOLARIA_VAULT_BACKEND=git`: Git URL of the vault |
+| `TOLARIA_VAULT_BRANCH` | the remote's default | Only for the Git backend: branch to serve |
+| `TOLARIA_VAULT_FETCH_INTERVAL_MS` | `30000` | Only for the Git backend: pull interval. `0` pulls only before a write or on `POST /v1/sync` |
+| `TOLARIA_SERVER_DATA_DIR` | `./data` | Holds `vault/` (the Markdown files) and `state/` (doc index) |
 | `TOLARIA_BLOBSTORE` | `local` | Blob store for doc index and Yjs snapshots: `local` (disk under `state/`) or `r2` (S3-compatible) |
 | `TOLARIA_R2_BUCKET` | none | R2 bucket name (required when `TOLARIA_BLOBSTORE=r2` or `TOLARIA_INDEX_SNAPSHOTS=r2`) |
 | `TOLARIA_R2_ENDPOINT` | none | R2 endpoint URL (required when `TOLARIA_BLOBSTORE=r2` or `TOLARIA_INDEX_SNAPSHOTS=r2`) |
@@ -57,7 +59,7 @@ The limits (ADR 0292, "Limits" in the protocol) are sized so the web app, collab
 
 Other users get access through access tickets (protocol 1.9, ADR 0296): a front end that holds the token signs, per request, a short-lived ticket giving one user `viewer`, `editor` or `owner` on the vault or `viewer`/`editor` on single notes, and sends it as the bearer credential. The server verifies the HMAC with a key derived from `TOLARIA_SERVER_TOKEN`, so no other setting is needed; it enforces the ticket on every route and on the websocket, and `POST /v1/access/revocations` (owner only) refuses a user's older tickets and closes the connections their remaining grants no longer cover. `signAccessTicket` in `src/accessTickets.ts` mints one for a self-hosted proxy or a test.
 
-Git credentials for a private remote come from the environment the server runs in (SSH agent or a credential helper), never from the URL.
+The local backend refuses multi-file operations it cannot make atomic (folder rename/delete and wikilink rewrites) with `501 not_implemented` instead of risking partial writes. Keep the data directory on one server process: the local backend is the single writer for its directory and does not claim atomic compare-and-swap against non-cooperating external writers.
 
 ## Try it against a throwaway vault
 
