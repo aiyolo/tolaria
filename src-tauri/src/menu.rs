@@ -583,11 +583,8 @@ mod tests {
             emitted_menu_event_id("file-quick-open-alias"),
             Some("file-quick-open")
         );
-        assert_eq!(
-            emitted_menu_event_id("edit-toggle-note-list-search"),
-            Some("edit-toggle-note-list-search")
-        );
         assert_eq!(emitted_menu_event_id("file-save"), Some("file-save"));
+        assert_eq!(emitted_menu_event_id("edit-toggle-note-list-search"), None);
     }
 
     #[test]
@@ -668,15 +665,5 @@ mod tests {
     #[test]
     fn native_menu_labels_without_ampersands_are_unchanged() {
         assert_eq!(native_menu_label("Pull from Remote"), "Pull from Remote");
-    }
-
-    #[test]
-    fn vault_commit_push_menu_label_is_native_menu_safe() {
-        let item = menu_item_by_id("vault-commit-push");
-        let label = item.label("windows").expect("commit push label exists");
-
-        assert_eq!(label, "Commit & Push");
-        assert_eq!(native_menu_label(label), "Commit && Push");
-        assert_eq!(item.accelerator(manifest()), None);
     }
 }

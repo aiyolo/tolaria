@@ -563,15 +563,6 @@
     ],
     "restoreDeletedDependent": [
       { "command": "noteRestoreDeleted" }
-    ],
-    "gitCommitDependent": [
-      { "command": "vaultCommitPush" }
-    ],
-    "gitConflictDependent": [
-      { "command": "vaultResolveConflicts" }
-    ],
-    "gitNoRemoteDependent": [
-      { "command": "vaultAddRemote" }
     ]
   }
 }
