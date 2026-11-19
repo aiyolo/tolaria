@@ -158,6 +158,7 @@ export class LocalVault implements VaultApi {
     precondition: WritePrecondition,
     _coAuthors: CommitCoAuthors = [],
   ): Promise<TimedWriteResult> {
+    void _coAuthors
     return this.locked(async () => {
       const started = performance.now()
       const result = await this.store(path, bytes, precondition)
@@ -167,6 +168,7 @@ export class LocalVault implements VaultApi {
   }
 
   update(path: VaultPath, produce: FileProducer, _coAuthors: CommitCoAuthors = []): Promise<TimedWriteResult | null> {
+    void _coAuthors
     return this.locked(async () => {
       const started = performance.now()
       const checked = vaultPath(path)
@@ -189,6 +191,7 @@ export class LocalVault implements VaultApi {
    * move+retitle touch several files without a cross-file transaction, so they are refused.
    */
   rename(from: VaultPath, to: VaultPath, options: RenameOptions = {}, _coAuthors: CommitCoAuthors = []): Promise<RenameResult> {
+    void _coAuthors
     return this.locked(async () => {
       if (options.rewriteLinks) {
         throw unsupported('rewriting wikilinks across notes needs an atomic multi-file transaction')
@@ -243,6 +246,10 @@ export class LocalVault implements VaultApi {
     _options: { rewriteLinks?: boolean } = {},
     _coAuthors: CommitCoAuthors = [],
   ): Promise<FolderRenameResult> {
+    void _from
+    void _to
+    void _options
+    void _coAuthors
     return Promise.reject(
       unsupported('folder rename moves several files and needs an atomic multi-file transaction'),
     )
@@ -250,6 +257,7 @@ export class LocalVault implements VaultApi {
 
   /** An empty folder is represented by its `.keep` file, as in the git backend. */
   createFolder(path: VaultPath, _coAuthors: CommitCoAuthors = []): Promise<FolderCreateResult> {
+    void _coAuthors
     return this.locked(async () => {
       const folder = vaultPath(path)
       const full = this.diskPath(folder)
@@ -272,12 +280,15 @@ export class LocalVault implements VaultApi {
   }
 
   deleteFolder(_path: VaultPath, _coAuthors: CommitCoAuthors = []): Promise<FolderDeleteResult> {
+    void _path
+    void _coAuthors
     return Promise.reject(
       unsupported('folder delete removes several files and needs an atomic multi-file transaction'),
     )
   }
 
   remove(path: VaultPath, ifMatch: Etag, _coAuthors: CommitCoAuthors = []): Promise<DeleteResult> {
+    void _coAuthors
     return this.locked(async () => {
       const checked = vaultPath(path)
       const full = this.diskPath(checked)
