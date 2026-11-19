@@ -5,10 +5,11 @@ import { ChangeEmitter } from './changeEmitter.ts'
 import { codeFingerprint, SnapshotSeededStore } from './indexSnapshots.ts'
 import { INDEX_KEY as SEARCH_INDEX_KEY } from './searchIndex.ts'
 import { closeVaultServer, createVaultServer } from './server.ts'
+import { LocalVault } from './localVault.ts'
 import { isPublicAddress } from './publicAddress.ts'
 import { LocalDiskStore, R2BlobStore, type BlobStore, type R2Options } from './store.ts'
 import { checkStoreEndpoints } from './storeEndpoint.ts'
-import { Vault } from './vault.ts'
+import { Vault, type VaultApi } from './vault.ts'
 import { INDEX_KEY as VAULT_INDEX_KEY } from './vaultIndex.ts'
 
 function log(message: string): void {
@@ -43,23 +44,37 @@ async function createStore(config: ReturnType<typeof loadConfig>): Promise<{ sto
   return { store: snapshots, snapshots }
 }
 
+/** The local filesystem backend is the default; git remains available for historical deployments. */
+function vaultBackend(env: Record<string, string | undefined>): 'local' | 'git' {
+  const raw = (env.TOLARIA_VAULT_BACKEND ?? 'local').trim().toLowerCase()
+  if (raw === 'local' || raw === 'git') return raw
+  throw new Error(`invalid TOLARIA_VAULT_BACKEND value: ${raw} (must be 'local' or 'git')`)
+}
+
+async function openVault(config: ReturnType<typeof loadConfig>, changes: ChangeEmitter, backend: 'local' | 'git'): Promise<VaultApi> {
+  const onVaultEvent = (event: Parameters<ChangeEmitter['emit']>[0]): void => changes.emit(event)
+  if (backend === 'git') {
+    return Vault.open({
+      dir: config.vaultDir,
+      remoteUrl: config.remoteUrl,
+      branch: config.branch,
+      fetchIntervalMs: config.fetchIntervalMs,
+      log,
+      onVaultEvent,
+    })
+  }
+  return LocalVault.open({ dir: config.vaultDir, log, onVaultEvent })
+}
+
 async function main(): Promise<void> {
   const config = loadConfig(process.env)
   await checkStoreEndpoints(config)
   const changes = new ChangeEmitter(log)
   const { store, snapshots } = await createStore(config)
   
-  log('initializing vault')
-  const vault = await Vault.open({
-    dir: config.vaultDir,
-    remoteUrl: config.remoteUrl,
-    branch: config.branch,
-    fetchIntervalMs: config.fetchIntervalMs,
-    log,
-    onVaultEvent: (event) => {
-      changes.emit(event)
-    },
-  })
+  const backend = vaultBackend(process.env)
+  log(`initializing ${backend} vault at ${config.vaultDir}`)
+  const vault = await openVault(config, changes, backend)
   log('vault initialized')
   const server = await createVaultServer({
     vault,

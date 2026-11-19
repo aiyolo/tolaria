@@ -5,7 +5,7 @@ import { type CoAuthor, CoAuthors } from '../coAuthors.ts'
 import type { DocId } from '../docIndex.ts'
 import { blobEtag, type VaultPath } from '../paths.ts'
 import { type LinkRewrites, rewriteLinks } from '../renameLinks.ts'
-import type { StoredFile, Vault } from '../vault.ts'
+import type { StoredFile, VaultApi } from '../vault.ts'
 import { type FlushPolicy, FlushScheduler, type Timers } from './flush.ts'
 import { patchLiveLinks } from './liveLinks.ts'
 import { type Peer, Room } from './room.ts'
@@ -15,7 +15,7 @@ import type { SnapshotStore } from './snapshots.ts'
 const SERVER_ORIGIN = { name: 'tolaria-server' }
 
 export interface SessionServices {
-  vault: Vault
+  vault: VaultApi
   codec: NoteCodec
   snapshots: SnapshotStore
   policy: FlushPolicy

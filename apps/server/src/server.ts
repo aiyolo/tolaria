@@ -16,11 +16,11 @@ import { isNote, type VaultPath } from './paths.ts'
 import { ANONYMOUS, DEFAULT_RATE_LIMIT, type RateLimit, RateLimited, RateLimiter } from './rateLimit.ts'
 import { route, type Services } from './routes.ts'
 import type { BlobStore } from './store.ts'
-import type { Vault } from './vault.ts'
+import type { VaultApi } from './vault.ts'
 import { VaultIndex } from './vaultIndex.ts'
 
 export interface ServerOptions {
-  vault: Vault
+  vault: VaultApi
   store: BlobStore
   token: string
   /** Exact origins allowed to read HTTP responses; empty by default. */
@@ -228,7 +228,7 @@ function serveCollab(server: Server, parts: CollabParts): void {
 
 function setupShutdown(
   server: Server,
-  { vault, hub, sockets, changes, log }: { vault: Vault; hub?: CollabHub; sockets?: { close(): void }; changes: ChangeEmitter; log: (msg: string) => void }
+  { vault, hub, sockets, changes, log }: { vault: VaultApi; hub?: CollabHub; sockets?: { close(): void }; changes: ChangeEmitter; log: (msg: string) => void }
 ): void {
   SHUTDOWN.set(server, async () => {
     if (hub && sockets) {

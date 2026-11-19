@@ -149,11 +149,39 @@ function vaultSettings(options: VaultOptions): VaultSettings {
 }
 
 /**
+ * The vault API the HTTP server and its indexes consume. It is deliberately independent of
+ * git: both the git-backed `Vault` and the filesystem-backed `LocalVault` satisfy it
+ * structurally, so `createVaultServer` can serve either one.
+ */
+export interface VaultApi {
+  onChange(listener: ChangeListener): void
+  info(): Promise<{ name: string; branch: string; head: string }>
+  list(prefix?: string): Promise<ListResponse>
+  read(path: VaultPath): Promise<{ bytes: Buffer; etag: string }>
+  write(path: VaultPath, bytes: Uint8Array, precondition: WritePrecondition, coAuthors?: CommitCoAuthors): Promise<TimedWriteResult>
+  update(path: VaultPath, produce: FileProducer, coAuthors?: CommitCoAuthors): Promise<TimedWriteResult | null>
+  rename(from: VaultPath, to: VaultPath, options?: RenameOptions, coAuthors?: CommitCoAuthors): Promise<RenameResult>
+  renameFolder(from: VaultPath, to: VaultPath, options?: { rewriteLinks?: boolean }, coAuthors?: CommitCoAuthors): Promise<FolderRenameResult>
+  createFolder(path: VaultPath, coAuthors?: CommitCoAuthors): Promise<FolderCreateResult>
+  deleteFolder(path: VaultPath, coAuthors?: CommitCoAuthors): Promise<FolderDeleteResult>
+  remove(path: VaultPath, ifMatch: Etag, coAuthors?: CommitCoAuthors): Promise<DeleteResult>
+  search(query: string, limit: number): Promise<SearchResponse>
+  syncNow(): Promise<SyncResult>
+  idle(): Promise<void>
+  diff(from: string, to: string): Promise<string[]>
+  changesSince(commit: string, limit: number): Promise<VaultChange[] | null>
+  flushAndPush(): Promise<void>
+}
+
+/** The change-feed event emitted by either vault backend. */
+export type VaultEvent = NonNullable<VaultOptions['onVaultEvent']>
+
+/**
  * One vault = one git working clone owned by this process. Every mutation runs under a
  * single lock as: fetch + integrate upstream, change files, commit. Push happens
  * asynchronously on a debounce timer.
  */
-export class Vault {
+export class Vault implements VaultApi {
   private readonly repo: GitRepo
   private readonly sync: GitSync
   private readonly now: () => Date

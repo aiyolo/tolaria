@@ -3,7 +3,7 @@ import { buildVaultIndex } from '../../../packages/vault-index/src/index.ts'
 import type { VaultChange } from './gitSync.ts'
 import type { VaultPath } from './paths.ts'
 import type { BlobStore } from './store.ts'
-import type { Vault } from './vault.ts'
+import type { VaultApi } from './vault.ts'
 
 export const INDEX_KEY = 'vault-index.json'
 const INDEX_VERSION = 1
@@ -58,13 +58,13 @@ async function readStored(store: BlobStore, log: (message: string) => void): Pro
  * if missing or stale, and updated incrementally on vault changes (write, pull, rename).
  */
 export class VaultIndex {
-  private readonly vault: Vault
+  private readonly vault: VaultApi
   private readonly store: BlobStore
   private head: string
   private entries: VaultEntry[]
   private dirty = false
 
-  private constructor(vault: Vault, store: BlobStore, head: string, entries: VaultEntry[]) {
+  private constructor(vault: VaultApi, store: BlobStore, head: string, entries: VaultEntry[]) {
     this.vault = vault
     this.store = store
     this.head = head
@@ -76,7 +76,7 @@ export class VaultIndex {
    * when there is none, it cannot be read, or catching up would touch more than
    * `CATCH_UP_LIMIT` files.
    */
-  static async open(vault: Vault, store: BlobStore, log: (message: string) => void = () => {}): Promise<VaultIndex> {
+  static async open(vault: VaultApi, store: BlobStore, log: (message: string) => void = () => {}): Promise<VaultIndex> {
     const currentHead = await vault.info().then((info) => info.head)
     const stored = await readStored(store, log)
     if (stored) {
@@ -95,7 +95,7 @@ export class VaultIndex {
     return index
   }
 
-  private static async buildFromVault(vault: Vault): Promise<VaultEntry[]> {
+  private static async buildFromVault(vault: VaultApi): Promise<VaultEntry[]> {
     const { files } = await vault.list()
     const vaultFiles: VaultFile[] = await Promise.all(
       files.map(async (file) => {

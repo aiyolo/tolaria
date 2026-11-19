@@ -1,7 +1,7 @@
 import type { VaultEntry } from '../../../packages/vault-index/src/index.ts'
 import type { SearchResponse, SearchResult } from '../../../packages/protocol/src/index.ts'
 import type { BlobStore } from './store.ts'
-import type { Vault } from './vault.ts'
+import type { VaultApi } from './vault.ts'
 import type { VaultChange } from './gitSync.ts'
 import type { VaultPath } from './paths.ts'
 
@@ -178,13 +178,13 @@ function findMatches(contentLower: string, queryLower: string): Array<{ pos: num
  * ranking and snippet extraction matching desktop search behavior.
  */
 export class SearchIndex {
-  private readonly vault: Vault
+  private readonly vault: VaultApi
   private readonly store: BlobStore
   private head: string
   private notes: IndexedNote[]
   private dirty = false
 
-  private constructor(vault: Vault, store: BlobStore, head: string, notes: IndexedNote[]) {
+  private constructor(vault: VaultApi, store: BlobStore, head: string, notes: IndexedNote[]) {
     this.vault = vault
     this.store = store
     this.head = head
@@ -192,7 +192,7 @@ export class SearchIndex {
   }
 
   /** Loads the stored index and brings it up to the vault's head, or builds it, as `VaultIndex.open` does. */
-  static async open(vault: Vault, store: BlobStore, log: (message: string) => void = () => {}): Promise<SearchIndex> {
+  static async open(vault: VaultApi, store: BlobStore, log: (message: string) => void = () => {}): Promise<SearchIndex> {
     const currentHead = await vault.info().then((info) => info.head)
     const stored = await readStored(store, log)
     if (stored) {
@@ -211,7 +211,7 @@ export class SearchIndex {
     return index
   }
 
-  private static async buildFromVault(vault: Vault): Promise<IndexedNote[]> {
+  private static async buildFromVault(vault: VaultApi): Promise<IndexedNote[]> {
     const { files } = await vault.list()
     const notes: IndexedNote[] = []
     

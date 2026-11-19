@@ -28,11 +28,11 @@ import { isNote, type VaultPath, vaultPath } from './paths.ts'
 import { type RemoteImageFetcher, remoteImageFetcher } from './remoteImage.ts'
 import type { RenameOptions } from './renameTransaction.ts'
 import type { SearchIndex } from './searchIndex.ts'
-import type { TimedWriteResult, Timings, Vault, WritePrecondition } from './vault.ts'
+import type { TimedWriteResult, Timings, VaultApi, WritePrecondition } from './vault.ts'
 import type { VaultIndex } from './vaultIndex.ts'
 
 export interface Services {
-  vault: Vault
+  vault: VaultApi
   docs: DocIndex
   index: VaultIndex
   search: SearchIndex

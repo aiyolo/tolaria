@@ -7,14 +7,14 @@ import type { VaultChange } from '../gitSync.ts'
 import type { VaultPath } from '../paths.ts'
 import type { LinkRewrites } from '../renameLinks.ts'
 import type { BlobStore } from '../store.ts'
-import type { Vault } from '../vault.ts'
+import type { VaultApi } from '../vault.ts'
 import type { FlushPolicy, Timers } from './flush.ts'
 import { NoteSession } from './noteSession.ts'
 import type { Peer } from './room.ts'
 import { SnapshotStore } from './snapshots.ts'
 
 export interface HubOptions {
-  vault: Vault
+  vault: VaultApi
   docs: DocIndex
   store: BlobStore
   /** Built on first use when omitted: it carries a headless editor. */
