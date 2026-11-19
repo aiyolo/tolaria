@@ -37,6 +37,7 @@ Use `pnpm run server`: bare `pnpm server` is a pnpm built-in command.
 | `TOLARIA_INDEX_SNAPSHOT_PREFIX` | none | Key prefix of one vault's snapshots (required with `TOLARIA_INDEX_SNAPSHOTS`), e.g. `vaults/<id>`. The server adds a digest of its own code, so it never reads snapshots of other code |
 | `TOLARIA_SERVER_HOST` | `127.0.0.1` | Bind address |
 | `TOLARIA_SERVER_PORT` | `8787` | Port |
+| `TOLARIA_SERVER_CORS_ORIGINS` | unset (cross-origin access disabled) | Comma-separated exact serialized HTTP(S) origins or `tauri://localhost`, e.g. `http://localhost:1420,https://tauri.localhost,tauri://localhost`. Include the port when non-default; no paths, trailing slash, wildcard or `null`. Only configure trusted client origins |
 | `TOLARIA_SERVER_ALLOW_NON_LOOPBACK` | unset | Set to `1` to bind a non-loopback address. The server speaks plain HTTP: only do this behind a TLS-terminating proxy |
 | `TOLARIA_SERVER_MAX_BODY_BYTES` | `26214400` | Largest accepted request body, and websocket message up to 16 MiB unless `TOLARIA_COLLAB_MAX_MESSAGE_BYTES` is set |
 | `TOLARIA_COLLAB` | on | Set to `0` to leave the collaboration channel unserved |
@@ -49,6 +50,8 @@ Use `pnpm run server`: bare `pnpm server` is a pnpm built-in command.
 | `TOLARIA_COLLAB_MAX_CONNECTIONS_PER_DOC` | `32` | Open websockets of one document |
 | `TOLARIA_COLLAB_MAX_MESSAGE_BYTES` | the body limit | Largest websocket message, at most 16 MiB; a larger one closes the socket with `1009` |
 | `TOLARIA_COLLAB_SOCKET_IDLE_TIMEOUT_MS` | `60000` | The server pings each websocket this often and closes one with `4408` that sent nothing since the last ping, not even a pong |
+
+CORS permits the configured browser origins to read HTTP responses, including errors and the change feed. Preflight accepts GET, POST, PUT and DELETE with Authorization, Content-Type, If-Match, If-None-Match, Tolaria-Protocol-Version and Last-Event-ID; bearer authentication still applies to actual requests. CORS does not control WebSocket connections, replace authentication, or provide TLS. The server does not enable credentialed CORS cookies.
 
 The limits (ADR 0292, "Limits" in the protocol) are sized so the web app, collaborative editing and the e2e suites stay far below them; a test that needs others sets these variables, or `rateLimit` and `collab.limits` of `createVaultServer`. Edge rate limits in front of the container are configured elsewhere.
 

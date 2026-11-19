@@ -10,6 +10,8 @@ export type BlobStoreType = 'local' | 'r2'
 
 export interface ServerConfig {
   token: string
+  /** Exact browser origins allowed to access the HTTP API. */
+  corsOrigins: string[]
   host: string
   port: number
   /** Git URL of the vault's remote. Optional once the working clone exists. */
@@ -84,6 +86,20 @@ function bindHost(env: Env): string {
   throw new Error(
     `refusing to bind ${host}: set TOLARIA_SERVER_ALLOW_NON_LOOPBACK=1 only behind a TLS-terminating proxy`,
   )
+}
+
+function corsOrigins(env: Env): string[] {
+  const raw = setting(env, 'TOLARIA_SERVER_CORS_ORIGINS')
+  if (!raw) return []
+  return raw.split(',').map((entry) => {
+    const origin = entry.trim()
+    let url: URL
+    try { url = new URL(origin) } catch { throw new Error('TOLARIA_SERVER_CORS_ORIGINS must contain exact HTTP(S) origins or tauri://localhost') }
+    if (origin !== 'tauri://localhost' && (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin)) {
+      throw new Error('TOLARIA_SERVER_CORS_ORIGINS must contain exact HTTP(S) origins or tauri://localhost')
+    }
+    return origin
+  })
 }
 
 function rateLimitSettings(env: Env): RateLimit {
@@ -196,6 +212,7 @@ export function loadConfig(env: Env): ServerConfig {
   const stateDir = join(dataDir, 'state')
   return {
     token,
+    corsOrigins: corsOrigins(env),
     host: bindHost(env),
     port: positiveInteger(env, 'TOLARIA_SERVER_PORT', DEFAULT_PORT, 65_535),
     remoteUrl: setting(env, 'TOLARIA_VAULT_REMOTE_URL'),

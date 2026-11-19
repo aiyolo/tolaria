@@ -26,12 +26,13 @@ let server: Server
 let base: string
 let logs: string[]
 
-async function start(maxBodyBytes = 1024 * 1024): Promise<void> {
+async function start(maxBodyBytes = 1024 * 1024, corsOrigins: string[] = []): Promise<void> {
   server = await createVaultServer({
     vault,
     store: new LocalDiskStore(join(fixture.root, 'server', 'state')),
     token: TOKEN,
     maxBodyBytes,
+    corsOrigins,
     // The file API on its own; the collaboration channel is covered in collabServer.test.ts.
     collab: false,
     changes: new (await import('../src/changeEmitter.ts')).ChangeEmitter(),
@@ -81,6 +82,41 @@ function put(path: string, body: string, headers: Record<string, string>): Promi
 async function errorCode(response: Response): Promise<string> {
   return ((await response.json()) as { error: { code: string } }).error.code
 }
+
+describe('CORS', () => {
+  it('defaults closed and handles allowed preflight, responses and errors', async () => {
+    const origin = 'http://localhost:1420'
+    expect((await fetch(new URL('/v1/files', base), { headers: { origin } })).headers.get('access-control-allow-origin')).toBeNull()
+    expect((await fetch(new URL('/v1/files', base), { headers: { origin: 'tauri://localhost' } })).headers.get('access-control-allow-origin')).toBeNull()
+    await stop()
+    await start(1024 * 1024, [origin, 'tauri://localhost'])
+    expect((await fetch(new URL('/v1/files', base), { headers: { origin: 'tauri://localhost' } })).headers.get('access-control-allow-origin')).toBe('tauri://localhost')
+    const preflight = await fetch(new URL('/v1/files/welcome.md', base), {
+      method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'PUT', 'access-control-request-headers': 'authorization, content-type, if-match, if-none-match, tolaria-protocol-version' },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(origin)
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('If-Match')
+    expect(preflight.headers.get('access-control-allow-methods')).toContain('PUT')
+    const ok = await api('/v1/files/welcome.md', { headers: { origin } })
+    expect(ok.headers.get('access-control-allow-origin')).toBe(origin)
+    expect(ok.headers.get('access-control-expose-headers')).toContain('ETag')
+    expect(ok.headers.get('vary')).toContain('Origin')
+    const cached = await api('/v1/files/welcome.md', { headers: { origin, 'if-none-match': `"${WELCOME_ETAG}"` } })
+    expect(cached.status).toBe(304)
+    expect(cached.headers.get('access-control-allow-origin')).toBe(origin)
+    const stream = await api('/v1/changes', { headers: { origin } })
+    expect(stream.headers.get('access-control-allow-origin')).toBe(origin)
+    await stream.body?.cancel()
+    const unauthorized = await fetch(new URL('/v1/files', base), { headers: { origin } })
+    expect(unauthorized.status).toBe(401)
+    expect(unauthorized.headers.get('access-control-allow-origin')).toBe(origin)
+    const denied = await fetch(new URL('/v1/files', base), { method: 'OPTIONS', headers: { origin: 'https://evil.example', 'access-control-request-method': 'PUT' } })
+    expect(denied.headers.get('access-control-allow-origin')).toBeNull()
+    const forbiddenHeader = await fetch(new URL('/v1/files', base), { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'PUT', 'access-control-request-headers': 'x-evil' } })
+    expect(forbiddenHeader.status).toBe(403)
+  })
+})
 
 describe('access', () => {
   it('answers the health check without a token and without vault details', async () => {

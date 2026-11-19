@@ -65,6 +65,7 @@ async function main(): Promise<void> {
     vault,
     store,
     token: config.token,
+    corsOrigins: config.corsOrigins,
     maxBodyBytes: config.maxBodyBytes,
     rateLimit: config.rateLimit,
     collab: config.collab ?? false,

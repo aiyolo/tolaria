@@ -54,6 +54,18 @@ describe('loadConfig', () => {
   })
 })
 
+describe('CORS origins', () => {
+  it('defaults to no origins and reads explicit origins', () => {
+    expect(loadConfig({ TOLARIA_SERVER_TOKEN: TOKEN }).corsOrigins).toEqual([])
+    expect(loadConfig({ TOLARIA_SERVER_TOKEN: TOKEN, TOLARIA_SERVER_CORS_ORIGINS: 'https://app.example, http://localhost:1420, tauri://localhost' }).corsOrigins)
+      .toEqual(['https://app.example', 'http://localhost:1420', 'tauri://localhost'])
+  })
+
+  it.each(['*', 'null', 'https://app.example/path', 'https://user@app.example', 'https://app.example,', 'file://'])('rejects invalid origin %s', (origin) => {
+    expect(() => loadConfig({ TOLARIA_SERVER_TOKEN: TOKEN, TOLARIA_SERVER_CORS_ORIGINS: origin })).toThrow(/TOLARIA_SERVER_CORS_ORIGINS/)
+  })
+})
+
 describe('background fetch (TOL-234)', () => {
   const fetchEvery = (value?: string) =>
     loadConfig({ TOLARIA_SERVER_TOKEN: TOKEN, TOLARIA_VAULT_FETCH_INTERVAL_MS: value }).fetchIntervalMs

@@ -23,6 +23,8 @@ export interface ServerOptions {
   vault: Vault
   store: BlobStore
   token: string
+  /** Exact origins allowed to read HTTP responses; empty by default. */
+  corsOrigins?: readonly string[]
   maxBodyBytes: number
   log?: (message: string) => void
   /** Settings of the collaboration channel; `false` leaves it reserved and unserved. */
@@ -117,6 +119,33 @@ function errorHeaders(error: unknown): Record<string, string> {
   return {}
 }
 
+const CORS_METHODS = ['GET', 'POST', 'PUT', 'DELETE']
+const CORS_HEADERS = ['authorization', 'content-type', 'if-match', 'if-none-match', 'tolaria-protocol-version', 'last-event-id']
+
+/** Set headers before routing, including for errors and responses streamed directly by a route. */
+function cors(request: IncomingMessage, response: ServerResponse, origins: readonly string[]): boolean {
+  response.setHeader('Vary', 'Origin')
+  const origin = singleHeader(request.headers, 'origin')
+  const allowed = origin !== undefined && origins.includes(origin)
+  if (allowed) {
+    response.setHeader('Access-Control-Allow-Origin', origin)
+    response.setHeader('Access-Control-Expose-Headers', 'ETag, Tolaria-Doc-Id, Tolaria-Protocol-Version, Retry-After, WWW-Authenticate, Allow, Server-Timing')
+  }
+  if (request.method !== 'OPTIONS') return false
+  response.setHeader('Vary', 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers')
+  const method = singleHeader(request.headers, 'access-control-request-method')
+  const requestedHeaders = singleHeader(request.headers, 'access-control-request-headers')
+  const headers = requestedHeaders ? requestedHeaders.split(',').map((header) => header.trim().toLowerCase()) : []
+  if (!allowed || !method || !CORS_METHODS.includes(method) || headers.some((header) => !CORS_HEADERS.includes(header))) {
+    response.writeHead(403).end()
+    return true
+  }
+  response.setHeader('Access-Control-Allow-Methods', CORS_METHODS.join(', '))
+  response.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, If-Match, If-None-Match, Tolaria-Protocol-Version, Last-Event-ID')
+  response.writeHead(204).end()
+  return true
+}
+
 /** Builds the HTTP server of one vault. The caller decides where it listens. */
 export async function createVaultServer(options: ServerOptions): Promise<Server> {
   const { vault, changes } = options
@@ -137,6 +166,7 @@ export async function createVaultServer(options: ServerOptions): Promise<Server>
   const credentials = new Credentials(options.token, revocations)
 
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+    if (cors(request, response, options.corsOrigins ?? [])) return
     answer(request, response, { services, options, server, limiter, credentials })
       .catch((error: unknown) => failure(error, log))
       .then((reply: Reply & { sse?: boolean }) => {
