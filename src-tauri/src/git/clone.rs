@@ -130,7 +130,10 @@ fn cleanup_failed_clone(dest: &Path) {
 mod tests {
     use super::*;
     use std::fs;
+    #[cfg(unix)]
     use std::os::unix::process::ExitStatusExt;
+    #[cfg(windows)]
+    use std::os::windows::process::ExitStatusExt;
     use std::path::Path;
     use std::process::Command as StdCommand;
 
@@ -204,7 +207,11 @@ mod tests {
     #[test]
     fn test_clone_failure_message_falls_back_to_stdout() {
         let output = Output {
-            status: std::process::ExitStatus::from_raw(128),
+            status: std::process::ExitStatus::from_raw(if cfg!(unix) {
+                128 << 8
+            } else {
+                128
+            }),
             stdout: b"fatal: stdout only".to_vec(),
             stderr: Vec::new(),
         };

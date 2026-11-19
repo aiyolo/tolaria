@@ -1,8 +1,10 @@
 use super::*;
 #[cfg(desktop)]
 use std::cell::RefCell;
-#[cfg(desktop)]
+#[cfg(all(desktop, unix))]
 use std::os::unix::process::ExitStatusExt;
+#[cfg(all(desktop, windows))]
+use std::os::windows::process::ExitStatusExt;
 #[cfg(desktop)]
 use std::process::{ExitStatus, Output};
 #[cfg(desktop)]
@@ -126,7 +128,14 @@ fn propagates_title_bar_action_errors() {
 }
 
 fn exit_status(code: i32) -> ExitStatus {
-    ExitStatus::from_raw(code << 8)
+    #[cfg(unix)]
+    {
+        ExitStatus::from_raw(code << 8)
+    }
+    #[cfg(windows)]
+    {
+        ExitStatus::from_raw(code as u32)
+    }
 }
 
 fn output(code: i32, stdout: Vec<u8>) -> Output {
