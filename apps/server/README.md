@@ -64,14 +64,13 @@ The local backend refuses multi-file operations it cannot make atomic (folder re
 ## Try it against a throwaway vault
 
 ```bash
-pnpm server:seed /tmp/test-vault.git        # a bare repository with a fake vault
-TOLARIA_SERVER_TOKEN=local-dev-token-0123456789 TOLARIA_VAULT_REMOTE_URL=/tmp/test-vault.git \
-  TOLARIA_SERVER_DATA_DIR=/tmp/tolaria-data pnpm run server
+TOLARIA_SERVER_TOKEN=local-dev-token-0123456789 TOLARIA_SERVER_DATA_DIR=/tmp/tolaria-data \
+  pnpm run server
 
 curl -H 'Authorization: Bearer local-dev-token-0123456789' http://127.0.0.1:8787/v1/files
-pnpm server:bench /tmp/test-vault.git 100   # latency of 100 saves; writes to that remote
-pnpm run server:collab-bench /tmp/test-vault.git 30   # commit cadence of collaborative editing
 ```
+
+The first start creates `/tmp/tolaria-data/vault` as an empty Markdown vault. Use `TOLARIA_VAULT_BACKEND=git` with the seed, benchmark and collab-bench scripts when you specifically need the legacy Git backend.
 
 Never point the seed, the benchmark or a test at a real vault.
 
