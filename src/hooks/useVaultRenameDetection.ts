@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '../mock-tauri'
+import { PRODUCT_FEATURES } from '../lib/productFeatures'
 import type { DetectedRename } from '../components/RenameDetectedBanner'
 
 interface UseVaultRenameDetectionArgs {
@@ -23,7 +24,7 @@ export function useVaultRenameDetection({
   const [detectedRenames, setDetectedRenames] = useState<DetectedRename[]>([])
 
   useEffect(() => {
-    if (!isTauri() || !vaultPath) return
+    if (!PRODUCT_FEATURES.git || !isTauri() || !vaultPath) return
 
     const handleFocus = () => {
       invoke<DetectedRename[]>('detect_renames', { args: { vaultPath } })

@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { SettingsPanel } from './SettingsPanel'
 import type { Settings } from '../types'
 import { THEME_MODE_STORAGE_KEY } from '../lib/themeMode'
+import { PRODUCT_FEATURES } from '../lib/productFeatures'
 import type { AiAgentsStatus } from '../lib/aiAgents'
 import type { VaultOption } from './StatusBar'
 
@@ -21,7 +22,7 @@ vi.mock('../utils/macosDismissableEscapeSurface', () => ({
 }))
 
 const emptySettings: Settings = {
-  auto_pull_interval_minutes: null,
+  auto_pull_interval_minutes: 5,
   git_enabled: null,
   git_path: null,
   git_provider: null,
@@ -170,6 +171,13 @@ describe('SettingsPanel', () => {
     document.documentElement.removeAttribute('data-theme')
     document.documentElement.classList.remove('dark')
     installPointerCapturePolyfill()
+    // This suite covers the legacy Git settings surface, which the local product
+    // profile keeps off. Enable it only for these rendering/save tests.
+    PRODUCT_FEATURES.git = true
+  })
+
+  afterEach(() => {
+    PRODUCT_FEATURES.git = false
   })
 
   it('renders nothing when not open', () => {
@@ -237,6 +245,21 @@ describe('SettingsPanel', () => {
     expect(screen.getByText('设置')).toBeInTheDocument()
     expect(screen.queryByText('Settings')).not.toBeInTheDocument()
   }, 10_000)
+
+  it('hides Git sync settings and preserves their stored values', () => {
+    PRODUCT_FEATURES.git = false
+    const capabilities = { git: false, updater: true, mcp: false, multiWindow: true, openCode: false, cliAgents: false }
+    render(
+      <SettingsPanel open={true} settings={{ ...emptySettings, auto_pull_interval_minutes: 37, git_enabled: true }} onSave={onSave} onClose={onClose} platformCapabilities={capabilities} />
+    )
+
+    expect(screen.queryByTestId('settings-pull-interval')).not.toBeInTheDocument()
+    expect(document.querySelector('#settings-section-autogit')).toBeNull()
+    expect(screen.getByTestId('settings-release-channel')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /AutoGit/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('settings-save'))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ auto_pull_interval_minutes: 37, git_enabled: true }))
+  })
 
   it('calls onSave with stable defaults on save', () => {
     render(

@@ -1,5 +1,6 @@
 import { Article } from '@phosphor-icons/react'
 import type { TranslationKey, TranslationValues } from '../lib/i18n'
+import { PRODUCT_FEATURES } from '../lib/productFeatures'
 import type { NoteWidthMode } from '../types'
 import type { AllNotesFileVisibility } from '../utils/allNotesFileVisibility'
 import { DATE_DISPLAY_FORMATS, type DateDisplayFormat } from '../utils/dateDisplay'
@@ -113,13 +114,13 @@ export function VaultContentSettingsSection(functionOptions: VaultContentSetting
           testId="settings-initial-h1-auto-rename"
         />
 
-        <SettingsSwitchRow
+        {PRODUCT_FEATURES.git && <SettingsSwitchRow
           label={t('settings.vaultContent.hideGitignored')}
           description={t('settings.vaultContent.hideGitignoredDescription')}
           checked={hideGitignoredFiles}
           onChange={setHideGitignoredFiles}
           testId="settings-hide-gitignored-files"
-        />
+        />}
 
         <SettingsSwitchRow
           label={t('settings.allNotesVisibility.pdfs')}

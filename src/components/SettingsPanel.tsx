@@ -267,8 +267,8 @@ function resolveAnonymousId(settings: Settings, draft: SettingsDraft): string | 
 
 function buildSettingsFromDraft(settings: Settings, draft: SettingsDraft): Settings {
   const nextSettings = {
-    auto_pull_interval_minutes: draft.pullInterval,
-    git_enabled: draft.gitFeaturesEnabled,
+    auto_pull_interval_minutes: PRODUCT_FEATURES.git ? draft.pullInterval : settings.auto_pull_interval_minutes,
+    git_enabled: PRODUCT_FEATURES.git ? draft.gitFeaturesEnabled : settings.git_enabled,
     git_provider: draft.gitProvider === 'native' ? null : draft.gitProvider,
     git_wsl_distro: draft.gitProvider === 'wsl' ? draft.gitWslDistro : null,
     autogit_enabled: draft.autoGitEnabled,
@@ -652,7 +652,7 @@ function SettingsBodyFromDraft(options: SettingsBodyFromDraftProps) {
 function SettingsBody(props: SettingsBodyProps) {
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      <SettingsBodyNav t={props.t} />
+      <SettingsBodyNav t={props.t} showSync={PRODUCT_FEATURES.git || props.platformCapabilities?.updater !== false} />
       <div className="min-w-0 flex-1 overflow-auto px-6 py-4" data-testid="settings-scroll-area">
         <SettingsSyncAndAppearanceSections {...props} />
         <SettingsContentSections {...props} />
@@ -666,9 +666,11 @@ function SettingsSyncAndAppearanceSections(options: SettingsBodyProps) {
   const { t, locale, systemLocale, multiWorkspaceEnabled, setMultiWorkspaceEnabled, vaults, defaultWorkspacePath, onRemoveVault, onReorderVaults, onSetDefaultWorkspace, onUpdateWorkspaceIdentity, themeMode, setThemeMode, uiLanguage, setUiLanguage } = options
   return (
     <>
-      <SettingsSection id={SETTINGS_SECTION_IDS.sync} showDivider={false}>
-        <SyncAndUpdatesSection {...options} />
-      </SettingsSection>
+      {(PRODUCT_FEATURES.git || options.platformCapabilities?.updater !== false) && (
+        <SettingsSection id={SETTINGS_SECTION_IDS.sync} showDivider={false}>
+          <SyncAndUpdatesSection {...options} />
+        </SettingsSection>
+      )}
       <SettingsSection id={SETTINGS_SECTION_IDS.workspaces}>
         <SectionHeading icon={<Cube size={16} aria-hidden="true" />} title={t('settings.workspaces.title')} />
         <WorkspaceSettingsSection
@@ -685,7 +687,7 @@ function SettingsSyncAndAppearanceSections(options: SettingsBodyProps) {
           vaults={vaults}
         />
       </SettingsSection>
-      {options.platformCapabilities?.git !== false && (
+      {PRODUCT_FEATURES.git && options.platformCapabilities?.git !== false && (
         <SettingsSection id={SETTINGS_SECTION_IDS.autogit}>
           <GitSettingsSection {...options} />
         </SettingsSection>
@@ -794,7 +796,7 @@ function SyncAndUpdatesSection({ t, pullInterval, setPullInterval, releaseChanne
       <SectionHeading title={t('settings.sync.title')} />
 
       <SettingsGroup>
-        <SettingsRow label={t('settings.pullInterval')} description={t('settings.pullIntervalDescription')}>
+        {PRODUCT_FEATURES.git && <SettingsRow label={t('settings.pullInterval')} description={t('settings.pullIntervalDescription')}>
           <SelectControl
             ariaLabel={t('settings.pullInterval')}
             value={`${pullInterval}`}
@@ -806,7 +808,7 @@ function SyncAndUpdatesSection({ t, pullInterval, setPullInterval, releaseChanne
             testId="settings-pull-interval"
             autoFocus={true}
           />
-        </SettingsRow>
+        </SettingsRow>}
 
         {platformCapabilities?.updater !== false && (
           <>

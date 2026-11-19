@@ -38,7 +38,7 @@ const mockAiAgentsStatus = {
 }
 
 describe('SettingsPanel platform capabilities', () => {
-  test('shows git section when git capability is enabled', () => {
+  test('hides git section even when git capability is enabled', () => {
     const capabilities: PlatformCapabilities = {
       git: true,
       mcp: true,
@@ -61,9 +61,9 @@ describe('SettingsPanel platform capabilities', () => {
       />
     )
 
-    // Git section should be in the document
+    // Git section stays hidden: the local product profile disables Git entirely
     const gitSection = document.querySelector('#settings-section-autogit')
-    expect(gitSection).toBeTruthy()
+    expect(gitSection).toBeNull()
   })
 
   test('hides git section when git capability is disabled', () => {
@@ -232,9 +232,9 @@ describe('SettingsPanel platform capabilities', () => {
       />
     )
 
-    // Git section should be in the document (defaults to showing all features)
+    // Git section stays hidden even without an explicit capability record
     const gitSection = container.querySelector('#settings-section-autogit')
-    expect(gitSection).toBeTruthy()
+    expect(gitSection).toBeNull()
 
     // Updater settings should be in the document
     const releaseChannelSetting = container.querySelector('[data-testid="settings-release-channel"]')

@@ -507,7 +507,6 @@
       "items": [
         { "kind": "command", "command": "goAllNotes", "label": "All Notes" },
         { "kind": "command", "command": "goArchived", "label": "Archived" },
-        { "kind": "command", "command": "goChanges", "label": "Changes" },
         { "kind": "command", "command": "goInbox", "label": "Inbox" },
         { "kind": "separator" },
         { "kind": "command", "command": "viewGoBack", "label": "Go Back" },
@@ -536,12 +535,6 @@
         { "kind": "command", "command": "vaultOpen", "label": "Open Vault…" },
         { "kind": "command", "command": "vaultRemove", "label": "Remove Vault from List" },
         { "kind": "command", "command": "vaultRestoreGettingStarted", "label": "Restore Getting Started" },
-        { "kind": "separator" },
-        { "kind": "command", "command": "vaultAddRemote", "label": "Add Remote…", "enabled": false },
-        { "kind": "command", "command": "vaultCommitPush", "label": "Commit & Push" },
-        { "kind": "command", "command": "vaultPull", "label": "Pull from Remote" },
-        { "kind": "command", "command": "vaultResolveConflicts", "label": "Resolve Conflicts", "enabled": false },
-        { "kind": "command", "command": "vaultViewChanges", "label": "View Pending Changes" },
         { "kind": "separator" },
         { "kind": "command", "command": "vaultReload", "label": "Reload Vault" },
         { "kind": "command", "command": "vaultRepair", "label": "Repair Vault" }

@@ -370,7 +370,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     onGitSetupPreferenceChange: handleGitSetupPreferenceChange,
     onToast: setToastMessage,
     resolvedPath,
-    windowMode: Boolean(noteWindowParams) || aiWorkspaceWindow,
+    windowMode: !gitFeaturesEnabled || Boolean(noteWindowParams) || aiWorkspaceWindow,
   })
 
   const vault = useVaultLoader(

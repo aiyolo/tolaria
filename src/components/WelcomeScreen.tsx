@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import tolariaIcon from '@/assets/tolaria-icon.svg'
 import { TOLARIA_FIRST_LAUNCH_DOCS_URL } from '@/constants/feedback'
 import { translate, type AppLocale } from '@/lib/i18n'
+import { PRODUCT_FEATURES } from '@/lib/productFeatures'
 import { openExternalUrl } from '@/utils/url'
 
 interface WelcomeScreenProps {
@@ -329,10 +330,12 @@ function useWelcomeActionButtons({
   const templateActionRef = useRef<HTMLButtonElement>(null)
   const createEmptyActionRef = useRef<HTMLButtonElement>(null)
   const openFolderActionRef = useRef<HTMLButtonElement>(null)
-  const actionButtonRefs = useMemo(() => [templateActionRef, createEmptyActionRef, openFolderActionRef], [])
+  const actionButtonRefs = useMemo(() => PRODUCT_FEATURES.git
+    ? [templateActionRef, createEmptyActionRef, openFolderActionRef]
+    : [createEmptyActionRef, openFolderActionRef], [])
   const actions = useMemo<WelcomeAction[]>(
     () => [
-      { disabled: isOffline, run: onCreateVault },
+      ...(PRODUCT_FEATURES.git ? [{ disabled: isOffline, run: onCreateVault }] : []),
       { disabled: false, run: onCreateEmptyVault },
       { disabled: false, run: onOpenFolder },
     ],
@@ -434,7 +437,7 @@ function WelcomeActions(
         gap: 10,
       }}
     >
-      <OptionButton
+      {PRODUCT_FEATURES.git && <OptionButton
         icon={<Rocket size={18} style={{ color: 'var(--accent-purple)' }} />}
         iconBg="var(--accent-purple-light)"
         label={translate(locale, 'onboarding.welcome.templateTitle')}
@@ -447,7 +450,7 @@ function WelcomeActions(
         testId="welcome-create-vault"
         autoFocus
         buttonRef={templateActionRef}
-      />
+      />}
 
       <OptionButton
         icon={<Plus size={18} style={{ color: 'var(--accent-blue)' }} />}

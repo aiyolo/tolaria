@@ -1,11 +1,13 @@
 import { Article, ArrowsClockwise as RefreshCw, Cube, GitBranch, ListChecks, Palette, ShieldCheck, type IconProps } from '@phosphor-icons/react'
 import type { ComponentType } from 'react'
 import type { TranslationKey } from '../lib/i18n'
+import { PRODUCT_FEATURES } from '../lib/productFeatures'
 import { Button } from './ui/button'
 import { SETTINGS_SECTION_IDS } from './settingsSectionIds'
 
 interface SettingsBodyNavProps {
   t: (key: TranslationKey) => string
+  showSync: boolean
 }
 
 interface SettingsNavItem {
@@ -14,11 +16,11 @@ interface SettingsNavItem {
   Icon: ComponentType<IconProps>
 }
 
-export function SettingsBodyNav({ t }: SettingsBodyNavProps) {
+export function SettingsBodyNav({ t, showSync }: SettingsBodyNavProps) {
   const items: SettingsNavItem[] = [
-    { id: SETTINGS_SECTION_IDS.sync, label: t('settings.sync.title'), Icon: RefreshCw },
+    ...(showSync ? [{ id: SETTINGS_SECTION_IDS.sync, label: t('settings.sync.title'), Icon: RefreshCw }] : []),
     { id: SETTINGS_SECTION_IDS.workspaces, label: t('settings.workspaces.title'), Icon: Cube },
-    { id: SETTINGS_SECTION_IDS.autogit, label: t('settings.autogit.title'), Icon: GitBranch },
+    ...(PRODUCT_FEATURES.git ? [{ id: SETTINGS_SECTION_IDS.autogit, label: t('settings.autogit.title'), Icon: GitBranch }] : []),
     { id: SETTINGS_SECTION_IDS.appearance, label: t('settings.appearance.title'), Icon: Palette },
     { id: SETTINGS_SECTION_IDS.content, label: t('settings.vaultContent.title'), Icon: Article },
     { id: SETTINGS_SECTION_IDS.workflow, label: t('settings.workflow.title'), Icon: ListChecks },

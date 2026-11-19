@@ -36,7 +36,7 @@ export function resolvePlatformCapabilities(backendKind: VaultBackendKind): Plat
   const isDesktop = backendKind === 'tauri' || backendKind === 'mock'
 
   return {
-    git: isDesktop,
+    git: isDesktop && PRODUCT_FEATURES.git,
     mcp: isDesktop && PRODUCT_FEATURES.mcp,
     updater: isDesktop && PRODUCT_FEATURES.autoUpdate,
     multiWindow: isDesktop,

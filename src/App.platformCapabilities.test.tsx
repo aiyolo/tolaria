@@ -109,12 +109,11 @@ describe("App platform capabilities", () => {
 		expect(statusBar).not.toHaveTextContent(/changes|commit|not synced/i);
 	});
 
-	test("keeps the git status in the status bar without a remote server", async () => {
+	test("hides the git status in the status bar without a remote server", async () => {
 		render(<App />);
 
 		const statusBar = await screen.findByTestId("status-bar");
 		await waitFor(() => expect(statusBar).toHaveTextContent("Contribute"));
-		expect(statusBar).toHaveTextContent(/Changes/);
-		expect(statusBar).toHaveTextContent(/Commit/);
+		expect(statusBar).not.toHaveTextContent(/Changes|Commit|Not synced/i);
 	});
 });

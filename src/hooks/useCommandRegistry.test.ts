@@ -149,6 +149,9 @@ describe('useCommandRegistry', () => {
     expect(findCommand(result.current, 'git-pull')).toBeUndefined()
     expect(findCommand(result.current, 'add-remote')).toBeUndefined()
     expect(findCommand(result.current, 'view-changes')).toBeUndefined()
+    for (const id of ['go-changes', 'go-pulse', 'toggle-diff', 'toggle-gitignored-files-visibility']) {
+      expect(findCommand(result.current, id)).toBeUndefined()
+    }
   })
 
   it('exposes a single pull command for all active repositories', () => {

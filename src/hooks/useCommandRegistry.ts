@@ -321,9 +321,11 @@ export function useCommandRegistry(config: CommandRegistryConfig): import('./com
     ...aiCommands,
     ...typeCommands,
     ...filterCommands,
-  ], [
+  ].filter((command) => gitFeaturesEnabled !== false || ![
+    'go-changes', 'go-pulse', 'toggle-diff', 'toggle-gitignored-files-visibility',
+  ].includes(command.id)), [
     navigationCommands, noteCommands, gitCommands, viewCommands,
-    settingsCommands, aiCommands, typeCommands, filterCommands,
+    settingsCommands, aiCommands, typeCommands, filterCommands, gitFeaturesEnabled,
   ])
 
   return useMemo(() => localizeCommandActions(commands, locale), [commands, locale])

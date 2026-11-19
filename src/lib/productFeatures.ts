@@ -5,6 +5,7 @@
  */
 
 export const PRODUCT_FEATURES = {
+  git: false,
   noteList: false,
   aiAgents: false,
   mcp: false,
