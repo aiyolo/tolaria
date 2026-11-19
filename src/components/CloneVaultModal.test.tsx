@@ -32,6 +32,12 @@ describe('CloneVaultModal', () => {
     expect(container.querySelector('[data-testid="clone-vault-modal"]')).not.toBeInTheDocument()
   })
 
+  it('closes the controlled dialog when Cancel is pressed', () => {
+    render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} />)
+    fireEvent.click(screen.getByTestId('clone-vault-cancel'))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   it('renders the clone form when open', () => {
     render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
 
@@ -150,7 +156,7 @@ describe('CloneVaultModal', () => {
   })
 
   it('uses the canonical Windows path returned by the backend', async () => {
-    mockInvokeFn.mockResolvedValueOnce(String.raw`C:\Users\me\Documents\Vaults\my-vault`)
+    mockInvokeFn.mockResolvedValueOnce(String.raw`Cloned to C:\Users\me\Documents\Vaults\my-vault`)
 
     render(<CloneVaultModal open={true} onClose={onClose} onVaultCloned={onVaultCloned} defaultVaultPath={String.raw`C:\Users\me\Vaults\Getting Started`} />)
     fireEvent.change(screen.getByTestId('clone-repo-url'), {

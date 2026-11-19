@@ -67,7 +67,7 @@ function tauriCall<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
 }
 
 function resolvedClonePath(returned: string, requested: string): string {
-  const value = returned.trim()
+  const value = returned.trim().replace(/^Cloned to /, '')
   return isVaultLikePath(value) ? normalizeVaultPath(value) : requested
 }
 
@@ -284,13 +284,13 @@ function CloneVaultForm(form: CloneVaultFormState) {
 
 export function CloneVaultModal({ open, onClose, onVaultCloned, defaultVaultPath }: CloneVaultModalProps) {
   const form = useCloneVaultForm(onClose, onVaultCloned, defaultVaultPath)
-  const { isCloning, cloneError } = form
+  const { handleClose, isCloning, cloneError } = form
   const contentRef = useMacosDismissableEscapeSurfaceRef<HTMLDivElement>()
 
   if (!open) return null
 
   return (
-    <Dialog open={open}>
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) handleClose() }}>
       <DialogBackdrop className="bg-black/45 backdrop-blur-[2px]" />
       <DialogContent
         ref={contentRef}
