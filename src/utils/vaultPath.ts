@@ -2,14 +2,18 @@ const WINDOWS_LONG_PATH_PREFIX = '\\\\?\\'
 
 export function normalizeVaultPath(path: string): string {
   let value = path.trim()
-  if (value.startsWith(WINDOWS_LONG_PATH_PREFIX)) value = value.slice(WINDOWS_LONG_PATH_PREFIX.length)
+  if (value.startsWith(`${WINDOWS_LONG_PATH_PREFIX}UNC\\`)) {
+    value = `\\\\${value.slice(WINDOWS_LONG_PATH_PREFIX.length + 4)}`
+  } else if (value.startsWith(WINDOWS_LONG_PATH_PREFIX)) {
+    value = value.slice(WINDOWS_LONG_PATH_PREFIX.length)
+  }
 
   if (value.startsWith('file://')) {
     try {
       const parsed = new URL(value)
       if (parsed.protocol === 'file:') {
         const decoded = decodeURIComponent(parsed.pathname)
-        value = /^\/[A-Za-z]:/.test(decoded) ? decoded.slice(1) : decoded
+        value = parsed.hostname ? `//${parsed.hostname}${decoded}` : /^\/[A-Za-z]:/.test(decoded) ? decoded.slice(1) : decoded
       }
     } catch {
       // Keep the original value when it is not a valid file URL.

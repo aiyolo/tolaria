@@ -12,6 +12,8 @@ describe('vaultPath', () => {
   it('normalizes Windows long paths and file URLs', () => {
     expect(normalizeVaultPath('\\\\?\\C:\\Users\\me\\Vaults\\repo')).toBe('C:\\Users\\me\\Vaults\\repo')
     expect(normalizeVaultPath('file:///C:/Users/me/Vaults/repo')).toBe('C:/Users/me/Vaults/repo')
+    expect(normalizeVaultPath('file://server/share/repo')).toBe('//server/share/repo')
+    expect(normalizeVaultPath('\\\\?\\UNC\\server\\share\\repo')).toBe('\\\\server\\share\\repo')
   })
 
   it('reads basenames from Windows and POSIX paths', () => {
