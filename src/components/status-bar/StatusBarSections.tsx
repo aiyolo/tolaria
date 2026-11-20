@@ -1,11 +1,10 @@
-import { BookOpen, GearSix as Settings, Megaphone, Moon, Package, Sun, type IconProps } from '@phosphor-icons/react'
-import type { ComponentType, MouseEventHandler, ReactNode } from 'react'
+import { GearSix as Settings, Moon, Sun } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 import type { McpStatus } from '../../hooks/useMcpStatus'
 import type { ThemeMode } from '../../lib/themeMode'
-import { translate, type AppLocale, type TranslationKey } from '../../lib/i18n'
+import { translate, type AppLocale } from '../../lib/i18n'
 import { useStatusBarAddRemote } from '../../hooks/useStatusBarAddRemote'
 import type { GitRemoteStatus, SyncStatus } from '../../types'
-import { rememberFeedbackDialogOpener } from '../../lib/feedbackDialogOpener'
 import { ActionTooltip } from '@/components/ui/action-tooltip'
 import { AddRemoteModal } from '../AddRemoteModal'
 import { Button } from '@/components/ui/button'
@@ -94,42 +93,6 @@ interface StatusBarSecondarySectionProps {
   stacked?: boolean
   compact?: boolean
   locale?: AppLocale
-}
-
-function BuildNumberButton({
-  buildNumber,
-  onCheckForUpdates,
-  compact,
-  locale,
-}: {
-  buildNumber?: string
-  onCheckForUpdates?: () => void
-  compact: boolean
-  locale: AppLocale
-}) {
-  const className = compact
-    ? 'h-6 min-w-0 gap-1 rounded-sm px-1 py-0.5 text-[12px] font-medium text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground'
-    : 'h-auto gap-1 rounded-sm px-1 py-0.5 text-[12px] font-medium text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground'
-
-  return (
-    <ActionTooltip copy={{ label: translate(locale, 'status.update.check') }} side="top">
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className={className}
-        onClick={onCheckForUpdates}
-        aria-label={translate(locale, 'status.update.check')}
-        aria-disabled={onCheckForUpdates ? undefined : true}
-        data-testid="status-build-number"
-      >
-        <span style={ICON_STYLE}>
-          <Package size={13} weight="regular" />
-          {compact ? null : (buildNumber ?? translate(locale, 'status.build.unknown'))}
-        </span>
-      </Button>
-    </ActionTooltip>
-  )
 }
 
 function StatusBarPrimaryBadges(options: {
@@ -227,86 +190,6 @@ function StatusBarPrimaryBadges(options: {
   )
 }
 
-type StatusLinkButtonProps = {
-  compact: boolean
-  icon: ComponentType<IconProps>
-  labelKey: TranslationKey
-  locale: AppLocale
-  onClick: MouseEventHandler<HTMLButtonElement>
-  testId: string
-  tooltipKey: TranslationKey
-}
-
-function StatusLinkButton({
-  compact,
-  icon: Icon,
-  labelKey,
-  locale,
-  onClick,
-  testId,
-  tooltipKey,
-}: StatusLinkButtonProps) {
-  const className = compact
-    ? 'h-6 w-6 rounded-sm p-0 text-muted-foreground hover:text-foreground'
-    : 'h-6 px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground'
-
-  return (
-    <ActionTooltip copy={{ label: translate(locale, tooltipKey) }} side="top">
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className={className}
-        onClick={onClick}
-        aria-label={translate(locale, tooltipKey)}
-        data-testid={testId}
-      >
-        <Icon size={14} weight="regular" />
-        {compact ? null : translate(locale, labelKey)}
-      </Button>
-    </ActionTooltip>
-  )
-}
-
-function FeedbackButton({
-  compact,
-  locale,
-  onOpenFeedback,
-}: {
-  compact: boolean
-  locale: AppLocale
-  onOpenFeedback: () => void
-}) {
-  return (
-    <StatusLinkButton
-      compact={compact}
-      icon={Megaphone}
-      labelKey="status.feedback.label"
-      locale={locale}
-      onClick={(event) => {
-        rememberFeedbackDialogOpener(event.currentTarget)
-        onOpenFeedback()
-      }}
-      testId="status-feedback"
-      tooltipKey="status.feedback.contribute"
-    />
-  )
-}
-
-function DocsButton({ compact, locale, onOpenDocs }: { compact: boolean; locale: AppLocale; onOpenDocs: () => void }) {
-  return (
-    <StatusLinkButton
-      compact={compact}
-      icon={BookOpen}
-      labelKey="status.docs.label"
-      locale={locale}
-      onClick={onOpenDocs}
-      testId="status-docs"
-      tooltipKey="status.docs.open"
-    />
-  )
-}
-
 function primarySectionStyle(stacked: boolean, compact: boolean) {
   return {
     display: 'flex',
@@ -383,7 +266,7 @@ function StatusBarGitControls(
 }
 
 export function StatusBarPrimarySection(options: StatusBarPrimarySectionProps) {
-  const { vaultPath, defaultWorkspacePath, vaults, multiWorkspaceEnabled, onSwitchVault, onSetDefaultWorkspace, onOpenVaultSettings, onOpenLocalFolder, onCreateEmptyVault, onCloneVault, onCloneGettingStarted, buildNumber, onCheckForUpdates, onRemoveVault, onReorderVaults, onUpdateWorkspaceIdentity, syncPill, locale = 'en', stacked = false, compact = false } = options
+  const { vaultPath, defaultWorkspacePath, vaults, multiWorkspaceEnabled, onSwitchVault, onSetDefaultWorkspace, onOpenVaultSettings, onOpenLocalFolder, onCreateEmptyVault, onCloneVault, onCloneGettingStarted, onRemoveVault, onReorderVaults, onUpdateWorkspaceIdentity, syncPill, locale = 'en', stacked = false, compact = false } = options
   return (
     <div style={primarySectionStyle(stacked, compact)}>
       <VaultMenu
@@ -403,12 +286,6 @@ export function StatusBarPrimarySection(options: StatusBarPrimarySectionProps) {
         locale={locale}
       />
       <PrimarySeparator compact={compact} />
-      <BuildNumberButton
-        buildNumber={buildNumber}
-        onCheckForUpdates={onCheckForUpdates}
-        compact={compact}
-        locale={locale}
-      />
       {syncPill ?? <StatusBarGitControls {...options} compact={compact} locale={locale} />}
     </div>
   )
@@ -489,7 +366,7 @@ function SettingsButton({ onOpenSettings, locale }: { onOpenSettings?: () => voi
 }
 
 export function StatusBarSecondarySection(options: StatusBarSecondarySectionProps) {
-  const { noteCount, zoomLevel, themeMode = 'light', onZoomReset, onToggleThemeMode, onOpenFeedback, onOpenDocs, onOpenSettings, locale = 'en', stacked = false, compact = false } = options
+  const { noteCount, zoomLevel, themeMode = 'light', onZoomReset, onToggleThemeMode, onOpenSettings, locale = 'en', stacked = false, compact = false } = options
   void noteCount
 
   return (
@@ -504,8 +381,6 @@ export function StatusBarSecondarySection(options: StatusBarSecondarySectionProp
       }}
     >
       <ZoomResetButton zoomLevel={zoomLevel} onZoomReset={onZoomReset} locale={locale} />
-      {onOpenFeedback && <FeedbackButton compact={compact} locale={locale} onOpenFeedback={onOpenFeedback} />}
-      {onOpenDocs && <DocsButton compact={compact} locale={locale} onOpenDocs={onOpenDocs} />}
       <ThemeModeButton themeMode={themeMode} onToggleThemeMode={onToggleThemeMode} locale={locale} />
       <SettingsButton onOpenSettings={onOpenSettings} locale={locale} />
     </div>

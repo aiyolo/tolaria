@@ -20,15 +20,14 @@ async function waitForAppShell() {
 }
 
 describe("App.integrations", () => {
-	it("does not start an update check from the status build number", async () => {
+	it("does not render an update control in the status bar", async () => {
 		const checkForUpdates = vi.fn(async () => ({ kind: "up-to-date" as const }));
 		vi.mocked(useUpdater).mockReturnValue(createMockUpdaterResult(checkForUpdates));
 
 		render(<App />);
 		await waitForAppShell();
 
-		fireEvent.click(screen.getByTestId("status-build-number"));
-
+		expect(screen.queryByTestId("status-build-number")).not.toBeInTheDocument();
 		expect(checkForUpdates).not.toHaveBeenCalled();
 		expect(screen.queryByTestId("update-banner")).not.toBeInTheDocument();
 	});

@@ -81,32 +81,18 @@ describe('StatusBar', () => {
     expect(label).toHaveAttribute('title', longPath)
   })
 
-  it('displays build number when provided', () => {
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} buildNumber="b223" />)
-    expect(screen.getByText('b223')).toBeInTheDocument()
-  })
-
-  it('displays fallback build number when not provided', () => {
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} />)
-    expect(screen.getByText('b?')).toBeInTheDocument()
+  it('does not render the build number or update control', () => {
+    const onCheckForUpdates = vi.fn()
+    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} buildNumber="b223" onCheckForUpdates={onCheckForUpdates} />)
+    expect(screen.queryByTestId('status-build-number')).not.toBeInTheDocument()
+    expect(screen.queryByText('b223')).not.toBeInTheDocument()
+    expect(onCheckForUpdates).not.toHaveBeenCalled()
   })
 
   it('shows the vault reload badge while a reload is active', () => {
     render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} isVaultReloading />)
     expect(screen.getByTestId('status-vault-reloading')).toHaveAccessibleName('Reloading vault from disk')
   })
-
-  it('calls onCheckForUpdates when clicking build number', () => {
-    const onCheckForUpdates = vi.fn()
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} buildNumber="b281" onCheckForUpdates={onCheckForUpdates} />)
-    fireEvent.click(screen.getByTestId('status-build-number'))
-    expect(onCheckForUpdates).toHaveBeenCalledOnce()
-  })
-
-  it('build number shows the update tooltip on focus', async () => {
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} buildNumber="b281" onCheckForUpdates={vi.fn()} />)
-    await expectTooltip(screen.getByRole('button', { name: 'Check for updates' }), 'Check for updates')
-  }, 10_000)
 
   it('displays the active git branch in the status bar', () => {
     render(
@@ -122,27 +108,12 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('status-git-branch')).toHaveAccessibleName('Current branch: feature/drafts')
   })
 
-  it('shows Contribute button when callback is provided', () => {
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} onOpenFeedback={vi.fn()} />)
-    expect(screen.getByTestId('status-feedback')).toBeInTheDocument()
-    expect(screen.getByText('Contribute')).toBeInTheDocument()
-  })
-
-  it('calls onOpenFeedback when Contribute is clicked', () => {
-    const onOpenFeedback = vi.fn()
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} onOpenFeedback={onOpenFeedback} />)
-    fireEvent.click(screen.getByTestId('status-feedback'))
-    expect(onOpenFeedback).toHaveBeenCalledOnce()
-  })
-
-  it('shows and opens Docs from the bottom bar', () => {
-    const onOpenDocs = vi.fn()
-    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} onOpenDocs={onOpenDocs} />)
-    expect(screen.getByTestId('status-docs')).toHaveTextContent('Docs')
-
-    fireEvent.click(screen.getByTestId('status-docs'))
-
-    expect(onOpenDocs).toHaveBeenCalledOnce()
+  it('does not render the Contribute or Docs shortcuts', () => {
+    render(<StatusBar noteCount={100} vaultPath="/Users/luca/Laputa" vaults={vaults} onSwitchVault={vi.fn()} onOpenFeedback={vi.fn()} onOpenDocs={vi.fn()} />)
+    expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('status-docs')).not.toBeInTheDocument()
+    expect(screen.queryByText('Contribute')).not.toBeInTheDocument()
+    expect(screen.queryByText('Docs')).not.toBeInTheDocument()
   })
 
   it('shows a theme toggle instead of the notifications placeholder', () => {
@@ -458,25 +429,10 @@ describe('StatusBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Switch vault' }))
     expect(screen.getByText('Create empty vault')).toBeInTheDocument()
     expect(screen.getByText('Open local folder')).toBeInTheDocument()
-    expect(screen.getByText('Clone Git repo')).toBeInTheDocument()
+    expect(screen.queryByText('Clone Git repo')).not.toBeInTheDocument()
   })
 
-  it('shows the Getting Started clone action in the vault menu when provided', () => {
-    render(
-      <StatusBar
-        noteCount={100}
-        vaultPath="/Users/luca/Laputa"
-        vaults={vaults}
-        onSwitchVault={vi.fn()}
-        onCloneGettingStarted={vi.fn()}
-      />
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Switch vault' }))
-    expect(screen.getByText('Clone Getting Started Vault')).toBeInTheDocument()
-  })
-
-  it('calls onCloneGettingStarted when clicking the vault menu action', () => {
+  it('hides the Getting Started clone action when Git is removed', () => {
     const onCloneGettingStarted = vi.fn()
     render(
       <StatusBar
@@ -489,8 +445,8 @@ describe('StatusBar', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch vault' }))
-    fireEvent.click(screen.getByText('Clone Getting Started Vault'))
-    expect(onCloneGettingStarted).toHaveBeenCalledOnce()
+    expect(screen.queryByText('Clone Getting Started Vault')).not.toBeInTheDocument()
+    expect(onCloneGettingStarted).not.toHaveBeenCalled()
   })
 
   it('keeps the hover-revealed remove action at the far right of each removable vault', () => {
@@ -589,7 +545,7 @@ describe('StatusBar', () => {
     })
     expect(screen.getByTestId('status-commit-push')).toBeInTheDocument()
     expect(screen.getByTestId('status-pulse')).toBeInTheDocument()
-    expect(screen.getByTestId('status-feedback')).toBeInTheDocument()
+    expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
     expect(screen.queryByText('Commit')).not.toBeInTheDocument()
     expect(screen.queryByText('History')).not.toBeInTheDocument()
     expect(screen.queryByText('Contribute')).not.toBeInTheDocument()
@@ -605,8 +561,8 @@ describe('StatusBar', () => {
     })
     expect(screen.getByTestId('status-commit-push')).toBeInTheDocument()
     expect(screen.getByTestId('status-pulse')).toBeInTheDocument()
-    expect(screen.getByTestId('status-feedback')).toBeInTheDocument()
-    expect(screen.getByTestId('status-build-number')).toBeInTheDocument()
+    expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('status-build-number')).not.toBeInTheDocument()
     expect(screen.queryByTestId('status-claude-code')).not.toBeInTheDocument()
     expect(screen.queryByText('Commit')).not.toBeInTheDocument()
     expect(screen.queryByText('History')).not.toBeInTheDocument()
@@ -627,7 +583,7 @@ describe('StatusBar', () => {
     })
     expect(screen.getByTestId('status-commit-push')).toBeInTheDocument()
     expect(screen.getByTestId('status-pulse')).toBeInTheDocument()
-    expect(screen.getByTestId('status-feedback')).toBeInTheDocument()
+    expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
   })
 
   it('does not render the legacy AI agent control in the status bar', () => {
