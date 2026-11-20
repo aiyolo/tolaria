@@ -283,7 +283,8 @@ describe('SearchPanel', () => {
         vaultPath: '/vault',
         query: 'api design',
         mode: 'keyword',
-        limit: 20,
+        limit: 60,
+        excludeFrontmatter: true,
       })
     })
 
@@ -657,5 +658,36 @@ describe('SearchPanel', () => {
     // Should NOT show the stale result — panel was reset
     expect(screen.queryByText('Stale Result')).not.toBeInTheDocument()
     expect(screen.getByText('Search across all note contents')).toBeInTheDocument()
+  })
+
+  it('shows the matching snippet and highlights query terms', async () => {
+    mockInvokeFn.mockResolvedValue({
+      results: [
+        { title: 'How to Design AI-first APIs', path: '/vault/essay/ai-apis.md', snippet: 'A guide to designing APIs for AI products', score: 0.9, note_type: null },
+      ],
+      elapsed_ms: 12,
+    })
+
+    render(
+      <SearchPanel open={true} vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+    fireEvent.change(screen.getByPlaceholderText('Search in all notes...'), { target: { value: 'api' } })
+
+    await waitFor(() => {
+      expect(screen.getByText(/A guide to designing/)).toBeInTheDocument()
+    })
+    expect(document.querySelectorAll('mark').length).toBeGreaterThan(0)
+  })
+
+  it('filters results to title matches', async () => {
+    await renderSearchWithResults({ query: 'test' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Titles' }))
+
+    expect(screen.getByText('No results found')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+
+    expect(screen.getByText('Search Patterns')).toBeInTheDocument()
   })
 })

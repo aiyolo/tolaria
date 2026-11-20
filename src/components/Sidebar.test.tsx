@@ -18,6 +18,15 @@ describe("Sidebar", () => {
 		fireEvent.click(screen.getByTestId("folder-note-row:/vault/root.md"));
 		expect(onSelectNote).toHaveBeenCalledWith(note);
 	});
+	it("shows a visible full-text search entry that calls onSearch", () => {
+		const onSearch = vi.fn();
+		renderSidebar({ onQuickOpen: vi.fn(), onSearch });
+
+		fireEvent.click(screen.getByRole("button", { name: "Search all notes" }));
+
+		expect(onSearch).toHaveBeenCalledOnce();
+	});
+
 	it("renders top nav items (All Notes)", () => {
 		renderSidebar({ entries: [] });
 		expect(screen.getByText("All Notes")).toBeInTheDocument();

@@ -1,6 +1,8 @@
-import { createElement, forwardRef, useRef, useEffect, useCallback, useLayoutEffect, useMemo } from 'react'
+import { createElement, forwardRef, useRef, useEffect, useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { CaretDown, Check, X } from '@phosphor-icons/react'
 import { Input } from '@ui-sdk/react/input'
 import { Listbox, ListboxItem } from '@ui-sdk/react/listbox'
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { cn } from '@/lib/utils'
 import type { SearchResult, VaultEntry } from '../types'
 import { useUnifiedSearch } from '../hooks/useUnifiedSearch'
@@ -12,6 +14,7 @@ import { getTypeIcon } from './NoteItem'
 import { NoteTitleIcon } from './NoteTitleIcon'
 import { WorkspaceInitialsBadge } from './WorkspaceInitialsBadge'
 import { useDateDisplayFormat } from '../hooks/useAppPreferences'
+import { translate, type AppLocale } from '../lib/i18n'
 
 interface SearchPanelProps {
   open: boolean
@@ -19,6 +22,73 @@ interface SearchPanelProps {
   entries: VaultEntry[]
   onSelectNote: (entry: VaultEntry) => void
   onClose: () => void
+  locale?: AppLocale
+}
+
+type SearchScope = 'all' | 'title' | 'content'
+
+interface SearchQueryParts {
+  include: string[]
+  exclude: string[]
+}
+
+function parseSearchQuery(query: string): SearchQueryParts {
+  const tokens: string[] = []
+  let current = ''
+  let quoted = false
+  for (const char of query) {
+    if (char === '"') {
+      quoted = !quoted
+      continue
+    }
+    if (/\s/.test(char) && !quoted) {
+      if (current) tokens.push(current)
+      current = ''
+      continue
+    }
+    current += char
+  }
+  if (current) tokens.push(current)
+
+  const include: string[] = []
+  const exclude: string[] = []
+  for (const token of tokens) {
+    const term = token.startsWith('-') ? token.slice(1) : token
+    if (!term) continue
+    ;(token.startsWith('-') ? exclude : include).push(term.toLocaleLowerCase())
+  }
+  return { include, exclude }
+}
+
+function matchesSearchScope(
+  result: SearchResult,
+  entry: VaultEntry | undefined,
+  queryParts: SearchQueryParts,
+  scope: SearchScope,
+): boolean {
+  if (scope === 'all' || queryParts.include.length === 0) return true
+  const title = (entry?.title ?? result.title).toLocaleLowerCase()
+  const titleHasAllTerms = queryParts.include.every((term) => title.includes(term))
+  return scope === 'title' ? titleHasAllTerms : !titleHasAllTerms
+}
+
+function highlightTerms(text: string, terms: string[]): React.ReactNode {
+  const activeTerms = [...new Set(terms.filter(Boolean))].sort((a, b) => b.length - a.length)
+  if (!text || activeTerms.length === 0) return text
+  const pattern = new RegExp(`(${activeTerms.map(escapeRegExp).join('|')})`, 'gi')
+  return text.split(pattern).map((part, index) =>
+    activeTerms.some((term) => term.toLocaleLowerCase() === part.toLocaleLowerCase()) ? (
+      <mark key={`${part}-${index}`} className="rounded bg-[var(--state-selected)] px-0.5 text-foreground">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  )
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 type SearchKeyboardAction = 'close' | 'next' | 'previous' | 'select'
@@ -270,10 +340,36 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
     searchVaultPaths,
     open,
   )
+  const [scope, setScope] = useState<SearchScope>('all')
+  const [typeFilter, setTypeFilter] = useState('all')
+
+  const entryLookup = useMemo(() => {
+    const map = new Map<string, VaultEntry>()
+    for (const entry of entries) map.set(entry.path, entry)
+    return map
+  }, [entries])
+  const queryParts = useMemo(() => parseSearchQuery(query), [query])
+  const typeOptions = useMemo(() => {
+    const types = [...new Set(entries.map((entry) => entry.isA).filter((type): type is string => Boolean(type)))]
+    return types.sort((a, b) => a.localeCompare(b))
+  }, [entries])
+  const filteredResults = useMemo(
+    () =>
+      results.filter((result) => {
+        const entry = entryLookup.get(result.path)
+        if (typeFilter !== 'all' && entry?.isA !== typeFilter) return false
+        return matchesSearchScope(result, entry, queryParts, scope)
+      }),
+    [entryLookup, queryParts, results, scope, typeFilter],
+  )
 
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const { resultsRef, selectedIndexRef } = useSearchSelectionRefs(results, selectedIndex)
+  const { resultsRef, selectedIndexRef } = useSearchSelectionRefs(filteredResults, selectedIndex)
+
+  useEffect(() => {
+    setSelectedIndex(0)
+  }, [query, scope, typeFilter, setSelectedIndex])
 
   useEffect(() => {
     scrollSelectedHTMLChildIntoView(listRef.current, selectedIndex)
@@ -311,7 +407,14 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
     listRef,
     loading,
     query,
-    results,
+    queryParts,
+    results: filteredResults,
+    totalResults: results.length,
+    scope,
+    setScope,
+    typeFilter,
+    setTypeFilter,
+    typeOptions,
     selectedIndex,
     setQuery,
     setSelectedIndex,
@@ -319,7 +422,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   }
 }
 
-export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }: SearchPanelProps) {
+export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, locale = 'en' }: SearchPanelProps) {
   const dateDisplayFormat = useDateDisplayFormat()
   const rootRef = useRef<HTMLDivElement>(null)
   const {
@@ -330,7 +433,14 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
         listRef,
         loading,
         query,
+        queryParts,
         results,
+        totalResults,
+        scope,
+        setScope,
+        typeFilter,
+        setTypeFilter,
+        typeOptions,
         selectedIndex,
         setQuery,
         setSelectedIndex,
@@ -366,18 +476,28 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       if (!open) return null
 
       return (
-        <div ref={rootRef} className="fixed inset-0 z-[1000] flex justify-center bg-[var(--shadow-dialog)] pt-[15vh]">
+        <div ref={rootRef} className="fixed inset-0 z-[1000] flex justify-center bg-[var(--shadow-dialog)] pt-[12vh]">
           <button
             type="button"
-            aria-label="Close search"
+            aria-label={translate(locale, 'search.close')}
             className="absolute inset-0 z-0 cursor-default border-0 bg-transparent p-0"
             onClick={onClose}
           />
-          <div className="relative z-10 flex w-[540px] max-w-[90vw] max-h-[480px] flex-col self-start overflow-hidden rounded-xl border border-[var(--border-dialog)] bg-popover shadow-[0_8px_32px_var(--shadow-dialog)]">
-            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} />
+          <div className="relative z-10 flex max-h-[76vh] w-[720px] max-w-[94vw] flex-col self-start overflow-hidden rounded-xl border border-[var(--border-dialog)] bg-popover shadow-[0_8px_32px_var(--shadow-dialog)]">
+            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} />
+            <SearchFilterBar
+              locale={locale}
+              scope={scope}
+              onScopeChange={setScope}
+              typeFilter={typeFilter}
+              onTypeFilterChange={setTypeFilter}
+              typeOptions={typeOptions}
+            />
             <SearchContent
               query={query}
+              queryParts={queryParts}
               results={results}
+              totalCount={totalResults}
               selectedIndex={selectedIndex}
               loading={loading}
               elapsedMs={elapsedMs}
@@ -385,10 +505,12 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
               typeEntryMap={typeEntryMap}
               showWorkspace={showWorkspace}
               dateDisplayFormat={dateDisplayFormat}
+              locale={locale}
               listRef={listRef}
               onSelect={handleSelect}
               onHover={handleResultHover}
             />
+            <SearchFooter locale={locale} />
           </div>
         </div>
       )
@@ -398,10 +520,12 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       query: string
       loading: boolean
       onChange: (value: string) => void
+      onClear: () => void
+      locale: AppLocale
     }
 
     const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-      { query, loading, onChange },
+      { query, loading, onChange, onClear, locale },
       ref,
     ) {
         return (
@@ -421,8 +545,8 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
               ref={ref}
               className="flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
               type="text"
-              placeholder="Search in all notes..."
-              aria-label="Search in all notes..."
+              placeholder={translate(locale, 'search.placeholder')}
+              aria-label={translate(locale, 'search.placeholder')}
               value={query}
             onChange={(e) => onChange(e.target.value)}
             />
@@ -438,13 +562,100 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
             )}
+            {query && !loading && (
+              <button
+                type="button"
+                aria-label={translate(locale, 'search.clear')}
+                onClick={onClear}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )
     })
 
+    interface SearchFilterBarProps {
+      locale: AppLocale
+      scope: SearchScope
+      onScopeChange: (scope: SearchScope) => void
+      typeFilter: string
+      onTypeFilterChange: (type: string) => void
+      typeOptions: string[]
+    }
+
+    function SearchFilterBar({ locale, scope, onScopeChange, typeFilter, onTypeFilterChange, typeOptions }: SearchFilterBarProps) {
+      const scopes: Array<{ value: SearchScope; labelKey: 'search.scopeAll' | 'search.scopeTitle' | 'search.scopeContent' }> = [
+        { value: 'all', labelKey: 'search.scopeAll' },
+        { value: 'title', labelKey: 'search.scopeTitle' },
+        { value: 'content', labelKey: 'search.scopeContent' },
+      ]
+      const typeItems = [{ value: 'all', label: translate(locale, 'search.typeAll') }, ...typeOptions.map((type) => ({ value: type, label: type }))]
+
+      return (
+        <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
+          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">{translate(locale, 'search.scopeLabel')}</span>
+          <div className="flex items-center rounded-md bg-[var(--state-hover-subtle)] p-0.5" aria-label={translate(locale, 'search.scopeLabel')}>
+            {scopes.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={scope === item.value}
+                onClick={() => onScopeChange(item.value)}
+                className={cn(
+                  'rounded px-2 py-1 text-[11px] font-medium transition-colors',
+                  scope === item.value ? 'bg-popover text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {translate(locale, item.labelKey)}
+              </button>
+            ))}
+          </div>
+          {typeOptions.length > 1 && (
+            <label className="flex min-w-0 items-center gap-2 text-[11px] font-medium text-muted-foreground">
+              <span className="shrink-0">{translate(locale, 'search.typeLabel')}</span>
+              <Select<string> items={typeItems} value={typeFilter} onValueChange={(next) => { if (next !== null) onTypeFilterChange(next) }}>
+                <SelectTrigger
+                  aria-label={translate(locale, 'search.typeLabel')}
+                  className="flex h-7 min-w-28 items-center justify-between gap-2 rounded-md border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px]"
+                  data-testid="search-type-filter"
+                >
+                  <SelectValue />
+                  <CaretDown className="size-3.5 opacity-50" aria-hidden="true" />
+                </SelectTrigger>
+                <SelectContent align="start" className="z-[12000] max-h-64 min-w-36 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+                  {typeItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value} label={item.label} className="flex w-full cursor-default items-center rounded-sm py-1.5 pl-2 pr-8 text-xs outline-none data-[highlighted]:bg-accent">
+                      {item.label}
+                      <SelectItemIndicator className="absolute right-2 flex size-3.5 items-center justify-center">
+                        <Check size={12} aria-hidden="true" />
+                      </SelectItemIndicator>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          )}
+          <span className="ml-auto hidden truncate text-[10px] text-muted-foreground/60 lg:block">{translate(locale, 'search.syntaxHint')}</span>
+        </div>
+      )
+    }
+
+    function SearchFooter({ locale }: { locale: AppLocale }) {
+      return (
+        <div className="flex items-center justify-between border-t border-border/60 px-4 py-2 text-[10px] text-muted-foreground/60">
+          <span>{translate(locale, 'search.keyboardHint')}</span>
+          <span className="font-mono">Ctrl+Shift+F</span>
+        </div>
+      )
+    }
+
     interface SearchContentProps {
       query: string
+      queryParts: SearchQueryParts
       results: SearchResult[]
+      totalCount: number
       selectedIndex: number
       loading: boolean
       elapsedMs: number | null
@@ -452,6 +663,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       typeEntryMap: Record<string, VaultEntry>
       showWorkspace: boolean
       dateDisplayFormat: DateDisplayFormat
+      locale: AppLocale
       listRef: React.RefObject<HTMLDivElement | null>
       onSelect: (result: SearchResult) => void
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
@@ -465,6 +677,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       typeEntryMap: Record<string, VaultEntry>
       showWorkspace: boolean
       dateDisplayFormat: DateDisplayFormat
+      terms: string[]
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
     }
 
@@ -472,6 +685,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       TypeIcon: ReturnType<typeof getTypeIcon>
       icon?: string | null
       noteType: string | null
+      snippet: string
       subtitle: string | null
       title: string
       typeColor?: string
@@ -496,6 +710,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
         TypeIcon: getTypeIcon(isA ?? null, typeEntry?.icon),
         icon: entry?.icon,
         noteType,
+        snippet: result.snippet || entry?.snippet || '',
         subtitle: entry ? formatSearchSubtitle(entry, dateDisplayFormat) : null,
         title: entry?.title ?? result.title,
         typeColor: resolveSearchResultTypeColor(noteType, isA, typeEntry),
@@ -519,7 +734,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
     }
 
     function SearchResultRow(options: SearchResultRowProps) {
-      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, onHover } = options
+      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, terms, onHover } = options
       const presentation = resolveSearchResultPresentation({
         result,
         entry,
@@ -533,7 +748,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
           value={result.path}
           className={(state) =>
             cn(
-              'w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left transition-colors',
+              'w-full cursor-pointer border-0 bg-transparent px-4 py-3 text-left transition-colors',
               state.selected || selected ? 'bg-accent' : 'hover:bg-secondary',
             )
           }
@@ -550,6 +765,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
             <SearchResultTypeLabel noteType={presentation.noteType} />
             <WorkspaceInitialsBadge workspace={presentation.workspace} testId="search-result-workspace-badge" />
           </div>
+          <SearchResultSnippet snippet={presentation.snippet} terms={terms} />
           <SearchResultSubtitle subtitle={presentation.subtitle} />
         </ListboxItem>
       )
@@ -564,6 +780,16 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       )
     }
 
+    function SearchResultSnippet({ snippet, terms }: { snippet: string; terms: string[] }) {
+      const compact = snippet.replace(/\s+/g, ' ').trim()
+      if (!compact) return null
+      return (
+        <p className="mt-1 line-clamp-2 pl-[22px] text-[12px] leading-5 text-muted-foreground">
+          {highlightTerms(compact, terms)}
+        </p>
+      )
+    }
+
     function SearchResultTypeLabel({ noteType }: { noteType: string | null }) {
       return noteType ? <span className="shrink-0 text-[11px] text-muted-foreground/70">{noteType}</span> : null
     }
@@ -572,32 +798,35 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
       return subtitle ? <p className="mt-0.5 pl-[22px] text-[11px] text-muted-foreground">{subtitle}</p> : null
     }
 
-    function SearchIdleMessage() {
+    function SearchIdleMessage({ locale }: { locale: AppLocale }) {
       return (
-        <div className="px-4 py-8 text-center">
-          <p className="text-[13px] text-muted-foreground">Search across all note contents</p>
-          <p className="mt-1 text-[11px] text-muted-foreground/60">Enter to open · Esc to close</p>
+        <div className="px-4 py-10 text-center">
+          <p className="text-[13px] text-muted-foreground">{translate(locale, 'search.idleTitle')}</p>
+          <p className="mt-2 text-[11px] text-muted-foreground/60">{translate(locale, 'search.idleHint')}</p>
         </div>
       )
     }
 
-    function SearchLoadingMessage() {
-      return <div className="px-4 py-8 text-center text-[13px] text-muted-foreground">Searching...</div>
+    function SearchLoadingMessage({ locale }: { locale: AppLocale }) {
+      return <div className="px-4 py-10 text-center text-[13px] text-muted-foreground">{translate(locale, 'search.loading')}</div>
     }
 
-    function SearchNoResultsMessage() {
+    function SearchNoResultsMessage({ locale }: { locale: AppLocale }) {
       return (
-        <div className="px-4 py-8 text-center">
-          <p className="text-[13px] text-muted-foreground">No results found</p>
+        <div className="px-4 py-10 text-center">
+          <p className="text-[13px] text-muted-foreground">{translate(locale, 'search.noResults')}</p>
         </div>
       )
     }
 
-    function SearchResultsHeader({ count, elapsedMs }: { count: number; elapsedMs: number | null }) {
+    function SearchResultsHeader({ count, totalCount, elapsedMs, locale }: { count: number; totalCount: number; elapsedMs: number | null; locale: AppLocale }) {
+      const label = totalCount === count
+        ? translate(locale, count === 1 ? 'search.resultOne' : 'search.results', { count })
+        : translate(locale, 'search.filteredResults', { count, total: totalCount })
       return (
         <div className="border-b border-border/50 px-4 py-1.5">
           <span className="text-[11px] text-muted-foreground">
-            {count} result{count !== 1 ? 's' : ''}
+            {label}
             {elapsedMs !== null ? ` · ${elapsedMs}ms` : ''}
           </span>
         </div>
@@ -607,7 +836,9 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
     function SearchContent(options: SearchContentProps) {
       const {
         query,
+        queryParts,
         results,
+        totalCount,
         selectedIndex,
         loading,
         elapsedMs,
@@ -615,6 +846,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
         typeEntryMap,
         showWorkspace,
         dateDisplayFormat,
+        locale,
         listRef,
         onSelect,
         onHover,
@@ -622,16 +854,16 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
   const hasQuery = query.trim().length > 0
   const hasResults = results.length > 0
   return (
-    <div className="flex-1 overflow-y-auto">
-      {!hasQuery && <SearchIdleMessage />}
-      {hasQuery && !hasResults && loading && <SearchLoadingMessage />}
-      {hasQuery && !hasResults && !loading && <SearchNoResultsMessage />}
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      {!hasQuery && <SearchIdleMessage locale={locale} />}
+      {hasQuery && !hasResults && loading && <SearchLoadingMessage locale={locale} />}
+      {hasQuery && !hasResults && !loading && <SearchNoResultsMessage locale={locale} />}
       {hasResults && (
         <>
-          <SearchResultsHeader count={results.length} elapsedMs={elapsedMs} />
+          <SearchResultsHeader count={results.length} totalCount={totalCount} elapsedMs={elapsedMs} locale={locale} />
           <Listbox
             ref={listRef}
-            aria-label="Search results"
+            aria-label={translate(locale, 'search.idleTitle')}
             activation="manual"
             value={results[selectedIndex]?.path ?? null}
             onValueChange={(path) => {
@@ -649,6 +881,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose }:
                 typeEntryMap={typeEntryMap}
                 showWorkspace={showWorkspace}
                 dateDisplayFormat={dateDisplayFormat}
+                terms={queryParts.include}
                 onHover={onHover}
               />
             ))}

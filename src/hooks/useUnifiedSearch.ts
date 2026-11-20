@@ -4,6 +4,7 @@ import { createVaultBackend } from '../lib/vaultBackend'
 import { GITIGNORED_VISIBILITY_CHANGED_EVENT } from '../lib/gitignoredVisibilityEvents'
 
 const DEBOUNCE_MS = 300
+const MAX_RESULTS = 60
 
 function mapResults(raw: SearchResult[]): SearchResult[] {
   const seen = new Set<string>()
@@ -84,10 +85,10 @@ export function useUnifiedSearch(vaultPath: string | string[], active: boolean) 
         .filter((path) => path.trim().length > 0)
         .map((path) => {
           const backend = createVaultBackend(path)
-          return backend.files.search(q, { limit: 20 })
+          return backend.files.search(q, { limit: MAX_RESULTS, excludeFrontmatter: true })
         }))
       if (gen !== searchGenRef.current) return
-      setResults(mapResults(responses.flatMap((response) => response.results)).slice(0, 20))
+      setResults(mapResults(responses.flatMap((response) => response.results)).slice(0, MAX_RESULTS))
       setElapsedMs(responses.reduce((sum, response) => sum + response.elapsedMs, 0))
       setSelectedIndex(0)
     } catch {

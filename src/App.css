@@ -166,6 +166,9 @@ body.mac-chrome.mac-chrome-fullscreen {
 }
 
 .sidebar-quick-open {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 4px 12px 14px;
 }
 
@@ -190,6 +193,26 @@ body.mac-chrome.mac-chrome-fullscreen {
 .sidebar-quick-open [data-slot="button"]:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+.sidebar-quick-open [data-slot="button"].sidebar-search-button {
+  border-color: var(--border-subtle);
+  background: transparent;
+}
+
+.sidebar-quick-open [data-slot="button"].sidebar-search-button:hover {
+  border-color: var(--border-focus);
+  background: var(--state-hover-subtle);
+}
+
+.sidebar-search-shortcut {
+  margin-left: auto;
+  color: var(--text-tertiary, var(--text-secondary));
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.65;
+  white-space: nowrap;
 }
 
 @media (max-height: 600px) {

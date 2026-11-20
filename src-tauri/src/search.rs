@@ -45,8 +45,49 @@ struct MatchScoreRequest<'a> {
 }
 
 struct SearchContext {
-    query_lower: String,
+    query: SearchQuery,
     exclude_frontmatter: bool,
+}
+
+#[derive(Debug, Default)]
+struct SearchQuery {
+    include: Vec<String>,
+    exclude: Vec<String>,
+}
+
+fn parse_search_query(query: &str) -> SearchQuery {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+
+    for ch in query.chars() {
+        if ch == '"' {
+            quoted = !quoted;
+            continue;
+        }
+        if ch.is_whitespace() && !quoted {
+            if !current.is_empty() {
+                tokens.push(std::mem::take(&mut current));
+            }
+        } else {
+            current.push(ch);
+        }
+    }
+    if !current.is_empty() {
+        tokens.push(current);
+    }
+
+    let mut parsed = SearchQuery::default();
+    for token in tokens {
+        if let Some(term) = token.strip_prefix('-') {
+            if !term.is_empty() {
+                parsed.exclude.push(term.to_lowercase());
+            }
+        } else {
+            parsed.include.push(token.to_lowercase());
+        }
+    }
+    parsed
 }
 
 impl Utf8Boundary<'_> {
@@ -132,21 +173,46 @@ impl SearchContext {
         let title = crate::vault::derive_markdown_title_from_content(&content, filename);
         let title_lower = title.to_lowercase();
 
-        if !title_lower.contains(&self.query_lower) && !content_lower.contains(&self.query_lower) {
+        if self.query.include.is_empty() {
+            return None;
+        }
+        if self
+            .query
+            .exclude
+            .iter()
+            .any(|term| title_lower.contains(term) || content_lower.contains(term))
+        {
             return None;
         }
 
-        let score = MatchScoreRequest {
-            title_lower: &title_lower,
-            content_lower: &content_lower,
-            query_lower: &self.query_lower,
+        let mut score = 0.0;
+        let mut first_content_term: Option<&str> = None;
+        for term in &self.query.include {
+            let title_match = title_lower.contains(term);
+            let content_count = content_lower.matches(term.as_str()).count();
+            if !title_match && content_count == 0 {
+                return None;
+            }
+            score += MatchScoreRequest {
+                title_lower: &title_lower,
+                content_lower: &content_lower,
+                query_lower: term,
+            }
+            .score();
+            if content_count > 0 && first_content_term.is_none() {
+                first_content_term = Some(term);
+            }
         }
-        .score();
-        let snippet = SnippetRequest {
-            content: searchable,
-            query_lower: &self.query_lower,
-        }
-        .extract();
+
+        let snippet = first_content_term
+            .map(|term| {
+                SnippetRequest {
+                    content: searchable,
+                    query_lower: term,
+                }
+                .extract()
+            })
+            .unwrap_or_default();
 
         Some(SearchResult {
             title,
@@ -207,7 +273,7 @@ fn collect_markdown_paths(vault_dir: &Path, hide_gitignored_files: bool) -> Vec<
 pub fn search_vault_with_options(options: SearchOptions) -> Result<SearchResponse, String> {
     let start = Instant::now();
     let context = SearchContext {
-        query_lower: options.query.to_lowercase(),
+        query: parse_search_query(&options.query),
         exclude_frontmatter: options.exclude_frontmatter,
     };
     let vault_dir = Path::new(&options.vault_path);
@@ -438,5 +504,82 @@ mod tests {
 
         assert_eq!(response.results.len(), 1);
         assert_eq!(response.results[0].title, "Body Match");
+    }
+
+    #[test]
+    fn test_search_vault_requires_all_space_separated_terms() {
+        let dir = Builder::new()
+            .prefix("search-multi-term-")
+            .tempdir_in(std::env::current_dir().unwrap())
+            .unwrap();
+        fs::write(
+            dir.path().join("both.md"),
+            "# Both\n\nalpha beta in one note",
+        )
+        .unwrap();
+        fs::write(dir.path().join("alpha.md"), "# Alpha\n\nalpha only").unwrap();
+
+        let response = search_vault_with_options(SearchOptions {
+            vault_path: dir.path().to_string_lossy().into_owned(),
+            query: "alpha beta".to_string(),
+            mode: "keyword".to_string(),
+            limit: 10,
+            hide_gitignored_files: false,
+            exclude_frontmatter: false,
+        })
+        .unwrap();
+
+        assert_eq!(response.results.len(), 1);
+        assert_eq!(response.results[0].title, "Both");
+    }
+
+    #[test]
+    fn test_search_vault_supports_quoted_phrases() {
+        let dir = Builder::new()
+            .prefix("search-quoted-")
+            .tempdir_in(std::env::current_dir().unwrap())
+            .unwrap();
+        fs::write(
+            dir.path().join("phrase.md"),
+            "# Phrase\n\nthe exact phrase appears here",
+        )
+        .unwrap();
+        fs::write(dir.path().join("split.md"), "# Split\n\nthe phrase is not exact here").unwrap();
+
+        let response = search_vault_with_options(SearchOptions {
+            vault_path: dir.path().to_string_lossy().into_owned(),
+            query: "\"exact phrase\"".to_string(),
+            mode: "keyword".to_string(),
+            limit: 10,
+            hide_gitignored_files: false,
+            exclude_frontmatter: false,
+        })
+        .unwrap();
+
+        assert_eq!(response.results.len(), 1);
+        assert_eq!(response.results[0].title, "Phrase");
+    }
+
+    #[test]
+    fn test_search_vault_supports_exclusion_terms() {
+        let dir = Builder::new()
+            .prefix("search-exclude-")
+            .tempdir_in(std::env::current_dir().unwrap())
+            .unwrap();
+        fs::write(dir.path().join("keep.md"), "# Keep\n\nneedle only").unwrap();
+        fs::write(dir.path().join("drop.md"), "# Drop\n\nneedle and haystack").unwrap();
+
+        let response = search_vault_with_options(SearchOptions {
+            vault_path: dir.path().to_string_lossy().into_owned(),
+            query: "needle -haystack".to_string(),
+            mode: "keyword".to_string(),
+            limit: 10,
+            hide_gitignored_files: false,
+            exclude_frontmatter: false,
+        })
+        .unwrap();
+
+        assert_eq!(response.results.len(), 1);
+        assert_eq!(response.results[0].title, "Keep");
     }
 }
