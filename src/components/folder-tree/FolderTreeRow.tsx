@@ -4,7 +4,7 @@ import { memo, useCallback, type MouseEvent as ReactMouseEvent } from 'react'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry } from '../../types'
 import { FolderNameInput } from './FolderNameInput'
 import { FolderItemRow } from './FolderItemRow'
-import { FOLDER_ROW_CONTENT_INSET, getFolderConnectorLeft, getFolderDepthIndent } from './folderTreeLayout'
+import { FOLDER_ROW_CONTENT_INSET, getFolderContentLeft, getFolderConnectorLeft, getFolderDepthIndent } from './folderTreeLayout'
 import { notesForFolder, type FolderNotesIndex } from './folderTreeNotes'
 import { folderNodeKey } from './folderTreeUtils'
 import { translate, type AppLocale } from '../../lib/i18n'
@@ -21,6 +21,7 @@ interface FolderTreeRowProps {
   onCreateFolderSubmit?: (value: string) => Promise<boolean>
   onDeleteFolder?: (folderPath: string, rootPath?: string) => void
   onOpenMenu: (node: FolderNode, event: ReactMouseEvent<HTMLElement>) => void
+  onOpenMenuAtElement: (node: FolderNode, element: HTMLElement) => void
   onRenameFolder?: (folderPath: string, nextName: string, rootPath?: string) => Promise<boolean> | boolean
   onSelect: (selection: SidebarSelection) => void
   onStartRenameFolder?: (folderPath: string, rootPath?: string) => void
@@ -35,27 +36,25 @@ interface FolderTreeRowProps {
 }
 
 function FolderRenameRow({
-  contentInset,
-  depthIndent,
+  contentLeft,
   node,
   locale,
   onCancelRenameFolder,
   onRenameFolder,
 }: {
-  contentInset: number
-  depthIndent: number
+  contentLeft: number
   node: FolderNode
   locale: AppLocale
   onCancelRenameFolder: () => void
   onRenameFolder: (folderPath: string, nextName: string) => Promise<boolean> | boolean
 }) {
   return (
-    <div style={{ paddingLeft: depthIndent }}>
+    <div style={{ paddingLeft: contentLeft }}>
       <FolderNameInput
         ariaLabel={translate(locale, 'sidebar.folder.name')}
         initialValue={node.name}
         placeholder={translate(locale, 'sidebar.folder.name')}
-        leftInset={contentInset}
+        leftInset={FOLDER_ROW_CONTENT_INSET}
         selectTextOnFocus={true}
         submitOnBlur={true}
         testId="rename-folder-input"
@@ -82,7 +81,7 @@ function FolderCreateRow({
   onCreateFolderSubmit: (value: string) => Promise<boolean>
 }) {
   return (
-    <div data-testid={`folder-create-parent:${node.path}`} style={{ paddingLeft: getFolderDepthIndent(depth + 1) }}>
+    <div data-testid={`folder-create-parent:${node.path}`} style={{ paddingLeft: getFolderContentLeft(depth + 1) }}>
       <FolderNameInput
         ariaLabel={translate(locale, 'sidebar.folder.newName')}
         initialValue=""
@@ -146,6 +145,7 @@ function FolderChildren(options: FolderTreeRowProps) {
     onCreateFolderSubmit,
     onDeleteFolder,
     onOpenMenu,
+    onOpenMenuAtElement,
     onRenameFolder,
     onSelect,
     onStartRenameFolder,
@@ -165,7 +165,7 @@ function FolderChildren(options: FolderTreeRowProps) {
   return (
     <div className="relative" data-testid={`folder-children:${node.path}`}>
       <div
-        className="absolute top-0 bottom-0 bg-border"
+        className="absolute top-0 bottom-0 bg-border/60"
         data-testid={`folder-connector:${node.path}`}
         style={{ left: getFolderConnectorLeft(depth), width: 1 }}
       />
@@ -186,6 +186,7 @@ function FolderChildren(options: FolderTreeRowProps) {
           onCreateFolderSubmit={onCreateFolderSubmit}
           onDeleteFolder={onDeleteFolder}
           onOpenMenu={onOpenMenu}
+          onOpenMenuAtElement={onOpenMenuAtElement}
           onRenameFolder={onRenameFolder}
           onSelect={onSelect}
           onStartRenameFolder={onStartRenameFolder}
@@ -201,10 +202,10 @@ function FolderChildren(options: FolderTreeRowProps) {
       ))}
       {notes.map((entry) => (
         <Button key={entry.path} type="button" variant="ghost" data-testid={`folder-note-row:${entry.path}`}
-          className="h-auto w-full justify-start gap-2 rounded text-left text-[13px] font-medium"
-          style={{ paddingLeft: getFolderDepthIndent(depth + 1) + FOLDER_ROW_CONTENT_INSET, paddingTop: 6, paddingBottom: 6 }}
+          className="h-7 w-full justify-start gap-1.5 rounded-[2px] text-left text-[13px] font-medium hover:bg-muted/60"
+          style={{ paddingLeft: getFolderContentLeft(depth + 1), paddingTop: 0, paddingBottom: 0, paddingRight: 4 }}
           onClick={() => onSelectNote ? onSelectNote(entry) : onSelect({ kind: 'entity', entry })}>
-          <FileText size={17} className="shrink-0" /><span className="truncate">{entry.title}</span>
+          <FileText size={16} className="size-4 shrink-0" /><span className="truncate">{entry.title}</span>
         </Button>
       ))}
     </div>
@@ -246,6 +247,7 @@ export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowP
     onCreateFolderSubmit,
     onDeleteFolder,
     onOpenMenu,
+    onOpenMenuAtElement,
     onRenameFolder,
     onSelect,
     onStartRenameFolder,
@@ -277,11 +279,13 @@ export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowP
       isSelected={isSelected}
       node={node}
       onOpenMenu={onOpenMenu}
+      onOpenMenuAtElement={onOpenMenuAtElement}
       onSelect={selectFolder}
       onStartRenameFolder={canMutateFolder ? handleStartRename : undefined}
       onToggle={() => onToggle(nodeKey)}
       onCanDropNote={onCanDropNote}
       onMoveNoteToFolder={onMoveNoteToFolder}
+      locale={locale}
     />
   )
 
@@ -289,8 +293,7 @@ export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowP
     <>
       {isRenaming && onRenameFolder && onCancelRenameFolder ? (
         <FolderRenameRow
-          contentInset={contentInset}
-          depthIndent={depthIndent}
+          contentLeft={getFolderContentLeft(depth)}
           node={node}
           locale={locale}
           onCancelRenameFolder={onCancelRenameFolder}
@@ -322,6 +325,7 @@ export const FolderTreeRow = memo(function FolderTreeRow(options: FolderTreeRowP
         onCreateFolderSubmit={onCreateFolderSubmit}
         onDeleteFolder={onDeleteFolder}
         onOpenMenu={onOpenMenu}
+        onOpenMenuAtElement={onOpenMenuAtElement}
         onRenameFolder={onRenameFolder}
         onSelect={onSelect}
         onStartRenameFolder={onStartRenameFolder}

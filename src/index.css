@@ -37,6 +37,7 @@
   /* --- Semantic surfaces (light mode) --- */
   --surface-app: #FFFFFF;
   --surface-sidebar: #F7F6F3;
+  --surface-activity: #F0EFEB;
   --surface-panel: #FFFFFF;
   --surface-card: #FFFFFF;
   --surface-popover: #FFFFFF;
@@ -200,6 +201,7 @@
   /* --- Semantic surfaces (dark mode) --- */
   --surface-app: #1F1E1B;
   --surface-sidebar: #191814;
+  --surface-activity: #14130F;
   --surface-panel: #23221F;
   --surface-card: #23221F;
   --surface-popover: #292823;

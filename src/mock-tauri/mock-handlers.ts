@@ -425,6 +425,66 @@ function handleMoveNoteToWorkspace(args: {
   return { new_path: newPath, updated_files: updatedFiles, failed_updates: 0 }
 }
 
+const MOCK_VAULT_ROOT = '/Users/luca/Laputa'
+const MOCK_TREE_FOLDERS = [
+  'config',
+  'areas',
+  'events',
+  'people',
+  'procedures',
+  'projects',
+  'responsibilities',
+  'topics',
+  'views',
+]
+
+function mockVaultRelativePath(path: string, vaultPath?: string): string {
+  const normalized = path.replace(/\\/g, '/')
+  if (typeof vaultPath === 'string' && vaultPath) {
+    const prefix = vaultPath.replace(/\\/g, '/').replace(/\/+$/, '') + '/'
+    if (normalized.startsWith(prefix)) return normalized.slice(prefix.length)
+  }
+  if (normalized.startsWith(MOCK_VAULT_ROOT + '/')) return normalized.slice(MOCK_VAULT_ROOT.length + 1)
+  return normalized.replace(/^\/+/, '')
+}
+
+export function buildMockFolderNodes(entries: { path: string }[], vaultPath?: string): import('../types').FolderNode[] {
+  const hidden = new Set(['type', 'views'])
+  const byPath = new Map<string, import('../types').FolderNode>()
+  const ensure = (folderPath: string): import('../types').FolderNode => {
+    const existing = byPath.get(folderPath)
+    if (existing) return existing
+    const segments = folderPath.split('/').filter(Boolean)
+    const name = segments.pop() ?? ''
+    const parentPath = segments.join('/')
+    const node: import('../types').FolderNode = { name, path: folderPath, children: [] }
+    byPath.set(folderPath, node)
+    if (parentPath) {
+      const parent = ensure(parentPath)
+      if (!parent.children.some((child) => child.path === folderPath)) parent.children.push(node)
+    }
+    return node
+  }
+  for (const folder of MOCK_TREE_FOLDERS) {
+    if (!hidden.has(folder)) ensure(folder)
+  }
+  const roots: import('../types').FolderNode[] = []
+  for (const entry of entries) {
+    const segments = mockVaultRelativePath(entry.path, vaultPath).split('/').filter(Boolean)
+    segments.pop()
+    if (!segments.length || hidden.has(segments[0])) continue
+    ensure(segments.join('/'))
+  }
+  for (const [key, candidate] of byPath) {
+    if (hidden.has(key.split('/')[0])) continue
+    const parentKey = key.split('/').slice(0, -1).join('/')
+    if (parentKey && byPath.has(parentKey)) continue
+    if (!roots.includes(candidate)) roots.push(candidate)
+  }
+  roots.sort((a, b) => a.name.localeCompare(b.name))
+  return roots
+}
+
 export const mockHandlers = {
   read_vault_snapshot: () => MOCK_ENTRIES,
   record_startup_milestone: ({ name, detail }: { name: string; detail?: number | null }) => ({
@@ -434,7 +494,7 @@ export const mockHandlers = {
   }),
   get_startup_trace: () => [],
   list_vault: () => MOCK_ENTRIES,
-  list_vault_folders: () => [],
+  list_vault_folders: (args: { path?: string }) => buildMockFolderNodes(MOCK_ENTRIES, args?.path ?? DEFAULT_MOCK_VAULT_PATH),
   list_views: () => [],
   save_view_cmd: () => {},
   delete_view_cmd: () => {},

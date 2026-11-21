@@ -60,6 +60,7 @@ interface FolderTreeBodyProps
   sectionCollapsed: boolean
   toggleFolder: (path: string) => void
   onOpenMenu: (node: FolderNode, event: ReactMouseEvent<HTMLElement>) => void
+  onOpenMenuAtElement: (node: FolderNode, element: HTMLElement) => void
 }
 
 function vaultRootLabel(vaultRootPath: string, locale: AppLocale): string {
@@ -184,6 +185,7 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
         handleRevealFromMenu,
         handleRenameFromMenu,
         menuRef,
+        openMenuAtElement,
       } = useFolderContextMenu({
         onDeleteFolder,
         folderFileActions,
@@ -239,6 +241,7 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
             onCreateFolderSubmit={handleCreateFolderSubmit}
             onDeleteFolder={onDeleteFolder}
             onOpenMenu={handleOpenMenu}
+            onOpenMenuAtElement={openMenuAtElement}
             onRenameFolder={onRenameFolder}
             onSelect={onSelect}
             onStartRenameFolder={onStartRenameFolder}
@@ -266,7 +269,7 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
     })
 
     function FolderTreeBody(options: FolderTreeBodyProps) {
-      const { notesIndex, onSelectNote, displayedExpanded, displayedFolders, isCreating, locale = 'en', creationParent, onCancelCreateFolder, onCancelRenameFolder, onCreateFolderSubmit, onDeleteFolder, onOpenMenu, onRenameFolder, onSelect, onStartRenameFolder, onCanDropNote, onMoveNoteToFolder, renamingFolderPath, rootPath, sectionCollapsed, selection, toggleFolder } = options
+      const { notesIndex, onSelectNote, displayedExpanded, displayedFolders, isCreating, locale = 'en', creationParent, onCancelCreateFolder, onCancelRenameFolder, onCreateFolderSubmit, onDeleteFolder, onOpenMenu, onOpenMenuAtElement, onRenameFolder, onSelect, onStartRenameFolder, onCanDropNote, onMoveNoteToFolder, renamingFolderPath, rootPath, sectionCollapsed, selection, toggleFolder } = options
   if (sectionCollapsed) return null
 
   return (
@@ -285,6 +288,7 @@ export const FolderTree = memo(function FolderTree(options: FolderTreeProps) {
           onCreateFolderSubmit={onCreateFolderSubmit}
           onDeleteFolder={onDeleteFolder}
           onOpenMenu={onOpenMenu}
+          onOpenMenuAtElement={onOpenMenuAtElement}
           onRenameFolder={onRenameFolder}
           onSelect={onSelect}
           onStartRenameFolder={onStartRenameFolder}

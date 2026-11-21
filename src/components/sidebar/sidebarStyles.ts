@@ -6,8 +6,8 @@ export const SIDEBAR_ITEM_PADDING = {
 } as const
 
 export const SIDEBAR_GROUP_HEADER_PADDING = {
-  regular: '8px 14px 8px 12px',
-  withCount: '8px 8px 8px 12px',
+  regular: '6px 12px 6px 10px',
+  withCount: '6px 8px 6px 10px',
 } as const
 
 export const SIDEBAR_SECTION_CONTENT_PADDING_BOTTOM = 8

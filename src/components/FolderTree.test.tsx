@@ -268,10 +268,13 @@ describe('FolderTree', () => {
     expect(screen.queryByText('projects')).not.toBeInTheDocument()
   })
 
-  it('highlights the selected folder row', () => {
+  it('marks the selected folder row with the neutral selected state', () => {
     const selection: SidebarSelection = { kind: 'folder', path: 'areas' }
     render(<FolderTree folders={mockFolders} selection={selection} onSelect={vi.fn()} />)
-    expect(screen.getByTestId('folder-row:areas').className).toContain('text-primary')
+    const row = screen.getByTestId('folder-row:areas')
+    expect(row).toHaveAttribute('data-selected', 'true')
+    expect(row.className).toContain('bg-muted')
+    expect(row.className).not.toContain('var(--accent-blue-light)')
   })
 
   it('opens the create-folder input from the header action', () => {
@@ -411,7 +414,8 @@ describe('FolderTree', () => {
     expect(onStartRenameFolder).toHaveBeenCalledWith('projects', undefined)
   })
 
-  it('keeps rename and delete out of row hover actions', () => {
+  it('offers rename and more-menu row actions but keeps delete out of the row', async () => {
+    const onStartRenameFolder = vi.fn()
     render(
       <FolderTree
         folders={mockFolders}
@@ -419,26 +423,47 @@ describe('FolderTree', () => {
         onSelect={vi.fn()}
         onDeleteFolder={vi.fn()}
         onRenameFolder={vi.fn().mockResolvedValue(true)}
-        onStartRenameFolder={vi.fn()}
+        onStartRenameFolder={onStartRenameFolder}
         onCancelRenameFolder={vi.fn()}
       />,
     )
 
-    expect(screen.queryByTestId('rename-folder-btn:projects')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('rename-folder-btn:projects'))
+    expect(onStartRenameFolder).toHaveBeenCalledWith('projects', undefined)
+
     expect(screen.queryByTestId('delete-folder-btn:projects')).not.toBeInTheDocument()
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('folder-more-btn:projects'))
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId('folder-context-menu')).toBeVisible()
   })
 
-  it('does not render folder-level disclosure buttons', () => {
-    render(<FolderTree folders={mockFolders} selection={defaultSelection} onSelect={vi.fn()} />)
+  it('renders disclosure chevrons only for branches and toggles without selecting', () => {
+    const onSelect = vi.fn()
+    render(<FolderTree folders={mockFolders} selection={defaultSelection} onSelect={onSelect} />)
 
-    const leafRowContainer = screen.getByTestId('folder-row:areas').parentElement
-    const parentRowContainer = screen.getByTestId('folder-row:projects').parentElement
+    const branchToggle = screen.getByTestId('folder-disclosure:projects')
+    expect(branchToggle).toHaveAttribute('aria-label', 'Expand projects')
+    expect(branchToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(within(screen.getByTestId('folder-row:areas').parentElement as HTMLElement).queryByTestId('folder-disclosure:areas')).not.toBeInTheDocument()
 
-    expect(leafRowContainer).not.toBeNull()
-    expect(parentRowContainer).not.toBeNull()
-    expect(within(leafRowContainer as HTMLElement).queryAllByRole('button')).toHaveLength(1)
-    expect(within(parentRowContainer as HTMLElement).queryAllByRole('button')).toHaveLength(1)
-    expect(screen.queryByLabelText('Expand projects')).not.toBeInTheDocument()
+    fireEvent.click(branchToggle)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(screen.getByText('laputa')).toBeInTheDocument()
+    expect(screen.getByTestId('folder-disclosure:projects')).toHaveAttribute('aria-label', 'Collapse projects')
+
+    fireEvent.click(screen.getByTestId('folder-disclosure:projects'))
+    expect(screen.queryByText('laputa')).not.toBeInTheDocument()
+  })
+
+  it('uses compact rows with the 16px depth step', () => {
+    render(<FolderTree folders={mockFolders} selection={defaultSelection} onSelect={vi.fn()} vaultRootPath={vaultRootPath} />)
+
+    expect(FOLDER_ROW_NESTING_INDENT).toBe(16)
+    expect(screen.getByTestId('folder-row:projects').className).toContain('h-7')
+    expect(screen.getByTestId('folder-row:projects').parentElement).toHaveStyle({ paddingLeft: `${FOLDER_ROW_NESTING_INDENT}px` })
   })
 
   it('aligns nested folders with the parent folder name and centers connectors on parent icons', () => {
@@ -767,6 +792,7 @@ describe('FolderTree', () => {
       />,
     )
 
+    expect(screen.getByTestId('folder-more-btn:')).toBeInTheDocument()
     expect(screen.queryByTestId('rename-folder-btn:')).not.toBeInTheDocument()
     expect(screen.queryByTestId('delete-folder-btn:')).not.toBeInTheDocument()
 
@@ -776,6 +802,34 @@ describe('FolderTree', () => {
     expect(screen.getByTestId('copy-folder-path-menu-item')).toBeInTheDocument()
     expect(screen.queryByText('Rename folder...')).not.toBeInTheDocument()
     expect(screen.queryByTestId('delete-folder-menu-item')).not.toBeInTheDocument()
+  })
+
+  it('keeps mounted non-default folder rows out of destructive row actions', () => {
+    const teamRoot = '/Users/luca/Team'
+    const folders: FolderNode[] = [
+      {
+        name: 'Team',
+        path: '',
+        rootPath: teamRoot,
+        children: [{ name: 'projects', path: 'projects', rootPath: teamRoot, children: [] }],
+      },
+    ]
+
+    render(
+      <FolderTree
+        folders={folders}
+        selection={defaultSelection}
+        onSelect={vi.fn()}
+        onRenameFolder={vi.fn().mockResolvedValue(true)}
+        onStartRenameFolder={vi.fn()}
+        onCancelRenameFolder={vi.fn()}
+        vaultRootPath={vaultRootPath}
+      />,
+    )
+
+    expect(screen.getByTestId('folder-more-btn:projects')).toBeInTheDocument()
+    expect(screen.queryByTestId('rename-folder-btn:projects')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('delete-folder-btn:projects')).not.toBeInTheDocument()
   })
 
   it('moves a dragged note onto an eligible folder row', () => {

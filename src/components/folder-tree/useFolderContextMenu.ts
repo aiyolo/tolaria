@@ -63,12 +63,21 @@ export function useFolderContextMenu({
 
   const closeContextMenu = useCallback(() => setContextMenu(null), [])
 
+  const openMenuAt = useCallback((node: FolderNode, anchor: { x: number; y: number }) => {
+    setContextMenu({ target: { path: node.path, rootPath: node.rootPath }, ...anchor })
+  }, [])
+
+  const openMenuAtElement = useCallback((node: FolderNode, element: HTMLElement) => {
+    const rect = element.getBoundingClientRect()
+    openMenuAt(node, toMenuAnchor({ clientX: rect.right, clientY: rect.bottom }))
+  }, [openMenuAt])
+
   const handleOpenMenu = useCallback((node: FolderNode, event: ReactMouseEvent<HTMLElement>) => {
     event.preventDefault()
     event.stopPropagation()
     const anchor = toMenuAnchor(event)
-    setContextMenu({ target: { path: node.path, rootPath: node.rootPath }, ...anchor })
-  }, [])
+    openMenuAt(node, anchor)
+  }, [openMenuAt])
 
   const handleCreateNoteFromMenu = useCallback((folderPath: string, rootPath?: string) => {
     closeContextMenu()
@@ -119,5 +128,6 @@ export function useFolderContextMenu({
     handleRevealFromMenu,
     handleRenameFromMenu,
     menuRef,
+    openMenuAtElement,
   }
 }
