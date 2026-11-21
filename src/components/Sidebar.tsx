@@ -710,13 +710,12 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
             variant="ghost"
             type="button"
             onClick={props.onSearch}
-            aria-label={translate(locale, 'sidebar.searchUnified')}
+            aria-label={translate(locale, 'search.filePlaceholder')}
             className="sidebar-search-trigger"
             data-testid="sidebar-search-trigger"
           >
             <MagnifyingGlass size={16} />
-            <span className="sidebar-search-placeholder">{translate(locale, 'sidebar.searchUnified')}</span>
-            <kbd className="sidebar-search-shortcut">Ctrl+Shift+F</kbd>
+            <span className="sidebar-search-placeholder">{translate(locale, 'search.filePlaceholder')}</span>
           </Button>
         )}
       </div>

@@ -602,7 +602,9 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   } = notes
   const [searchReturnPath, setSearchReturnPath] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [fileSearchQuery, setFileSearchQuery] = useState('')
   const handleSearchQueryChange = useCallback((query: string) => setSearchQuery(query), [])
+  const handleFileSearchQueryChange = useCallback((query: string) => setFileSearchQuery(query), [])
   const handleSearchSelectNote = useCallback(async (entry: VaultEntry) => {
     await handleSelectNote(entry)
     setSearchReturnPath(entry.path)
@@ -1251,7 +1253,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     || effectiveShowAIChat
     || dialogs.showSettings
     || dialogs.showCloneVault
-    || dialogs.showSearch
+    || dialogs.showFileSearch
     || dialogs.showConflictResolver
     || dialogs.showCreateViewDialog
     || noteRetargetingUi.isDialogOpen
@@ -1636,6 +1638,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                   <SearchPanel
                     open={true}
                     layout="sidebar"
+                    mode="text"
                     vaultPath={resolvedPath}
                     entries={visibleEntries}
                     onSelectNote={handleSearchSelectNote}
@@ -1645,7 +1648,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                     locale={appLocale}
                   />
                 ) : (
-                  <Sidebar entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={openSearchView} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
+                  <Sidebar entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={dialogs.openFileSearch} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
                 )}
               </div>
             ) : null}
@@ -1778,6 +1781,17 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
           aiPromptTargetId={quickPromptTarget.id}
           locale={appLocale}
           onClose={dialogs.closeCommandPalette}
+        />
+        <SearchPanel
+          open={dialogs.showFileSearch}
+          mode="file"
+          vaultPath={resolvedPath}
+          entries={visibleEntries}
+          onSelectNote={notes.handleSelectNote}
+          onClose={dialogs.closeFileSearch}
+          initialQuery={fileSearchQuery}
+          onQueryChange={handleFileSearchQueryChange}
+          locale={appLocale}
         />
         <CreateTypeDialog open={dialogs.showCreateTypeDialog} onClose={dialogs.closeCreateType} onCreate={handleCreateType} />
         <NoteRetargetingDialogs

@@ -651,6 +651,38 @@ describe('SearchPanel', () => {
     expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument()
   })
 
+  it('renders file search as a title-only centered dialog', async () => {
+    mockSearchResults([API_SEARCH_RESULT])
+    render(
+      <SearchPanel open={true} mode="file" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+
+    const input = screen.getByPlaceholderText('Search files by name...')
+    expect(screen.queryByTestId('search-type-filter')).not.toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'api' } })
+    await waitFor(() => expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument())
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+  })
+
+  it('matches the filename without invoking body search', async () => {
+    render(
+      <SearchPanel open mode="file" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+    fireEvent.change(screen.getByPlaceholderText('Search files by name...'), { target: { value: 'ai-apis.md' } })
+    expect(await screen.findByText('How to Design AI-first APIs')).toBeInTheDocument()
+    expect(mockInvokeFn).not.toHaveBeenCalled()
+  })
+
+  it('does not show content-only matches in file search', async () => {
+    mockSearchResults([{ ...API_SEARCH_RESULT, snippet: 'secret internal body text' }])
+    render(
+      <SearchPanel open={true} mode="file" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+
+    fireEvent.change(screen.getByPlaceholderText('Search files by name...'), { target: { value: 'secret' } })
+    await waitFor(() => expect(screen.getByText('No results found')).toBeInTheDocument())
+  })
+
   it('renders a docked sidebar search view without modal chrome', () => {
     const { container } = render(
       <SearchPanel open={true} layout="sidebar" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,

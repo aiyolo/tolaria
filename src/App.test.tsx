@@ -31,19 +31,19 @@ if (typeof Element.prototype.getAnimations !== "function") {
 }
 
 describe("App", () => {
-	it("opens full-text search from the sidebar", async () => {
+	it("opens file search in a centered dialog from the sidebar", async () => {
 		render(<App />);
-		await screen.findByRole("button", { name: "Search notes or content..." });
+		await screen.findByRole("button", { name: "Search files by name..." });
 		const agent = createAgent();
-		const search = agent.snapshot().find((entry) => entry.label === "Search notes or content..." && !entry.offPage);
+		const search = agent.snapshot().find((entry) => entry.label === "Search files by name..." && !entry.offPage);
 		expect(search?.actions).toContain("press");
 		await act(async () => {
-			const result = await agent.act({ steps: [{ ref: "Search notes or content...", action: "press" }] });
+			const result = await agent.act({ steps: [{ ref: "Search files by name...", action: "press" }] });
 			expect(result.ok).toBe(true);
 		});
-		expect(await screen.findByPlaceholderText("Search in all notes...")).toBeInTheDocument();
-		expect(screen.getByTestId("sidebar-search-panel")).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Close search" })).not.toBeInTheDocument();
+		expect(await screen.findByPlaceholderText("Search files by name...")).toBeInTheDocument();
+		expect(screen.queryByTestId("sidebar-search-panel")).not.toBeInTheDocument();
+		expect(document.querySelector(".fixed")).not.toBeNull();
 	});
 
 	it("switches the sidebar between files and search from titlebar view events", async () => {

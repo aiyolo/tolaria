@@ -51,6 +51,7 @@
   "sidebar.view.files": "文件",
   "sidebar.view.search": "搜索",
   "search.placeholder": "搜索所有笔记正文…",
+  "search.filePlaceholder": "按名称搜索文件…",
   "search.close": "关闭搜索",
   "search.idleTitle": "搜索所有笔记正文",
   "search.idleHint": "Enter 打开 · Esc 关闭 · ↑↓ 选择",

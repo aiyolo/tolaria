@@ -25,6 +25,7 @@ interface SearchPanelProps {
   initialQuery?: string
   onQueryChange?: (query: string) => void
   layout?: 'dialog' | 'sidebar'
+  mode?: 'all' | 'file' | 'text'
   locale?: AppLocale
 }
 
@@ -337,14 +338,14 @@ function useSearchKeyboard({
   })
 }
 
-function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onClose, initialQuery = '', onQueryChange, layout = 'dialog' }: SearchPanelProps) {
+function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onClose, initialQuery = '', onQueryChange, layout = 'dialog', mode = 'all' }: SearchPanelProps) {
   const searchVaultPaths = useMemo(() => searchVaultPathsForEntries(entries, vaultPath), [entries, vaultPath])
   const { query, setQuery, results, selectedIndex, setSelectedIndex, loading, elapsedMs } = useUnifiedSearch(
     searchVaultPaths,
-    open,
+    open && mode !== 'file',
     initialQuery,
   )
-  const [scope, setScope] = useState<SearchScope>('all')
+  const [scope, setScope] = useState<SearchScope>(mode === 'file' ? 'title' : mode === 'text' ? 'content' : 'all')
   const [typeFilter, setTypeFilter] = useState('all')
 
   useEffect(() => {
@@ -361,14 +362,28 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
     const types = [...new Set(entries.map((entry) => entry.isA).filter((type): type is string => Boolean(type)))]
     return types.sort((a, b) => a.localeCompare(b))
   }, [entries])
+  const fileResults = useMemo<SearchResult[]>(() => {
+    if (mode !== 'file' || !query.trim()) return []
+    return entries.filter((entry) => {
+      const name = `${entry.title}\n${entry.filename}`.toLocaleLowerCase()
+      return queryParts.include.every((term) => name.includes(term))
+        && queryParts.exclude.every((term) => !name.includes(term))
+    }).map((entry) => ({
+      path: entry.path,
+      title: entry.title,
+      snippet: '',
+      score: 1,
+      noteType: entry.isA,
+    }))
+  }, [entries, mode, query, queryParts])
   const filteredResults = useMemo(
-    () =>
+    () => mode === 'file' ? fileResults :
       results.filter((result) => {
         const entry = entryLookup.get(result.path)
         if (typeFilter !== 'all' && entry?.isA !== typeFilter) return false
         return matchesSearchScope(result, entry, queryParts, scope)
       }),
-    [entryLookup, queryParts, results, scope, typeFilter],
+    [entryLookup, fileResults, mode, queryParts, results, scope, typeFilter],
   )
 
   const inputRef = useRef<HTMLInputElement>(null)
@@ -422,7 +437,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
     query,
     queryParts,
     results: filteredResults,
-    totalResults: results.length,
+    totalResults: mode === 'file' ? fileResults.length : results.length,
     scope,
     setScope,
     typeFilter,
@@ -435,7 +450,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   }
 }
 
-export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, initialQuery, onQueryChange, layout = 'dialog', locale = 'en' }: SearchPanelProps) {
+export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, initialQuery, onQueryChange, layout = 'dialog', mode = 'all', locale = 'en' }: SearchPanelProps) {
   const dateDisplayFormat = useDateDisplayFormat()
   const rootRef = useRef<HTMLDivElement>(null)
   const {
@@ -468,6 +483,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
         initialQuery,
         onQueryChange,
         layout,
+        mode,
       })
       const handleResultHover = useCallback(
         (index: number, event: React.MouseEvent<HTMLDivElement>) => {
@@ -475,6 +491,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
         },
         [setSelectedIndex],
       )
+      const searchPlaceholder = mode === 'file' ? translate(locale, 'search.filePlaceholder') : translate(locale, 'search.placeholder')
 
       useEffect(() => {
         if (!open) return
@@ -494,16 +511,18 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       if (layout === 'sidebar') {
         return (
           <div data-testid="sidebar-search-panel" className="flex h-full min-h-0 flex-col bg-[var(--surface-sidebar)]">
-            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} compact />
-            <SearchFilterBar
-              locale={locale}
-              scope={scope}
-              onScopeChange={setScope}
-              typeFilter={typeFilter}
-              onTypeFilterChange={setTypeFilter}
-              typeOptions={typeOptions}
-              compact
-            />
+            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} placeholder={searchPlaceholder} compact />
+            {mode !== 'file' && (
+              <SearchFilterBar
+                locale={locale}
+                scope={scope}
+                onScopeChange={setScope}
+                typeFilter={typeFilter}
+                onTypeFilterChange={setTypeFilter}
+                typeOptions={typeOptions}
+                compact
+              />
+            )}
             <SearchContent
               query={query}
               queryParts={queryParts}
@@ -521,6 +540,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               onSelect={handleSelect}
               onHover={handleResultHover}
               compact
+              fileOnly={mode === 'file'}
             />
             <SearchFooter locale={locale} />
           </div>
@@ -536,15 +556,17 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
             onClick={onClose}
           />
           <div className="relative z-10 flex max-h-[76vh] w-[720px] max-w-[94vw] flex-col self-start overflow-hidden rounded-xl border border-[var(--border-dialog)] bg-popover shadow-[0_8px_32px_var(--shadow-dialog)]">
-            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} />
-            <SearchFilterBar
-              locale={locale}
-              scope={scope}
-              onScopeChange={setScope}
-              typeFilter={typeFilter}
-              onTypeFilterChange={setTypeFilter}
-              typeOptions={typeOptions}
-            />
+            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} placeholder={searchPlaceholder} />
+            {mode !== 'file' && (
+              <SearchFilterBar
+                locale={locale}
+                scope={scope}
+                onScopeChange={setScope}
+                typeFilter={typeFilter}
+                onTypeFilterChange={setTypeFilter}
+                typeOptions={typeOptions}
+              />
+            )}
             <SearchContent
               query={query}
               queryParts={queryParts}
@@ -561,6 +583,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               listRef={listRef}
               onSelect={handleSelect}
               onHover={handleResultHover}
+              fileOnly={mode === 'file'}
             />
             <SearchFooter locale={locale} />
           </div>
@@ -575,10 +598,11 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       onClear: () => void
       locale: AppLocale
       compact?: boolean
+      placeholder?: string
     }
 
     const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-      { query, loading, onChange, onClear, locale, compact = false },
+      { query, loading, onChange, onClear, locale, compact = false, placeholder },
       ref,
     ) {
         return (
@@ -598,8 +622,8 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               ref={ref}
               className={cn('flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground', compact && 'text-[13px]')}
               type="text"
-              placeholder={translate(locale, 'search.placeholder')}
-              aria-label={translate(locale, 'search.placeholder')}
+              placeholder={placeholder ?? translate(locale, 'search.placeholder')}
+              aria-label={placeholder ?? translate(locale, 'search.placeholder')}
               value={query}
             onChange={(e) => onChange(e.target.value)}
             />
@@ -722,6 +746,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       onSelect: (result: SearchResult) => void
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
       compact?: boolean
+      fileOnly?: boolean
     }
 
     interface SearchResultRowProps {
@@ -735,6 +760,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       terms: string[]
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
       compact?: boolean
+      fileOnly?: boolean
     }
 
     interface SearchResultPresentation {
@@ -790,7 +816,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
     }
 
     function SearchResultRow(options: SearchResultRowProps) {
-      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, terms, onHover, compact = false } = options
+      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, terms, onHover, compact = false, fileOnly = false } = options
       const presentation = resolveSearchResultPresentation({
         result,
         entry,
@@ -822,8 +848,8 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
             <SearchResultTypeLabel noteType={compact ? null : presentation.noteType} />
             {!compact && <WorkspaceInitialsBadge workspace={presentation.workspace} testId="search-result-workspace-badge" />}
           </div>
-          <SearchResultSnippet snippet={presentation.snippet} terms={terms} />
-          <SearchResultSubtitle subtitle={presentation.subtitle} />
+          {!fileOnly && <SearchResultSnippet snippet={presentation.snippet} terms={terms} />}
+          {!fileOnly && <SearchResultSubtitle subtitle={presentation.subtitle} />}
         </ListboxItem>
       )
     }
@@ -908,12 +934,13 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
         onSelect,
         onHover,
         compact = false,
+        fileOnly = false,
   } = options
   const hasQuery = query.trim().length > 0
   const hasResults = results.length > 0
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      {!hasQuery && <SearchIdleMessage locale={locale} />}
+      {!hasQuery && (fileOnly ? <div className="px-4 py-10 text-center text-[13px] text-muted-foreground">{translate(locale, 'search.filePlaceholder')}</div> : <SearchIdleMessage locale={locale} />)}
       {hasQuery && !hasResults && loading && <SearchLoadingMessage locale={locale} />}
       {hasQuery && !hasResults && !loading && <SearchNoResultsMessage locale={locale} />}
       {hasResults && (
@@ -942,6 +969,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
                 terms={queryParts.include}
                 onHover={onHover}
                 compact={compact}
+                fileOnly={fileOnly}
               />
             ))}
           </Listbox>

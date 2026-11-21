@@ -9,6 +9,7 @@ export function useDialogs() {
   const [showSettings, setShowSettings] = useState(false)
   const [showCloneVault, setShowCloneVault] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
+  const [showFileSearch, setShowFileSearch] = useState(false)
   const [showConflictResolver, setShowConflictResolver] = useState(false)
   const [showCreateViewDialog, setShowCreateViewDialog] = useState(false)
   const [editingView, setEditingView] = useState<{ filename: string; definition: ViewDefinition; rootPath?: string } | null>(null)
@@ -28,6 +29,8 @@ export function useDialogs() {
   const toggleAIChat = useCallback(() => setShowAIChat((c) => !c), [])
   const openSearch = useCallback(() => setShowSearch(true), [])
   const closeSearch = useCallback(() => setShowSearch(false), [])
+  const openFileSearch = useCallback(() => setShowFileSearch(true), [])
+  const closeFileSearch = useCallback(() => setShowFileSearch(false), [])
   const openConflictResolver = useCallback(() => setShowConflictResolver(true), [])
   const closeConflictResolver = useCallback(() => setShowConflictResolver(false), [])
   const openCreateView = useCallback(() => { setEditingView(null); setShowCreateViewDialog(true) }, [])
@@ -45,6 +48,7 @@ export function useDialogs() {
     showSettings, openSettings, closeSettings,
     showCloneVault, openCloneVault, closeCloneVault,
     showSearch, openSearch, closeSearch,
+    showFileSearch, openFileSearch, closeFileSearch,
     showConflictResolver, openConflictResolver, closeConflictResolver,
     showCreateViewDialog, openCreateView, closeCreateView, editingView, openEditView,
   }

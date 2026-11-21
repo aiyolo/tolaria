@@ -51,6 +51,7 @@
   "sidebar.view.files": "Files",
   "sidebar.view.search": "Search",
   "search.placeholder": "Search in all notes...",
+  "search.filePlaceholder": "Search files by name...",
   "search.close": "Close search",
   "search.idleTitle": "Search across all note contents",
   "search.idleHint": "Enter to open · Esc to close",
