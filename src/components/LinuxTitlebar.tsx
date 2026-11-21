@@ -1,7 +1,6 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, FolderSimple, MagnifyingGlass, SidebarSimple } from '@phosphor-icons/react'
-import { Toggle, ToggleGroup, ToggleIcon } from '@ui-sdk/react/toggle'
+import { ArrowLeft, ArrowRight, SidebarSimple } from '@phosphor-icons/react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { useDragRegion } from '../hooks/useDragRegion'
@@ -10,6 +9,7 @@ import { shouldUseCustomWindowChrome } from '../utils/platform'
 import { dispatchSidebarView, readSidebarView, type SidebarView } from '../utils/sidebarViewEvents'
 import { cleanupTauriEventListener } from '../utils/tauriEventCleanup'
 import { Button } from './ui/button'
+import { SidebarViewSwitcher } from './SidebarViewSwitcher'
 
 export const LINUX_TITLEBAR_HEIGHT = 32
 
@@ -91,24 +91,7 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
             <SidebarSimple size={16} weight="regular" />
           </TitlebarIconButton>
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
-          <ToggleGroup
-            value={[chromeState.sidebarView]}
-            onValueChange={(value) => {
-              const next = value[0]
-              if (next === 'files' || next === 'search') handleSidebarViewChange(next)
-            }}
-            aria-label={translate(locale, 'sidebar.view.switcher')}
-            deselectable={false}
-            className="flex items-center gap-0.5"
-            data-no-drag
-          >
-            <Toggle value="files" aria-label={translate(locale, 'sidebar.view.files')} className={TITLEBAR_TOGGLE_CLASS}>
-              <ToggleIcon><FolderSimple size={16} weight="regular" /></ToggleIcon>
-            </Toggle>
-            <Toggle value="search" aria-label={translate(locale, 'sidebar.view.search')} className={TITLEBAR_TOGGLE_CLASS}>
-              <ToggleIcon><MagnifyingGlass size={16} weight="regular" /></ToggleIcon>
-            </Toggle>
-          </ToggleGroup>
+          <SidebarViewSwitcher view={chromeState.sidebarView} onViewChange={handleSidebarViewChange} locale={locale} />
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
           <TitlebarIconButton
             locale={locale}
@@ -136,8 +119,6 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
 function dispatchTitlebarCommand(command: string): void {
   window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: command }))
 }
-
-const TITLEBAR_TOGGLE_CLASS = 'h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[pressed]:bg-foreground/10 data-[pressed]:text-foreground'
 
 function TitlebarIconButton({
   locale,

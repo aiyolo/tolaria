@@ -1,9 +1,10 @@
-export type SidebarView = 'files' | 'search'
+export type SidebarView = 'files' | 'search' | 'tags'
 
 export const SIDEBAR_VIEW_EVENT = 'tolaria:sidebar-view'
 
 export function readSidebarView(): SidebarView {
-  return document.body.dataset.sidebarView === 'search' ? 'search' : 'files'
+  const view = document.body.dataset.sidebarView
+  return view === 'search' || view === 'tags' ? view : 'files'
 }
 
 export function dispatchSidebarView(view: SidebarView): void {

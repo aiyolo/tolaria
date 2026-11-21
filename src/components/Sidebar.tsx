@@ -66,6 +66,7 @@ interface SidebarProps {
   locale?: AppLocale
   onSearch?: () => void
   loading?: boolean
+  view?: 'files' | 'tags'
 }
 
 interface SidebarNavigationProps
@@ -100,6 +101,7 @@ interface SidebarNavigationProps
   | 'onCreateNewType'
   | 'locale'
   | 'loading'
+  | 'view'
 > {
   activeCount: number
   archivedCount: number
@@ -463,9 +465,9 @@ function SidebarViewAndTypeNavigation(props: SidebarNavigationProps) {
 function SidebarNavigation(props: SidebarNavigationProps) {
   return (
     <nav className="flex-1 overflow-y-auto">
-      <SidebarTopNavigation {...props} />
-      <SidebarViewAndTypeNavigation {...props} />
-      <SidebarFoldersNavigation
+      {props.view !== 'files' && <SidebarTopNavigation {...props} />}
+      {props.view !== 'files' && <SidebarViewAndTypeNavigation {...props} />}
+      {props.view !== 'tags' && <SidebarFoldersNavigation
         entries={props.entries}
         onSelectNote={props.onSelectNote}
         loading={props.loading}
@@ -485,7 +487,7 @@ function SidebarNavigation(props: SidebarNavigationProps) {
         groupCollapsed={props.groupCollapsed}
         toggleGroup={props.toggleGroup}
         locale={props.locale}
-      />
+      />}
     </nav>
   )
 }
@@ -616,6 +618,7 @@ function SidebarRuntimeNavigation({
 }) {
   return (
     <SidebarNavigation
+      view={props.view}
       onSelectNote={props.onSelectNote}
       entries={props.entries}
       selection={props.selection}
@@ -705,7 +708,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         </div>
       )}
       <div className="sidebar-quick-open sidebar-search-dock">
-        {props.onSearch && (
+        {props.onSearch && props.view !== 'tags' && (
           <Button
             variant="ghost"
             type="button"

@@ -25,6 +25,8 @@ import { SearchPanel } from './components/SearchPanel'
 import { NoteTabBar } from './components/NoteTabBar'
 import { SettingsPanel } from './components/SettingsPanel'
 import { Sidebar } from './components/Sidebar'
+import { SidebarViewSwitcher } from './components/SidebarViewSwitcher'
+import { shouldUseCustomWindowChrome } from './utils/platform'
 import { StartupScreen } from './components/StartupScreen'
 import { StartupShellFallback } from './components/StartupShellFallback'
 import { StatusBar } from './components/StatusBar'
@@ -601,6 +603,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     setTabs: setNoteTabs,
   } = notes
   const [searchReturnPath, setSearchReturnPath] = useState<string | null>(null)
+  const [sidebarView, setSidebarView] = useState<SidebarView>('files')
   const [searchQuery, setSearchQuery] = useState('')
   const [fileSearchQuery, setFileSearchQuery] = useState('')
   const handleSearchQueryChange = useCallback((query: string) => setSearchQuery(query), [])
@@ -1170,7 +1173,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   })
   useEffect(() => {
     document.body.dataset.sidebarVisible = sidebarVisible ? 'true' : 'false'
-    document.body.dataset.sidebarView = dialogs.showSearch ? 'search' : 'files'
+    document.body.dataset.sidebarView = sidebarView
     document.body.dataset.canGoBack = canGoBack ? 'true' : 'false'
     document.body.dataset.canGoForward = canGoForward ? 'true' : 'false'
     return () => {
@@ -1179,19 +1182,17 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
       delete document.body.dataset.canGoBack
       delete document.body.dataset.canGoForward
     }
-  }, [canGoBack, canGoForward, dialogs.showSearch, sidebarVisible])
-  const { openSearch: openSearchDialog, closeSearch: closeSearchDialog } = dialogs
+  }, [canGoBack, canGoForward, sidebarView, sidebarVisible])
   const handleSidebarViewChange = useCallback((view: SidebarView) => {
-    if (view === 'search') openSearchDialog()
-    else closeSearchDialog()
+    setSidebarView(view)
     handleSetViewMode('all')
-  }, [closeSearchDialog, handleSetViewMode, openSearchDialog])
+  }, [handleSetViewMode, setSidebarView])
   const openSearchView = useCallback(() => handleSidebarViewChange('search'), [handleSidebarViewChange])
 
   useEffect(() => {
     const handleSidebarViewEvent = (event: Event) => {
       const view = (event as CustomEvent<SidebarView>).detail
-      if (view === 'files' || view === 'search') handleSidebarViewChange(view)
+      if (view === 'files' || view === 'search' || view === 'tags') handleSidebarViewChange(view)
     }
     window.addEventListener(SIDEBAR_VIEW_EVENT, handleSidebarViewEvent)
     return () => window.removeEventListener(SIDEBAR_VIEW_EVENT, handleSidebarViewEvent)
@@ -1634,7 +1635,12 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
           <TwoColumnWorkspace
             sidebar={sidebarVisible ? (
               <div className={`app__sidebar${settings.theme_mode === 'hybrid' ? ' dark' : ''}`} data-theme={settings.theme_mode === 'hybrid' ? 'dark' : undefined}>
-                {dialogs.showSearch ? (
+                {!shouldUseCustomWindowChrome() && (
+                  <div className="app__sidebar-views border-b border-border px-3 py-1">
+                    <SidebarViewSwitcher view={sidebarView} onViewChange={handleSidebarViewChange} locale={appLocale} />
+                  </div>
+                )}
+                {sidebarView === 'search' ? (
                   <SearchPanel
                     open={true}
                     layout="sidebar"
@@ -1648,7 +1654,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                     locale={appLocale}
                   />
                 ) : (
-                  <Sidebar entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={dialogs.openFileSearch} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
+                  <Sidebar view={sidebarView === 'tags' ? 'tags' : 'files'} entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={dialogs.openFileSearch} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
                 )}
               </div>
             ) : null}
@@ -1659,7 +1665,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                   activeTabPath={notes.activeTabPath}
                   onSelectTab={notes.handleSwitchTab}
                   onCloseTab={notes.closeTab}
-                  onReturnToSearch={searchReturnPath && notes.activeTabPath === searchReturnPath && !dialogs.showSearch ? openSearchView : undefined}
+                  onReturnToSearch={searchReturnPath && notes.activeTabPath === searchReturnPath && sidebarView !== 'search' ? openSearchView : undefined}
                   returnToSearchLabel={translate(appLocale, 'search.returnToResults')}
                   locale={appLocale}
                 />

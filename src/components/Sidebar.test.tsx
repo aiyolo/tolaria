@@ -11,6 +11,21 @@ import {
 } from "./Sidebar.testUtils";
 
 describe("Sidebar", () => {
+	it("puts folders directly below file search in the files view", () => {
+		renderSidebar({ view: "files", vaultRootPath: "/vault", onSearch: vi.fn() });
+		expect(screen.getByText("FOLDERS")).toBeInTheDocument();
+		expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
+		expect(screen.queryByText("Projects")).not.toBeInTheDocument();
+		expect(screen.queryByText("All Notes")).not.toBeInTheDocument();
+	});
+
+	it("keeps classification navigation separate from the folder tree", () => {
+		renderSidebar({ view: "tags", vaultRootPath: "/vault", onSearch: vi.fn() });
+		expect(screen.getByText("Projects")).toBeInTheDocument();
+		expect(screen.getByText("All Notes")).toBeInTheDocument();
+		expect(screen.queryByText("FOLDERS")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("sidebar-search-trigger")).not.toBeInTheDocument();
+	});
 	it("opens a root folder note through the sidebar callback", () => {
 		const note = buildSidebarEntry({ path: "/vault/root.md", filename: "root.md", title: "Root note" });
 		const onSelectNote = vi.fn();

@@ -149,6 +149,7 @@ body.mac-chrome.mac-chrome-fullscreen {
   flex: 1;
 }
 
+.app__sidebar > .app__sidebar-views,
 .app__sidebar > .sidebar-workspace-name,
 .app__sidebar > .sidebar-quick-open {
   flex: 0 0 auto;

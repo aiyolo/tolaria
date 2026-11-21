@@ -46,9 +46,27 @@ describe("App", () => {
 		expect(document.querySelector(".fixed")).not.toBeNull();
 	});
 
+	it("keeps folders and classifications in separate sidebar views", async () => {
+		render(<App />);
+		await screen.findByTestId("sidebar-search-trigger");
+		expect(screen.getByText("FOLDERS")).toBeInTheDocument();
+		expect(screen.queryByText("All Notes")).not.toBeInTheDocument();
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "tags" }));
+		});
+		expect(await screen.findByText("All Notes")).toBeInTheDocument();
+		expect(screen.queryByText("FOLDERS")).not.toBeInTheDocument();
+		expect(document.body.dataset.sidebarView).toBe("tags");
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "files" }));
+		});
+		expect(await screen.findByText("FOLDERS")).toBeInTheDocument();
+		expect(screen.queryByText("All Notes")).not.toBeInTheDocument();
+	});
+
 	it("switches the sidebar between files and search from titlebar view events", async () => {
 		render(<App />);
-		await screen.findByText("All Notes");
+		await screen.findByTestId("sidebar-search-trigger");
 
 		act(() => {
 			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "search" }));
@@ -61,13 +79,13 @@ describe("App", () => {
 			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "files" }));
 		});
 
-		expect(await screen.findByText("All Notes")).toBeInTheDocument();
+		expect(await screen.findByTestId("sidebar-search-trigger")).toBeInTheDocument();
 		expect(document.body.dataset.sidebarView).toBe("files");
 	});
 
 	it("toggles the sidebar from the titlebar command event", async () => {
 		render(<App />);
-		await screen.findByText("All Notes");
+		await screen.findByTestId("sidebar-search-trigger");
 		expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
 
 		act(() => {
@@ -91,7 +109,7 @@ describe("App", () => {
 
 	it("shows the workspace name without a decorative letter icon", async () => {
 		render(<App />);
-		await screen.findByText("All Notes");
+		await screen.findByTestId("sidebar-search-trigger");
 		expect(document.querySelector(".sidebar-workspace-name")).toHaveTextContent("vault");
 		expect(document.querySelector(".sidebar-workspace-name__icon")).toBeNull();
 	});
@@ -99,7 +117,7 @@ describe("App", () => {
 	it("renders the four-panel layout", async () => {
 		render(<App />);
 		expect(
-			await screen.findByText("All Notes", {}, { timeout: 5000 }),
+			await screen.findByTestId("sidebar-search-trigger", {}, { timeout: 5000 }),
 		).toBeInTheDocument();
 	});
 
@@ -124,7 +142,10 @@ describe("App", () => {
 
 		render(<App />);
 
-		await screen.findByText("All Notes");
+		await screen.findByTestId("sidebar-search-trigger");
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "tags" }));
+		});
 		fireEvent.click(
 			await screen.findByRole("button", { name: "Create view" }),
 		);
@@ -151,7 +172,7 @@ describe("App", () => {
 		render(<App />);
 		await waitFor(
 			() => {
-				expect(screen.getByText("All Notes")).toBeInTheDocument();
+				expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
 				expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
 				expect(document.querySelector(".app__editor")).toBeInTheDocument();
 			},
@@ -191,7 +212,7 @@ describe("App", () => {
 			expect(
 				screen.queryByTestId("startup-shell-fallback"),
 			).not.toBeInTheDocument();
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
+			expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
 		});
 	});
 
@@ -271,7 +292,7 @@ describe("App", () => {
 	it("registers keyboard shortcuts without error", async () => {
 		render(<App />);
 		await waitFor(() => {
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
+			expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
 		});
 
 		// Cmd+S with no pending changes shows "Nothing to save"
@@ -294,7 +315,7 @@ describe("App", () => {
 
 		try {
 			render(<App />);
-			await screen.findByText("All Notes");
+			await screen.findByTestId("sidebar-search-trigger");
 
 			fireEvent.keyDown(window, { key: "n", code: "KeyN", metaKey: true });
 
