@@ -20,9 +20,9 @@ describe("Sidebar", () => {
 	});
 	it("shows a visible full-text search entry that calls onSearch", () => {
 		const onSearch = vi.fn();
-		renderSidebar({ onQuickOpen: vi.fn(), onSearch });
+		renderSidebar({ onSearch });
 
-		fireEvent.click(screen.getByRole("button", { name: "Search all notes" }));
+		fireEvent.click(screen.getByTestId("sidebar-search-trigger"));
 
 		expect(onSearch).toHaveBeenCalledOnce();
 	});

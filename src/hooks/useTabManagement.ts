@@ -70,6 +70,8 @@ interface NavigateToEntryOptions {
   entry: VaultEntry
   sourceEntry?: VaultEntry
   forceReload?: boolean
+  mode?: 'open' | 'replace'
+  replacePath?: string | null
   navSeqRef: React.MutableRefObject<number>
   tabsRef: React.MutableRefObject<Tab[]>
   activeTabPathRef: React.MutableRefObject<string | null>
@@ -100,13 +102,50 @@ function resetRequestedPathIfStillPending(
   }
 }
 
-function setSingleTab(
+function upsertTab(
   tabsRef: React.MutableRefObject<Tab[]>,
   setTabs: React.Dispatch<React.SetStateAction<Tab[]>>,
   nextTab: Tab,
 ) {
-  tabsRef.current = [nextTab]
-  setTabs([nextTab])
+  const index = tabsRef.current.findIndex((tab) => notePathsMatch(tab.entry.path, nextTab.entry.path))
+  const nextTabs = index >= 0
+    ? tabsRef.current.map((tab, current) => current === index ? nextTab : tab)
+    : [...tabsRef.current, nextTab]
+  tabsRef.current = nextTabs
+  setTabs(nextTabs)
+}
+
+function replaceActiveTab(
+  tabsRef: React.MutableRefObject<Tab[]>,
+  setTabs: React.Dispatch<React.SetStateAction<Tab[]>>,
+  nextTab: Tab,
+  activePath: string | null,
+) {
+  const index = activePath
+    ? tabsRef.current.findIndex((tab) => notePathsMatch(tab.entry.path, activePath))
+    : -1
+  if (index < 0) {
+    upsertTab(tabsRef, setTabs, nextTab)
+    return
+  }
+  const nextTabs = tabsRef.current.map((tab, current) => current === index ? nextTab : tab)
+  tabsRef.current = nextTabs
+  setTabs(nextTabs)
+}
+
+function applyLoadedTab(options: {
+  mode: 'open' | 'replace'
+  tabsRef: React.MutableRefObject<Tab[]>
+  setTabs: React.Dispatch<React.SetStateAction<Tab[]>>
+  activeTabPathRef: React.MutableRefObject<string | null>
+  replacePath?: string | null
+  tab: Tab
+}) {
+  if (options.mode === 'replace') {
+    replaceActiveTab(options.tabsRef, options.setTabs, options.tab, options.replacePath ?? options.activeTabPathRef.current)
+  } else {
+    upsertTab(options.tabsRef, options.setTabs, options.tab)
+  }
 }
 
 function clearTabs(
@@ -159,14 +198,7 @@ function startEntryNavigation(options: {
   return { seq, cachedEntry }
 }
 
-function openBinaryEntry(options: {
-  entry: VaultEntry
-  navSeqRef: React.MutableRefObject<number>
-  tabsRef: React.MutableRefObject<Tab[]>
-  activeTabPathRef: React.MutableRefObject<string | null>
-  setTabs: React.Dispatch<React.SetStateAction<Tab[]>>
-  setActiveTabPath: React.Dispatch<React.SetStateAction<string | null>>
-}) {
+function openBinaryEntry(options: Pick<NavigateToEntryOptions, 'entry' | 'navSeqRef' | 'tabsRef' | 'activeTabPathRef' | 'setTabs' | 'setActiveTabPath' | 'mode' | 'replacePath'>) {
   const {
     entry,
     navSeqRef,
@@ -178,7 +210,14 @@ function openBinaryEntry(options: {
 
   navSeqRef.current += 1
   syncActiveTabPath(activeTabPathRef, setActiveTabPath, entry.path)
-  setSingleTab(tabsRef, setTabs, { entry, content: '' })
+  applyLoadedTab({
+    mode: options.mode ?? 'open',
+    tabsRef,
+    setTabs,
+    activeTabPathRef,
+    replacePath: options.replacePath,
+    tab: { entry, content: '' },
+  })
   finishNoteOpenTrace(entry.path)
 }
 
@@ -405,6 +444,8 @@ async function loadTextEntry(options: Required<Pick<NavigateToEntryOptions, 'for
     activeTabPathRef,
     setTabs,
     setActiveTabPath,
+    mode = 'open',
+    replacePath,
     onMissingActiveVault,
     onMissingNotePath,
     onUnreadableNoteContent,
@@ -434,7 +475,14 @@ async function loadTextEntry(options: Required<Pick<NavigateToEntryOptions, 'for
       tabsRef,
       path: entry.path,
     })) return
-    setSingleTab(tabsRef, setTabs, { entry, content })
+    applyLoadedTab({
+      mode,
+      tabsRef,
+      setTabs,
+      activeTabPathRef,
+      replacePath,
+      tab: { entry, content },
+    })
   } catch (err) {
     handleEntryLoadFailure({
       entry,
@@ -467,7 +515,6 @@ async function navigateToEntry(options: NavigateToEntryOptions) {
 }
 
 export function useTabManagement(options: TabManagementOptions = {}) {
-  // Single-note model: tabs has 0 or 1 elements.
   const [tabs, setTabs] = useState<Tab[]>([])
   const [activeTabPath, setActiveTabPath] = useState<string | null>(null)
   const activeTabPathRef = useRef(activeTabPath)
@@ -507,7 +554,7 @@ export function useTabManagement(options: TabManagementOptions = {}) {
     return true
   }, [beforeNavigate])
 
-  /** Open a note — replaces the current note (single-note model). */
+  /** Open a note in a tab, reusing its tab when already open. */
   const handleSelectNote = useCallback(async (entry: VaultEntry) => {
     const openEntry = normalizeOpenEntry(entry)
     if (!openEntry) return
@@ -540,6 +587,32 @@ export function useTabManagement(options: TabManagementOptions = {}) {
     syncActiveTabPath(activeTabPathRef, setActiveTabPath, path)
   }, [])
 
+  const closeTab = useCallback(async (path: string) => {
+    const currentTabs = tabsRef.current
+    const index = currentTabs.findIndex((tab) => notePathsMatch(tab.entry.path, path))
+    if (index < 0) return
+    const remaining = currentTabs.filter((tab) => !notePathsMatch(tab.entry.path, path))
+    const closingActive = notePathsMatch(activeTabPathRef.current, path)
+    const nextActive = closingActive
+      ? (remaining[Math.min(index, remaining.length - 1)]?.entry.path ?? null)
+      : activeTabPathRef.current
+
+    const applyClose = () => {
+      tabsRef.current = remaining
+      setTabs(remaining)
+      if (closingActive) {
+        requestedActiveTabPathRef.current = nextActive
+        syncActiveTabPath(activeTabPathRef, setActiveTabPath, nextActive)
+      }
+    }
+
+    if (closingActive && nextActive) {
+      await executeNavigationWithBoundary(nextActive, applyClose)
+    } else {
+      applyClose()
+    }
+  }, [executeNavigationWithBoundary])
+
   /** Open a tab with known content — no IPC round-trip. Used for newly created notes. */
   const openTabWithContent = useCallback((entry: VaultEntry, content: string) => {
     const openEntry = normalizeOpenEntry(entry)
@@ -547,7 +620,7 @@ export function useTabManagement(options: TabManagementOptions = {}) {
     requestedActiveTabPathRef.current = openEntry.path
     void executeNavigationWithBoundary(openEntry.path, () => {
       cacheNoteContent(openEntry.path, content, openEntry)
-      setSingleTab(tabsRef, setTabs, { entry: openEntry, content })
+      upsertTab(tabsRef, setTabs, { entry: openEntry, content })
       syncActiveTabPath(activeTabPathRef, setActiveTabPath, openEntry.path)
     }).then((navigated) => {
       if (!navigated) resetRequestedPathIfStillPending(requestedActiveTabPathRef, activeTabPathRef, openEntry.path)
@@ -565,6 +638,8 @@ export function useTabManagement(options: TabManagementOptions = {}) {
     const navigated = await executeNavigationWithBoundary(openEntry.path, () => navigateToEntry({
       entry: openEntry,
       sourceEntry: entry,
+      mode: 'replace',
+      replacePath: activeTabPathRef.current,
       forceReload: !replacingDifferentEntry,
       navSeqRef,
       tabsRef,
@@ -598,6 +673,7 @@ export function useTabManagement(options: TabManagementOptions = {}) {
     handleSelectNote,
     openTabWithContent,
     handleSwitchTab,
+    closeTab,
     handleReplaceActiveTab,
     closeAllTabs,
   }

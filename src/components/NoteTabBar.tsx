@@ -1,0 +1,54 @@
+import { X } from '@phosphor-icons/react'
+import { Tabs, TabsList, TabsTab } from '@ui-sdk/react/tabs'
+import { Button } from '@/components/ui/button'
+import { translate, type AppLocale } from '../lib/i18n'
+import type { Tab } from '../hooks/useTabManagement'
+
+interface NoteTabBarProps {
+  tabs: Tab[]
+  activeTabPath: string | null
+  onSelectTab: (path: string) => void
+  onCloseTab: (path: string) => void
+  locale?: AppLocale
+}
+
+export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, locale = 'en' }: NoteTabBarProps) {
+  if (!activeTabPath || tabs.length === 0) return null
+
+  return (
+    <div className="note-tab-bar flex h-9 min-w-0 shrink-0 items-center gap-1 border-b border-border/60 bg-[var(--sidebar)] px-2" data-testid="note-tab-bar">
+      <Tabs
+        value={activeTabPath}
+        onValueChange={(value) => {
+          if (value) onSelectTab(value)
+        }}
+      >
+        <TabsList
+          aria-label={translate(locale, 'tabs.openNotes')}
+          className="flex min-w-0 max-w-[min(72vw,960px)] items-center gap-1 overflow-x-auto py-1"
+        >
+          {tabs.map((tab) => (
+            <TabsTab
+              key={tab.entry.path}
+              value={tab.entry.path}
+              className="group flex h-7 max-w-56 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground data-[selected]:bg-popover data-[selected]:text-foreground data-[selected]:shadow-sm hover:bg-[var(--state-hover)] hover:text-foreground"
+              title={tab.entry.title}
+            >
+              <span className="truncate">{tab.entry.title}</span>
+            </TabsTab>
+          ))}
+        </TabsList>
+      </Tabs>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+        aria-label={translate(locale, 'tabs.close')}
+        title={translate(locale, 'tabs.close')}
+        onClick={() => onCloseTab(activeTabPath)}
+      >
+        <X size={14} />
+      </Button>
+    </div>
+  )
+}

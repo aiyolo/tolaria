@@ -30,17 +30,17 @@ if (typeof Element.prototype.getAnimations !== "function") {
 }
 
 describe("App", () => {
-	it("opens quick search from the sidebar", async () => {
+	it("opens full-text search from the sidebar", async () => {
 		render(<App />);
-		await screen.findByRole("button", { name: "Quick Open" });
+		await screen.findByRole("button", { name: "Search notes or content..." });
 		const agent = createAgent();
-		const search = agent.snapshot().find((entry) => entry.label === "Quick Open" && !entry.offPage);
+		const search = agent.snapshot().find((entry) => entry.label === "Search notes or content..." && !entry.offPage);
 		expect(search?.actions).toContain("press");
 		await act(async () => {
-			const result = await agent.act({ steps: [{ ref: "Quick Open", action: "press" }] });
+			const result = await agent.act({ steps: [{ ref: "Search notes or content...", action: "press" }] });
 			expect(result.ok).toBe(true);
 		});
-		expect(await screen.findByRole("dialog")).toBeInTheDocument();
+		expect(await screen.findByPlaceholderText("Search in all notes...")).toBeInTheDocument();
 	});
 
 	it("toggles the sidebar from the titlebar command event", async () => {

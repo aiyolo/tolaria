@@ -300,11 +300,34 @@ describe('useTabManagement (single-note model)', () => {
       expect(result.current.activeTabPath).toBeNull()
     })
 
-    it('replaces the current note when selecting a different one', async () => {
+    it('opens another note in a new tab while keeping the current one', async () => {
       const { result } = renderHook(() => useTabManagement())
       await selectNote(result, { path: '/vault/a.md', title: 'A' })
       await selectNote(result, { path: '/vault/b.md', title: 'B' })
-      expectSingleActiveTab(result, '/vault/b.md')
+      expect(result.current.tabs.map((tab) => tab.entry.path)).toEqual(['/vault/a.md', '/vault/b.md'])
+      expect(result.current.activeTabPath).toBe('/vault/b.md')
+    })
+
+    it('reuses an existing tab when selecting the same note again', async () => {
+      const { result } = renderHook(() => useTabManagement())
+      await selectNote(result, { path: '/vault/a.md', title: 'A' })
+      await selectNote(result, { path: '/vault/b.md', title: 'B' })
+      await selectNote(result, { path: '/vault/a.md', title: 'A' })
+      expect(result.current.tabs.map((tab) => tab.entry.path)).toEqual(['/vault/a.md', '/vault/b.md'])
+      expect(result.current.activeTabPath).toBe('/vault/a.md')
+    })
+
+    it('closes a tab and activates its neighbor', async () => {
+      const { result } = renderHook(() => useTabManagement())
+      await selectNote(result, { path: '/vault/a.md', title: 'A' })
+      await selectNote(result, { path: '/vault/b.md', title: 'B' })
+
+      await act(async () => {
+        await result.current.closeTab('/vault/b.md')
+      })
+
+      expect(result.current.tabs.map((tab) => tab.entry.path)).toEqual(['/vault/a.md'])
+      expect(result.current.activeTabPath).toBe('/vault/a.md')
     })
 
     it('keeps a dirty already-open note in place when selecting it again', async () => {
@@ -663,8 +686,8 @@ describe('useTabManagement (single-note model)', () => {
       await resolvePendingNavigation(deferred)
 
       await vi.waitFor(() => expect(result.current.activeTabPath).toBe('/vault/new.md'))
-      expect(result.current.tabs).toHaveLength(1)
-      expect(result.current.tabs[0].content).toBe('# New note')
+      expect(result.current.tabs.map((tab) => tab.entry.path)).toEqual(['/vault/a.md', '/vault/new.md'])
+      expect(result.current.tabs[1].content).toBe('# New note')
     })
   })
 

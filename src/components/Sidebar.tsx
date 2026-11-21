@@ -1,5 +1,5 @@
 import { useCallback, memo } from 'react'
-import { FileMagnifyingGlass, MagnifyingGlass } from '@phosphor-icons/react'
+import { MagnifyingGlass } from '@phosphor-icons/react'
 import { Button } from './ui/button'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../types'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -64,7 +64,6 @@ interface SidebarProps {
   allNotesFileVisibility?: AllNotesFileVisibility
   pluralizeTypeLabels?: boolean
   locale?: AppLocale
-  onQuickOpen?: () => void
   onSearch?: () => void
   loading?: boolean
 }
@@ -705,23 +704,18 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
           <span className="truncate">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)}</span>
         </div>
       )}
-      <div className="sidebar-quick-open">
-        {props.onQuickOpen && (
-          <Button variant="ghost" type="button" onClick={props.onQuickOpen} aria-label={translate(locale, 'menu.file.quickOpen')}>
-            <MagnifyingGlass size={16} />
-            <span>{translate(locale, 'menu.file.quickOpen')}</span>
-          </Button>
-        )}
+      <div className="sidebar-quick-open sidebar-search-dock">
         {props.onSearch && (
           <Button
             variant="ghost"
             type="button"
             onClick={props.onSearch}
-            aria-label={translate(locale, 'sidebar.searchAllNotes')}
-            className="sidebar-search-button"
+            aria-label={translate(locale, 'sidebar.searchUnified')}
+            className="sidebar-search-trigger"
+            data-testid="sidebar-search-trigger"
           >
-            <FileMagnifyingGlass size={16} />
-            <span>{translate(locale, 'sidebar.searchAllNotes')}</span>
+            <MagnifyingGlass size={16} />
+            <span className="sidebar-search-placeholder">{translate(locale, 'sidebar.searchUnified')}</span>
             <kbd className="sidebar-search-shortcut">Ctrl+Shift+F</kbd>
           </Button>
         )}
