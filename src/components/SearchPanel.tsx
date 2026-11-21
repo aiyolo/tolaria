@@ -22,6 +22,8 @@ interface SearchPanelProps {
   entries: VaultEntry[]
   onSelectNote: (entry: VaultEntry) => void
   onClose: () => void
+  initialQuery?: string
+  onQueryChange?: (query: string) => void
   locale?: AppLocale
 }
 
@@ -334,14 +336,19 @@ function useSearchKeyboard({
   })
 }
 
-function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onClose }: SearchPanelProps) {
+function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onClose, initialQuery = '', onQueryChange }: SearchPanelProps) {
   const searchVaultPaths = useMemo(() => searchVaultPathsForEntries(entries, vaultPath), [entries, vaultPath])
   const { query, setQuery, results, selectedIndex, setSelectedIndex, loading, elapsedMs } = useUnifiedSearch(
     searchVaultPaths,
     open,
+    initialQuery,
   )
   const [scope, setScope] = useState<SearchScope>('all')
   const [typeFilter, setTypeFilter] = useState('all')
+
+  useEffect(() => {
+    onQueryChange?.(query)
+  }, [onQueryChange, query])
 
   const entryLookup = useMemo(() => {
     const map = new Map<string, VaultEntry>()
@@ -373,7 +380,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
 
   useEffect(() => {
     scrollSelectedHTMLChildIntoView(listRef.current, selectedIndex)
-  }, [selectedIndex])
+  }, [open, selectedIndex])
 
   const handleSelect = useCallback(
     (result: SearchResult) => {
@@ -387,7 +394,12 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   )
 
   useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 50)
+    if (!open) return
+    const timer = setTimeout(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }, 50)
+    return () => clearTimeout(timer)
   }, [open])
 
   useSearchKeyboard({
@@ -422,7 +434,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   }
 }
 
-export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, locale = 'en' }: SearchPanelProps) {
+export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, initialQuery, onQueryChange, locale = 'en' }: SearchPanelProps) {
   const dateDisplayFormat = useDateDisplayFormat()
   const rootRef = useRef<HTMLDivElement>(null)
   const {
@@ -452,6 +464,8 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, l
         entries,
         onSelectNote,
         onClose,
+        initialQuery,
+        onQueryChange,
       })
       const handleResultHover = useCallback(
         (index: number, event: React.MouseEvent<HTMLDivElement>) => {

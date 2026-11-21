@@ -41,21 +41,20 @@ function useGitignoredVisibilitySearchRefresh({
 
 function useSearchLifecycle(
   active: boolean,
-  reset: () => void,
   debounceRef: RefObject<ReturnType<typeof setTimeout> | null>,
   searchGenRef: RefObject<number>,
 ) {
   useEffect(() => {
-    searchGenRef.current++
+    if (active) return
+    // Keep the query, filters, results and selected row so reopening search resumes the same session.
     clearTimeout(debounceRef.current ?? undefined)
     debounceRef.current = null
-    if (!active) return
-    return reset
-  }, [active, debounceRef, reset, searchGenRef])
+    searchGenRef.current++
+  }, [active, debounceRef, searchGenRef])
 }
 
-export function useUnifiedSearch(vaultPath: string | string[], active: boolean) {
-  const [query, setQuery] = useState('')
+export function useUnifiedSearch(vaultPath: string | string[], active: boolean, initialQuery = '') {
+  const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<SearchResult[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -63,16 +62,7 @@ export function useUnifiedSearch(vaultPath: string | string[], active: boolean) 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchGenRef = useRef(0)
 
-  const reset = useCallback(() => {
-    setQuery('')
-    setResults([])
-    setSelectedIndex(0)
-    setElapsedMs(null)
-    setLoading(false)
-    searchGenRef.current++
-  }, [])
-
-  useSearchLifecycle(active, reset, debounceRef, searchGenRef)
+  useSearchLifecycle(active, debounceRef, searchGenRef)
 
   const performSearch = useCallback(async (q: string) => {
     if (!q.trim()) { setResults([]); setElapsedMs(null); setLoading(false); return }
@@ -112,13 +102,13 @@ export function useUnifiedSearch(vaultPath: string | string[], active: boolean) 
   useEffect(() => {
     clearTimeout(debounceRef.current ?? undefined)
     debounceRef.current = null
-    if (!query.trim()) return
+    if (!active || !query.trim()) return
     debounceRef.current = setTimeout(() => { void performSearch(query) }, DEBOUNCE_MS)
     return () => {
       clearTimeout(debounceRef.current ?? undefined)
       debounceRef.current = null
     }
-  }, [query, performSearch])
+  }, [active, query, performSearch])
 
   useGitignoredVisibilitySearchRefresh({
     active,

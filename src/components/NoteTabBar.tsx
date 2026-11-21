@@ -1,4 +1,4 @@
-import { X } from '@phosphor-icons/react'
+import { MagnifyingGlass, X } from '@phosphor-icons/react'
 import { Tabs, TabsList, TabsTab } from '@ui-sdk/react/tabs'
 import { Button } from '@/components/ui/button'
 import { translate, type AppLocale } from '../lib/i18n'
@@ -9,10 +9,12 @@ interface NoteTabBarProps {
   activeTabPath: string | null
   onSelectTab: (path: string) => void
   onCloseTab: (path: string) => void
+  onReturnToSearch?: () => void
+  returnToSearchLabel?: string
   locale?: AppLocale
 }
 
-export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, locale = 'en' }: NoteTabBarProps) {
+export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onReturnToSearch, returnToSearchLabel, locale = 'en' }: NoteTabBarProps) {
   if (!activeTabPath || tabs.length === 0) return null
 
   return (
@@ -39,16 +41,29 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, local
           ))}
         </TabsList>
       </Tabs>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
-        aria-label={translate(locale, 'tabs.close')}
-        title={translate(locale, 'tabs.close')}
-        onClick={() => onCloseTab(activeTabPath)}
-      >
-        <X size={14} />
-      </Button>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {onReturnToSearch && returnToSearchLabel ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="shrink-0 gap-1.5 text-muted-foreground hover:text-foreground"
+            onClick={onReturnToSearch}
+          >
+            <MagnifyingGlass size={13} />
+            <span className="hidden sm:inline">{returnToSearchLabel}</span>
+          </Button>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="shrink-0 text-muted-foreground hover:text-foreground"
+          aria-label={translate(locale, 'tabs.close')}
+          title={translate(locale, 'tabs.close')}
+          onClick={() => onCloseTab(activeTabPath)}
+        >
+          <X size={14} />
+        </Button>
+      </div>
     </div>
   )
 }

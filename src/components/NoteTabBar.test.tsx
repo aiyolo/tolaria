@@ -54,6 +54,24 @@ describe('NoteTabBar', () => {
     expect(onCloseTab).toHaveBeenCalledWith('/vault/b.md')
   })
 
+  it('returns to the preserved search results', () => {
+    const onReturnToSearch = vi.fn()
+    render(
+      <NoteTabBar
+        tabs={tabs}
+        activeTabPath="/vault/b.md"
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onReturnToSearch={onReturnToSearch}
+        returnToSearchLabel="Back to search results"
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to search results' }))
+
+    expect(onReturnToSearch).toHaveBeenCalledOnce()
+  })
+
   it('renders nothing without an active note', () => {
     const { container } = render(<NoteTabBar tabs={[]} activeTabPath={null} onSelectTab={vi.fn()} onCloseTab={vi.fn()} />)
     expect(container).toBeEmptyDOMElement()

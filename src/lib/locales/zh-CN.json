@@ -65,6 +65,7 @@
   "search.results": "{count} 个结果",
   "search.filteredResults": "{count} / {total} 个结果",
   "search.keyboardHint": "↑↓ 选择 · Enter 打开 · Esc 关闭",
+  "search.returnToResults": "返回搜索结果",
   "tabs.openNotes": "打开的笔记标签页",
   "tabs.close": "关闭当前标签页",
   "menu.edit.toggleNoteListSearch": "切换笔记列表搜索",

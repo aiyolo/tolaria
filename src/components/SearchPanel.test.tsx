@@ -622,6 +622,49 @@ describe('SearchPanel', () => {
     })
   })
 
+  it('keeps the query and results when reopened after selecting a result', async () => {
+    mockSearchResults([API_SEARCH_RESULT])
+    const onSelectNote = vi.fn()
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <SearchPanel open={true} vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={onSelectNote} onClose={onClose} />,
+    )
+
+    const input = screen.getByPlaceholderText('Search in all notes...')
+    fireEvent.change(input, { target: { value: 'api' } })
+    await waitFor(() => expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument())
+
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' })
+    })
+    expect(onSelectNote).toHaveBeenCalledWith(MOCK_ENTRIES[0])
+    expect(onClose).toHaveBeenCalled()
+
+    rerender(
+      <SearchPanel open={false} vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={onSelectNote} onClose={onClose} />,
+    )
+    rerender(
+      <SearchPanel open={true} vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={onSelectNote} onClose={onClose} />,
+    )
+
+    expect(screen.getByPlaceholderText('Search in all notes...')).toHaveValue('api')
+    expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument()
+  })
+
+  it('starts from the persisted query after a remount', async () => {
+    mockSearchResults([API_SEARCH_RESULT])
+    const view = render(
+      <SearchPanel open={false} vaultPath="/vault" entries={MOCK_ENTRIES} initialQuery="api" onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+
+    view.rerender(
+      <SearchPanel open={true} vaultPath="/vault" entries={MOCK_ENTRIES} initialQuery="api" onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+
+    expect(screen.getByPlaceholderText('Search in all notes...')).toHaveValue('api')
+    await waitFor(() => expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument())
+  })
+
   it('cancels inflight searches when panel closes', async () => {
     const resolvers: ((v: unknown) => void)[] = []
     mockInvokeFn.mockImplementation(
@@ -655,9 +698,9 @@ describe('SearchPanel', () => {
       <SearchPanel open={true} vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
     )
 
-    // Should NOT show the stale result — panel was reset
+    // The session is preserved, but the stale response is discarded.
+    expect(screen.getByPlaceholderText('Search in all notes...')).toHaveValue('slow query')
     expect(screen.queryByText('Stale Result')).not.toBeInTheDocument()
-    expect(screen.getByText('Search across all note contents')).toBeInTheDocument()
   })
 
   it('shows the matching snippet and highlights query terms', async () => {

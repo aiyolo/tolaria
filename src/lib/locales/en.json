@@ -65,6 +65,7 @@
   "search.results": "{count} results",
   "search.filteredResults": "{count} of {total} results",
   "search.keyboardHint": "↑↓ navigate · Enter open · Esc close",
+  "search.returnToResults": "Back to search results",
   "tabs.openNotes": "Open note tabs",
   "tabs.close": "Close active tab",
   "menu.edit.toggleNoteListSearch": "Toggle Note List Search",

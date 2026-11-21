@@ -599,6 +599,13 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     openTabWithContent,
     setTabs: setNoteTabs,
   } = notes
+  const [searchReturnPath, setSearchReturnPath] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const handleSearchQueryChange = useCallback((query: string) => setSearchQuery(query), [])
+  const handleSearchSelectNote = useCallback(async (entry: VaultEntry) => {
+    await handleSelectNote(entry)
+    setSearchReturnPath(entry.path)
+  }, [handleSelectNote])
   const noteActiveTabPath = notes.activeTabPath
   const noteActiveTabPathRef = notes.activeTabPathRef
   useActiveNoteLocation({
@@ -1616,6 +1623,8 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                   activeTabPath={notes.activeTabPath}
                   onSelectTab={notes.handleSwitchTab}
                   onCloseTab={notes.closeTab}
+                  onReturnToSearch={searchReturnPath && notes.activeTabPath === searchReturnPath && !dialogs.showSearch ? dialogs.openSearch : undefined}
+                  returnToSearchLabel={translate(appLocale, 'search.returnToResults')}
                   locale={appLocale}
                 />
                 <LazyEditor
@@ -1737,7 +1746,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
           locale={appLocale}
           onClose={dialogs.closeCommandPalette}
         />
-        <SearchPanel open={dialogs.showSearch} vaultPath={resolvedPath} entries={visibleEntries} onSelectNote={notes.handleSelectNote} onClose={dialogs.closeSearch} locale={appLocale} />
+        <SearchPanel open={dialogs.showSearch} vaultPath={resolvedPath} entries={visibleEntries} onSelectNote={handleSearchSelectNote} onClose={dialogs.closeSearch} initialQuery={searchQuery} onQueryChange={handleSearchQueryChange} locale={appLocale} />
         <CreateTypeDialog open={dialogs.showCreateTypeDialog} onClose={dialogs.closeCreateType} onCreate={handleCreateType} />
         <NoteRetargetingDialogs
           dialogState={noteRetargetingUi.dialogState}

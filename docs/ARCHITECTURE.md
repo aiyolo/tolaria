@@ -689,6 +689,8 @@ The `search_vault` Tauri command runs the scan in a blocking Tokio task and retu
 
 The note-list search field combines client-side scoped filtering with that same command: title, snippet, and visible-property matches resolve immediately, while backend body-content hits use `search_vault` with frontmatter excluded before adding matching paths for the currently visible workspace roots without displaying matched body text in the note row.
 
+The full-text `SearchPanel` keeps its query, scope, type filter, results and selected row while closed; the app also owns the last query so reopening after a remount restores it. Selecting a result opens the note in a tab and exposes a `Back to search results` action in the tab strip; reopening search focuses and selects the preserved query so users can continue from the same result list instead of typing it again.
+
 ## Vault Cache System
 
 The vault cache (`src-tauri/src/vault/cache.rs`) accelerates vault scanning using git-based incremental updates.
