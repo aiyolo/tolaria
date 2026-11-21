@@ -9,7 +9,7 @@ type SidebarViewSwitcherProps = {
   locale: AppLocale
 }
 
-const TOGGLE_CLASS = 'h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[pressed]:bg-foreground/10 data-[pressed]:text-foreground'
+const TOGGLE_CLASS = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[pressed]:text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-transparent data-[pressed]:before:bg-foreground'
 
 export function SidebarViewSwitcher({ view, onViewChange, locale }: SidebarViewSwitcherProps) {
   return (
@@ -21,17 +21,18 @@ export function SidebarViewSwitcher({ view, onViewChange, locale }: SidebarViewS
       }}
       aria-label={translate(locale, 'sidebar.view.switcher')}
       deselectable={false}
-      className="flex items-center gap-0.5"
+      orientation="vertical"
+      className="flex w-11 shrink-0 flex-col items-center gap-0"
       data-no-drag
     >
-      <Toggle value="files" aria-label={translate(locale, 'sidebar.view.files')} className={TOGGLE_CLASS}>
-        <ToggleIcon><FolderSimple size={16} weight="regular" /></ToggleIcon>
+      <Toggle value="files" aria-label={translate(locale, 'sidebar.view.files')} title={translate(locale, 'sidebar.view.files')} className={TOGGLE_CLASS}>
+        <ToggleIcon><FolderSimple size={20} weight="regular" /></ToggleIcon>
       </Toggle>
       <Toggle value="tags" aria-label={translate(locale, 'inspector.properties.valueKind.list')} title={translate(locale, 'inspector.properties.valueKind.list')} className={TOGGLE_CLASS}>
-        <ToggleIcon><Tag size={16} weight="regular" /></ToggleIcon>
+        <ToggleIcon><Tag size={20} weight="regular" /></ToggleIcon>
       </Toggle>
-      <Toggle value="search" aria-label={translate(locale, 'sidebar.view.search')} className={TOGGLE_CLASS}>
-        <ToggleIcon><MagnifyingGlass size={16} weight="regular" /></ToggleIcon>
+      <Toggle value="search" aria-label={translate(locale, 'sidebar.view.search')} title={translate(locale, 'sidebar.view.search')} className={TOGGLE_CLASS}>
+        <ToggleIcon><MagnifyingGlass size={20} weight="regular" /></ToggleIcon>
       </Toggle>
     </ToggleGroup>
   )

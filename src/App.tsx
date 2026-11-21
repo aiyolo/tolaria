@@ -26,7 +26,6 @@ import { NoteTabBar } from './components/NoteTabBar'
 import { SettingsPanel } from './components/SettingsPanel'
 import { Sidebar } from './components/Sidebar'
 import { SidebarViewSwitcher } from './components/SidebarViewSwitcher'
-import { shouldUseCustomWindowChrome } from './utils/platform'
 import { StartupScreen } from './components/StartupScreen'
 import { StartupShellFallback } from './components/StartupShellFallback'
 import { StatusBar } from './components/StatusBar'
@@ -1632,14 +1631,12 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     <AppPreferencesProvider appLocale={appLocale} dateDisplayFormat={dateDisplayFormat}>
       <div className="app-shell">
         <div className="app" data-collection-layout={collectionLayout} data-collection-note-open={activeTab ? 'true' : 'false'}>
+          <div className="app__activity-bar" data-testid="activity-bar">
+            <SidebarViewSwitcher view={sidebarView} onViewChange={handleSidebarViewChange} locale={appLocale} />
+          </div>
           <TwoColumnWorkspace
             sidebar={sidebarVisible ? (
               <div className={`app__sidebar${settings.theme_mode === 'hybrid' ? ' dark' : ''}`} data-theme={settings.theme_mode === 'hybrid' ? 'dark' : undefined}>
-                {!shouldUseCustomWindowChrome() && (
-                  <div className="app__sidebar-views border-b border-border px-3 py-1">
-                    <SidebarViewSwitcher view={sidebarView} onViewChange={handleSidebarViewChange} locale={appLocale} />
-                  </div>
-                )}
                 {sidebarView === 'search' ? (
                   <SearchPanel
                     open={true}

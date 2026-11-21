@@ -101,6 +101,7 @@ const NATIVE_KEYDOWN_DUPLICATE_WINDOW_MS = 500
 const handledSearchKeyboardEvents = new WeakSet<Event>()
 
 interface SearchKeyboardEvent {
+  target?: EventTarget | null
   key: string
   nativeEvent?: Event
   preventDefault: () => void
@@ -289,6 +290,7 @@ function useSearchEntryData(entries: VaultEntry[]) {
 }
 
 function useSearchKeyboard({
+  layout,
   open,
   onClose,
   handleSelect,
@@ -296,6 +298,7 @@ function useSearchKeyboard({
   selectedIndexRef,
   setSelectedIndex,
 }: {
+  layout: 'dialog' | 'sidebar'
   open: boolean
   onClose: () => void
   handleSelect: (result: SearchResult) => void
@@ -307,6 +310,7 @@ function useSearchKeyboard({
   const recentKeydownRef = useRef<SearchKeydownRecord | null>(null)
   const handleKeyDown = useCallback(
     (e: SearchKeyboardEvent) => {
+    if (layout === 'sidebar' && e.target instanceof Element && !e.target.closest('[data-search-layout="sidebar"]')) return
     const action = resolveSearchKeyboardAction(e.key)
     if (!action) return
 
@@ -323,7 +327,7 @@ function useSearchKeyboard({
         setSelectedIndex,
       })
     },
-    [handleSelect, onClose, resultsRef, selectedIndexRef, setSelectedIndex],
+    [handleSelect, layout, onClose, resultsRef, selectedIndexRef, setSelectedIndex],
   )
 
   const handleKeyUp = useCallback((e: { key: string }) => {
@@ -419,6 +423,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   }, [open])
 
   useSearchKeyboard({
+    layout,
     open,
     onClose,
     handleSelect,
@@ -510,7 +515,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
 
       if (layout === 'sidebar') {
         return (
-          <div data-testid="sidebar-search-panel" className="flex h-full min-h-0 flex-col bg-[var(--surface-sidebar)]">
+          <div data-testid="sidebar-search-panel" data-search-layout="sidebar" className="flex h-full min-h-0 flex-col bg-[var(--surface-sidebar)]">
             <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} placeholder={searchPlaceholder} compact />
             {mode !== 'file' && (
               <SearchFilterBar

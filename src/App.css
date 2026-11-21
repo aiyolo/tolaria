@@ -13,7 +13,16 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 10px 14px 14px;
+  padding: 0;
+  background: var(--surface-sidebar);
+}
+
+.app__activity-bar {
+  display: flex;
+  flex: 0 0 44px;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-end: 1px solid var(--border-subtle);
   background: var(--surface-sidebar);
 }
 
@@ -21,7 +30,7 @@
 .app__two-column {
   display: flex;
   flex: 1;
-  gap: 10px;
+  gap: 0;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -33,10 +42,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  border: 0;
+  border-inline-end: 1px solid var(--border-subtle);
+  border-radius: 0;
   background: var(--surface-sidebar);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
 .app__navigation-tabs {
@@ -149,7 +158,6 @@ body.mac-chrome.mac-chrome-fullscreen {
   flex: 1;
 }
 
-.app__sidebar > .app__sidebar-views,
 .app__sidebar > .sidebar-workspace-name,
 .app__sidebar > .sidebar-quick-open {
   flex: 0 0 auto;
@@ -246,10 +254,9 @@ body.mac-chrome.mac-chrome-fullscreen {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  border: 0;
+  border-radius: 0;
   background: var(--surface-editor);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 4%, transparent);
   container-type: inline-size;
   container-name: editor;
 }

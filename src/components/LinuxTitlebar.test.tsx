@@ -1,10 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createAgent } from '@ui-sdk/react/agent'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LinuxTitlebar } from './LinuxTitlebar'
 import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { shouldUseCustomWindowChrome } from '../utils/platform'
-import { SIDEBAR_VIEW_EVENT } from '../utils/sidebarViewEvents'
 
 const {
   close,
@@ -91,68 +89,25 @@ describe('LinuxTitlebar', () => {
     expect(listener.mock.calls[0][0].detail).toBe('view-editor-only')
   })
 
-  it('dispatches sidebar view changes from the folder and search toggles', () => {
-    const listener = vi.fn()
-    window.addEventListener(SIDEBAR_VIEW_EVENT, listener)
-
+  it('leaves sidebar view selection to the activity bar', () => {
     render(<LinuxTitlebar />)
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
-    window.removeEventListener(SIDEBAR_VIEW_EVENT, listener)
-    expect(listener).toHaveBeenCalledOnce()
-    expect(listener.mock.calls[0][0].detail).toBe('search')
-    expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Files' })).toHaveAttribute('aria-pressed', 'false')
+    for (const name of ['Files', 'Tags', 'Search']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
   })
 
-  it('selects tags and returns to files through the titlebar toggles', () => {
-    const listener = vi.fn()
-    window.addEventListener(SIDEBAR_VIEW_EVENT, listener)
-
+  it('observes sidebar visibility and history availability', async () => {
     render(<LinuxTitlebar />)
-    const tags = screen.getByRole('button', { name: 'Tags' })
-    fireEvent.click(tags)
-    expect(tags).toHaveAttribute('aria-pressed', 'true')
-    expect(document.body.dataset.sidebarView).toBe('tags')
-    expect(listener.mock.calls.at(-1)?.[0].detail).toBe('tags')
+    document.body.dataset.sidebarVisible = 'false'
+    document.body.dataset.canGoBack = 'false'
+    document.body.dataset.canGoForward = 'true'
 
-    fireEvent.click(screen.getByRole('button', { name: 'Files' }))
-    expect(tags).toHaveAttribute('aria-pressed', 'false')
-    expect(document.body.dataset.sidebarView).toBe('files')
-    expect(listener.mock.calls.at(-1)?.[0].detail).toBe('files')
-    window.removeEventListener(SIDEBAR_VIEW_EVENT, listener)
-  })
-
-  it('reads an initial tags view and observes later sidebar view changes', async () => {
-    document.body.dataset.sidebarView = 'tags'
-    render(<LinuxTitlebar />)
-    const tags = screen.getByRole('button', { name: 'Tags' })
-    expect(tags).toHaveAttribute('aria-pressed', 'true')
-
-    document.body.dataset.sidebarView = 'search'
-    await waitFor(() => expect(tags).toHaveAttribute('aria-pressed', 'false'))
-    document.body.dataset.sidebarView = 'tags'
-    await waitFor(() => expect(tags).toHaveAttribute('aria-pressed', 'true'))
-  })
-
-  it('names the tags toggle in Chinese', () => {
-    render(<LinuxTitlebar locale="zh-CN" />)
-    expect(screen.getByRole('button', { name: '标签' })).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  it('lets an agent select the tags sidebar view', async () => {
-    const agent = createAgent()
-    render(<LinuxTitlebar />)
-    expect(agent.snapshot().some((entry) => entry.label === 'Tags')).toBe(true)
-
-    await act(async () => {
-      const result = await agent.act({
-        steps: [{ ref: 'Sidebar view', action: 'setValue', args: [['tags']] }],
-      })
-      expect(result.ok, result.error?.message).toBe(true)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Go Back' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Go Forward' })).not.toBeDisabled()
     })
-    expect(document.body.dataset.sidebarView).toBe('tags')
-    expect(screen.getByRole('button', { name: 'Tags' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('dispatches history commands from the titlebar navigation buttons', () => {

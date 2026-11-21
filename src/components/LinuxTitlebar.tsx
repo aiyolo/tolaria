@@ -6,10 +6,8 @@ import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { useDragRegion } from '../hooks/useDragRegion'
 import { resolveEffectiveLocale, translate, type AppLocale } from '../lib/i18n'
 import { shouldUseCustomWindowChrome } from '../utils/platform'
-import { dispatchSidebarView, readSidebarView, type SidebarView } from '../utils/sidebarViewEvents'
 import { cleanupTauriEventListener } from '../utils/tauriEventCleanup'
 import { Button } from './ui/button'
-import { SidebarViewSwitcher } from './SidebarViewSwitcher'
 
 export const LINUX_TITLEBAR_HEIGHT = 32
 
@@ -51,11 +49,6 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
   const { dragRegionRef } = useDragRegion<HTMLDivElement>()
   const maximized = useLinuxMaximizedState(customChromeEnabled)
   const chromeState = useTitlebarChromeState(customChromeEnabled)
-  const handleSidebarViewChange = (view: SidebarView) => {
-    chromeState.setSidebarView(view)
-    document.body.dataset.sidebarView = view
-    dispatchSidebarView(view)
-  }
 
   useEffect(() => {
     if (localeOverride || !customChromeEnabled || typeof document === 'undefined') return
@@ -90,8 +83,6 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
           >
             <SidebarSimple size={16} weight="regular" />
           </TitlebarIconButton>
-          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
-          <SidebarViewSwitcher view={chromeState.sidebarView} onViewChange={handleSidebarViewChange} locale={locale} />
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
           <TitlebarIconButton
             locale={locale}
@@ -155,7 +146,6 @@ function useTitlebarChromeState(enabled: boolean) {
     sidebarVisible: document.body.dataset.sidebarVisible !== 'false',
     canGoBack: document.body.dataset.canGoBack === 'true',
     canGoForward: document.body.dataset.canGoForward === 'true',
-    sidebarView: readSidebarView(),
   })
   const [state, setState] = useState(read)
 
@@ -164,14 +154,12 @@ function useTitlebarChromeState(enabled: boolean) {
     const observer = new MutationObserver(() => setState(read()))
     observer.observe(document.body, {
       attributes: true,
-      attributeFilter: ['data-sidebar-visible', 'data-can-go-back', 'data-can-go-forward', 'data-sidebar-view'],
+      attributeFilter: ['data-sidebar-visible', 'data-can-go-back', 'data-can-go-forward'],
     })
     return () => observer.disconnect()
   }, [enabled])
 
-  const setSidebarView = (sidebarView: SidebarView) => setState((current) => ({ ...current, sidebarView }))
-
-  return { ...state, setSidebarView }
+  return state
 }
 
 function readDocumentLocale(): AppLocale {

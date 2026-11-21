@@ -31,6 +31,22 @@ if (typeof Element.prototype.getAnimations !== "function") {
 }
 
 describe("App", () => {
+	it("keeps activity navigation available when the sidebar is collapsed", async () => {
+		render(<App />);
+		await screen.findByTestId("sidebar-search-trigger");
+		act(() => {
+			window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: "view-editor-only" }));
+		});
+		await waitFor(() => expect(document.querySelector(".app__sidebar")).not.toBeInTheDocument());
+		const activityBar = screen.getByTestId("activity-bar");
+		expect(within(activityBar).getByRole("button", { name: "Files" })).toBeInTheDocument();
+		const tagToggle = within(activityBar).getByRole("button", { name: "Tags" });
+		await act(async () => {
+			fireEvent.click(tagToggle);
+		});
+		expect(await screen.findByText("All Notes")).toBeInTheDocument();
+		expect(document.body.dataset.sidebarView).toBe("tags");
+	});
 	it("opens file search in a centered dialog from the sidebar", async () => {
 		render(<App />);
 		await screen.findByRole("button", { name: "Search files by name..." });

@@ -693,6 +693,23 @@ describe('SearchPanel', () => {
     expect(container.querySelector('.fixed')).toBeNull()
   })
 
+  it('leaves navigation keys outside docked search available to the activity bar', () => {
+    render(
+      <SearchPanel open layout="sidebar" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    try {
+      for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Escape']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        outside.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(false)
+      }
+    } finally {
+      outside.remove()
+    }
+  })
+
   it('keeps the docked sidebar search open after selecting a result', async () => {
     mockSearchResults([API_SEARCH_RESULT])
     const onSelectNote = vi.fn()
