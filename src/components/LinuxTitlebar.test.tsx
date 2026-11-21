@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LinuxTitlebar } from './LinuxTitlebar'
 import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { shouldUseCustomWindowChrome } from '../utils/platform'
+import { SIDEBAR_VIEW_EVENT } from '../utils/sidebarViewEvents'
 
 const {
   close,
@@ -52,12 +53,14 @@ describe('LinuxTitlebar', () => {
     document.body.dataset.sidebarVisible = 'true'
     document.body.dataset.canGoBack = 'true'
     document.body.dataset.canGoForward = 'false'
+    document.body.dataset.sidebarView = 'files'
   })
 
   afterEach(() => {
     delete document.body.dataset.sidebarVisible
     delete document.body.dataset.canGoBack
     delete document.body.dataset.canGoForward
+    delete document.body.dataset.sidebarView
   })
 
   it('does not render when custom desktop chrome is disabled', () => {
@@ -85,6 +88,20 @@ describe('LinuxTitlebar', () => {
     window.removeEventListener(APP_COMMAND_EVENT_NAME, listener)
     expect(listener).toHaveBeenCalledOnce()
     expect(listener.mock.calls[0][0].detail).toBe('view-editor-only')
+  })
+
+  it('dispatches sidebar view changes from the folder and search toggles', () => {
+    const listener = vi.fn()
+    window.addEventListener(SIDEBAR_VIEW_EVENT, listener)
+
+    render(<LinuxTitlebar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    window.removeEventListener(SIDEBAR_VIEW_EVENT, listener)
+    expect(listener).toHaveBeenCalledOnce()
+    expect(listener.mock.calls[0][0].detail).toBe('search')
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Files' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('dispatches history commands from the titlebar navigation buttons', () => {

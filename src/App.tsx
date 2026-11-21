@@ -117,6 +117,7 @@ import {
   runNativeTextHistoryCommand,
   shouldPreferOnboardingVaultPath,
 } from './utils/appOrchestration'
+import { SIDEBAR_VIEW_EVENT, type SidebarView } from './utils/sidebarViewEvents'
 import { triggerCommitEntryAction } from './utils/commitEntryAction'
 import { generateCommitMessage } from './utils/commitMessage'
 import { persistEditorStateBeforeMutation } from './utils/editorMutationFlush'
@@ -1167,14 +1168,32 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   })
   useEffect(() => {
     document.body.dataset.sidebarVisible = sidebarVisible ? 'true' : 'false'
+    document.body.dataset.sidebarView = dialogs.showSearch ? 'search' : 'files'
     document.body.dataset.canGoBack = canGoBack ? 'true' : 'false'
     document.body.dataset.canGoForward = canGoForward ? 'true' : 'false'
     return () => {
       delete document.body.dataset.sidebarVisible
+      delete document.body.dataset.sidebarView
       delete document.body.dataset.canGoBack
       delete document.body.dataset.canGoForward
     }
-  }, [canGoBack, canGoForward, sidebarVisible])
+  }, [canGoBack, canGoForward, dialogs.showSearch, sidebarVisible])
+  const { openSearch: openSearchDialog, closeSearch: closeSearchDialog } = dialogs
+  const handleSidebarViewChange = useCallback((view: SidebarView) => {
+    if (view === 'search') openSearchDialog()
+    else closeSearchDialog()
+    handleSetViewMode('all')
+  }, [closeSearchDialog, handleSetViewMode, openSearchDialog])
+  const openSearchView = useCallback(() => handleSidebarViewChange('search'), [handleSidebarViewChange])
+
+  useEffect(() => {
+    const handleSidebarViewEvent = (event: Event) => {
+      const view = (event as CustomEvent<SidebarView>).detail
+      if (view === 'files' || view === 'search') handleSidebarViewChange(view)
+    }
+    window.addEventListener(SIDEBAR_VIEW_EVENT, handleSidebarViewEvent)
+    return () => window.removeEventListener(SIDEBAR_VIEW_EVENT, handleSidebarViewEvent)
+  }, [handleSidebarViewChange])
   const turnCurrentBlockIntoRef = useRef<((target: RichEditorBlockTypeDefinition) => void) | null>(null)
 
   const handleRepairVault = useCallback(async () => {
@@ -1416,7 +1435,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     activeNoteModified,
     selection: effectiveSelection,
     onQuickOpen: dialogs.openQuickOpen, onCommandPalette: dialogs.openCommandPalette,
-    onSearch: dialogs.openSearch,
+    onSearch: openSearchView,
     onFindInNote: findInNoteCommand,
     onReplaceInNote: activeDeletedFile ? undefined : replaceInNoteCommand,
     onTurnCurrentBlockInto: activeDeletedFile ? undefined : turnCurrentBlockIntoCommand,
@@ -1613,7 +1632,21 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
           <TwoColumnWorkspace
             sidebar={sidebarVisible ? (
               <div className={`app__sidebar${settings.theme_mode === 'hybrid' ? ' dark' : ''}`} data-theme={settings.theme_mode === 'hybrid' ? 'dark' : undefined}>
-                <Sidebar entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={dialogs.openSearch} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
+                {dialogs.showSearch ? (
+                  <SearchPanel
+                    open={true}
+                    layout="sidebar"
+                    vaultPath={resolvedPath}
+                    entries={visibleEntries}
+                    onSelectNote={handleSearchSelectNote}
+                    onClose={() => handleSidebarViewChange('files')}
+                    initialQuery={searchQuery}
+                    onQueryChange={handleSearchQueryChange}
+                    locale={appLocale}
+                  />
+                ) : (
+                  <Sidebar entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={openSearchView} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
+                )}
               </div>
             ) : null}
             editor={
@@ -1623,7 +1656,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                   activeTabPath={notes.activeTabPath}
                   onSelectTab={notes.handleSwitchTab}
                   onCloseTab={notes.closeTab}
-                  onReturnToSearch={searchReturnPath && notes.activeTabPath === searchReturnPath && !dialogs.showSearch ? dialogs.openSearch : undefined}
+                  onReturnToSearch={searchReturnPath && notes.activeTabPath === searchReturnPath && !dialogs.showSearch ? openSearchView : undefined}
                   returnToSearchLabel={translate(appLocale, 'search.returnToResults')}
                   locale={appLocale}
                 />
@@ -1746,7 +1779,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
           locale={appLocale}
           onClose={dialogs.closeCommandPalette}
         />
-        <SearchPanel open={dialogs.showSearch} vaultPath={resolvedPath} entries={visibleEntries} onSelectNote={handleSearchSelectNote} onClose={dialogs.closeSearch} initialQuery={searchQuery} onQueryChange={handleSearchQueryChange} locale={appLocale} />
         <CreateTypeDialog open={dialogs.showCreateTypeDialog} onClose={dialogs.closeCreateType} onCreate={handleCreateType} />
         <NoteRetargetingDialogs
           dialogState={noteRetargetingUi.dialogState}

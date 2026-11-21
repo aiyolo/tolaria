@@ -1,11 +1,13 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, SidebarSimple } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, FolderSimple, MagnifyingGlass, SidebarSimple } from '@phosphor-icons/react'
+import { Toggle, ToggleGroup, ToggleIcon } from '@ui-sdk/react/toggle'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { APP_COMMAND_EVENT_NAME } from '../hooks/appCommandDispatcher'
 import { useDragRegion } from '../hooks/useDragRegion'
 import { resolveEffectiveLocale, translate, type AppLocale } from '../lib/i18n'
 import { shouldUseCustomWindowChrome } from '../utils/platform'
+import { dispatchSidebarView, readSidebarView, type SidebarView } from '../utils/sidebarViewEvents'
 import { cleanupTauriEventListener } from '../utils/tauriEventCleanup'
 import { Button } from './ui/button'
 
@@ -49,6 +51,11 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
   const { dragRegionRef } = useDragRegion<HTMLDivElement>()
   const maximized = useLinuxMaximizedState(customChromeEnabled)
   const chromeState = useTitlebarChromeState(customChromeEnabled)
+  const handleSidebarViewChange = (view: SidebarView) => {
+    chromeState.setSidebarView(view)
+    document.body.dataset.sidebarView = view
+    dispatchSidebarView(view)
+  }
 
   useEffect(() => {
     if (localeOverride || !customChromeEnabled || typeof document === 'undefined') return
@@ -84,6 +91,25 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
             <SidebarSimple size={16} weight="regular" />
           </TitlebarIconButton>
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
+          <ToggleGroup
+            value={[chromeState.sidebarView]}
+            onValueChange={(value) => {
+              const next = value[0]
+              if (next === 'files' || next === 'search') handleSidebarViewChange(next)
+            }}
+            aria-label={translate(locale, 'sidebar.view.switcher')}
+            deselectable={false}
+            className="flex items-center gap-0.5"
+            data-no-drag
+          >
+            <Toggle value="files" aria-label={translate(locale, 'sidebar.view.files')} className={TITLEBAR_TOGGLE_CLASS}>
+              <ToggleIcon><FolderSimple size={16} weight="regular" /></ToggleIcon>
+            </Toggle>
+            <Toggle value="search" aria-label={translate(locale, 'sidebar.view.search')} className={TITLEBAR_TOGGLE_CLASS}>
+              <ToggleIcon><MagnifyingGlass size={16} weight="regular" /></ToggleIcon>
+            </Toggle>
+          </ToggleGroup>
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
           <TitlebarIconButton
             locale={locale}
             labelKey="command.navigation.goBack"
@@ -110,6 +136,8 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
 function dispatchTitlebarCommand(command: string): void {
   window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: command }))
 }
+
+const TITLEBAR_TOGGLE_CLASS = 'h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[pressed]:bg-foreground/10 data-[pressed]:text-foreground'
 
 function TitlebarIconButton({
   locale,
@@ -146,6 +174,7 @@ function useTitlebarChromeState(enabled: boolean) {
     sidebarVisible: document.body.dataset.sidebarVisible !== 'false',
     canGoBack: document.body.dataset.canGoBack === 'true',
     canGoForward: document.body.dataset.canGoForward === 'true',
+    sidebarView: readSidebarView(),
   })
   const [state, setState] = useState(read)
 
@@ -154,12 +183,14 @@ function useTitlebarChromeState(enabled: boolean) {
     const observer = new MutationObserver(() => setState(read()))
     observer.observe(document.body, {
       attributes: true,
-      attributeFilter: ['data-sidebar-visible', 'data-can-go-back', 'data-can-go-forward'],
+      attributeFilter: ['data-sidebar-visible', 'data-can-go-back', 'data-can-go-forward', 'data-sidebar-view'],
     })
     return () => observer.disconnect()
   }, [enabled])
 
-  return state
+  const setSidebarView = (sidebarView: SidebarView) => setState((current) => ({ ...current, sidebarView }))
+
+  return { ...state, setSidebarView }
 }
 
 function readDocumentLocale(): AppLocale {

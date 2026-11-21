@@ -24,6 +24,7 @@ interface SearchPanelProps {
   onClose: () => void
   initialQuery?: string
   onQueryChange?: (query: string) => void
+  layout?: 'dialog' | 'sidebar'
   locale?: AppLocale
 }
 
@@ -336,7 +337,7 @@ function useSearchKeyboard({
   })
 }
 
-function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onClose, initialQuery = '', onQueryChange }: SearchPanelProps) {
+function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onClose, initialQuery = '', onQueryChange, layout = 'dialog' }: SearchPanelProps) {
   const searchVaultPaths = useMemo(() => searchVaultPathsForEntries(entries, vaultPath), [entries, vaultPath])
   const { query, setQuery, results, selectedIndex, setSelectedIndex, loading, elapsedMs } = useUnifiedSearch(
     searchVaultPaths,
@@ -387,10 +388,10 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
       const entry = entries.find((e) => e.path === result.path)
     if (entry) {
       onSelectNote(entry)
-      onClose()
+      if (layout === 'dialog') onClose()
     }
     },
-    [entries, onSelectNote, onClose],
+    [entries, layout, onClose, onSelectNote],
   )
 
   useEffect(() => {
@@ -434,7 +435,7 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   }
 }
 
-export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, initialQuery, onQueryChange, locale = 'en' }: SearchPanelProps) {
+export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, initialQuery, onQueryChange, layout = 'dialog', locale = 'en' }: SearchPanelProps) {
   const dateDisplayFormat = useDateDisplayFormat()
   const rootRef = useRef<HTMLDivElement>(null)
   const {
@@ -466,6 +467,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
         onClose,
         initialQuery,
         onQueryChange,
+        layout,
       })
       const handleResultHover = useCallback(
         (index: number, event: React.MouseEvent<HTMLDivElement>) => {
@@ -488,6 +490,42 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       }, [open, onClose])
 
       if (!open) return null
+
+      if (layout === 'sidebar') {
+        return (
+          <div data-testid="sidebar-search-panel" className="flex h-full min-h-0 flex-col bg-[var(--surface-sidebar)]">
+            <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} compact />
+            <SearchFilterBar
+              locale={locale}
+              scope={scope}
+              onScopeChange={setScope}
+              typeFilter={typeFilter}
+              onTypeFilterChange={setTypeFilter}
+              typeOptions={typeOptions}
+              compact
+            />
+            <SearchContent
+              query={query}
+              queryParts={queryParts}
+              results={results}
+              totalCount={totalResults}
+              selectedIndex={selectedIndex}
+              loading={loading}
+              elapsedMs={elapsedMs}
+              entryLookup={entryLookup}
+              typeEntryMap={typeEntryMap}
+              showWorkspace={showWorkspace}
+              dateDisplayFormat={dateDisplayFormat}
+              locale={locale}
+              listRef={listRef}
+              onSelect={handleSelect}
+              onHover={handleResultHover}
+              compact
+            />
+            <SearchFooter locale={locale} />
+          </div>
+        )
+      }
 
       return (
         <div ref={rootRef} className="fixed inset-0 z-[1000] flex justify-center bg-[var(--shadow-dialog)] pt-[12vh]">
@@ -536,14 +574,15 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       onChange: (value: string) => void
       onClear: () => void
       locale: AppLocale
+      compact?: boolean
     }
 
     const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-      { query, loading, onChange, onClear, locale },
+      { query, loading, onChange, onClear, locale, compact = false },
       ref,
     ) {
         return (
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+          <div className={cn('flex items-center gap-3 border-b border-border px-4 py-3', compact && 'gap-2 px-3 py-2')}>
           <svg
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-muted-foreground"
@@ -557,7 +596,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
             </svg>
             <Input
               ref={ref}
-              className="flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+              className={cn('flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground', compact && 'text-[13px]')}
               type="text"
               placeholder={translate(locale, 'search.placeholder')}
               aria-label={translate(locale, 'search.placeholder')}
@@ -597,9 +636,10 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       typeFilter: string
       onTypeFilterChange: (type: string) => void
       typeOptions: string[]
+      compact?: boolean
     }
 
-    function SearchFilterBar({ locale, scope, onScopeChange, typeFilter, onTypeFilterChange, typeOptions }: SearchFilterBarProps) {
+    function SearchFilterBar({ locale, scope, onScopeChange, typeFilter, onTypeFilterChange, typeOptions, compact = false }: SearchFilterBarProps) {
       const scopes: Array<{ value: SearchScope; labelKey: 'search.scopeAll' | 'search.scopeTitle' | 'search.scopeContent' }> = [
         { value: 'all', labelKey: 'search.scopeAll' },
         { value: 'title', labelKey: 'search.scopeTitle' },
@@ -608,8 +648,8 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       const typeItems = [{ value: 'all', label: translate(locale, 'search.typeAll') }, ...typeOptions.map((type) => ({ value: type, label: type }))]
 
       return (
-        <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
-          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">{translate(locale, 'search.scopeLabel')}</span>
+        <div className={cn('flex items-center gap-3 border-b border-border/60 px-4 py-2', compact && 'flex-wrap gap-2 px-3 py-2')}>
+          <span className={cn('shrink-0 text-[11px] font-medium text-muted-foreground', compact && 'hidden')}>{translate(locale, 'search.scopeLabel')}</span>
           <div className="flex items-center rounded-md bg-[var(--state-hover-subtle)] p-0.5" aria-label={translate(locale, 'search.scopeLabel')}>
             {scopes.map((item) => (
               <button
@@ -627,7 +667,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
             ))}
           </div>
           {typeOptions.length > 1 && (
-            <label className="flex min-w-0 items-center gap-2 text-[11px] font-medium text-muted-foreground">
+            <label className={cn('flex min-w-0 items-center gap-2 text-[11px] font-medium text-muted-foreground', compact && 'w-full justify-between')}>
               <span className="shrink-0">{translate(locale, 'search.typeLabel')}</span>
               <Select<string> items={typeItems} value={typeFilter} onValueChange={(next) => { if (next !== null) onTypeFilterChange(next) }}>
                 <SelectTrigger
@@ -681,6 +721,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       listRef: React.RefObject<HTMLDivElement | null>
       onSelect: (result: SearchResult) => void
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
+      compact?: boolean
     }
 
     interface SearchResultRowProps {
@@ -693,6 +734,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       dateDisplayFormat: DateDisplayFormat
       terms: string[]
       onHover: (index: number, event: React.MouseEvent<HTMLDivElement>) => void
+      compact?: boolean
     }
 
     interface SearchResultPresentation {
@@ -748,7 +790,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
     }
 
     function SearchResultRow(options: SearchResultRowProps) {
-      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, terms, onHover } = options
+      const { result, entry, selected, index, typeEntryMap, showWorkspace, dateDisplayFormat, terms, onHover, compact = false } = options
       const presentation = resolveSearchResultPresentation({
         result,
         entry,
@@ -763,6 +805,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
           className={(state) =>
             cn(
               'w-full cursor-pointer border-0 bg-transparent px-4 py-3 text-left transition-colors',
+              compact && 'px-3 py-2',
               state.selected || selected ? 'bg-accent' : 'hover:bg-secondary',
             )
           }
@@ -776,8 +819,8 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               style: { color: presentation.typeColor ?? 'var(--muted-foreground)' },
             })}
             <SearchResultTitle icon={presentation.icon} title={presentation.title} />
-            <SearchResultTypeLabel noteType={presentation.noteType} />
-            <WorkspaceInitialsBadge workspace={presentation.workspace} testId="search-result-workspace-badge" />
+            <SearchResultTypeLabel noteType={compact ? null : presentation.noteType} />
+            {!compact && <WorkspaceInitialsBadge workspace={presentation.workspace} testId="search-result-workspace-badge" />}
           </div>
           <SearchResultSnippet snippet={presentation.snippet} terms={terms} />
           <SearchResultSubtitle subtitle={presentation.subtitle} />
@@ -864,6 +907,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
         listRef,
         onSelect,
         onHover,
+        compact = false,
   } = options
   const hasQuery = query.trim().length > 0
   const hasResults = results.length > 0
@@ -897,6 +941,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
                 dateDisplayFormat={dateDisplayFormat}
                 terms={queryParts.include}
                 onHover={onHover}
+                compact={compact}
               />
             ))}
           </Listbox>

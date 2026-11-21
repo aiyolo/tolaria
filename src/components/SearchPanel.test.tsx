@@ -651,6 +651,34 @@ describe('SearchPanel', () => {
     expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument()
   })
 
+  it('renders a docked sidebar search view without modal chrome', () => {
+    const { container } = render(
+      <SearchPanel open={true} layout="sidebar" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+
+    expect(screen.getByTestId('sidebar-search-panel')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close search' })).not.toBeInTheDocument()
+    expect(container.querySelector('.fixed')).toBeNull()
+  })
+
+  it('keeps the docked sidebar search open after selecting a result', async () => {
+    mockSearchResults([API_SEARCH_RESULT])
+    const onSelectNote = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <SearchPanel open={true} layout="sidebar" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={onSelectNote} onClose={onClose} />,
+    )
+
+    const input = screen.getByPlaceholderText('Search in all notes...')
+    fireEvent.change(input, { target: { value: 'api' } })
+    await waitFor(() => expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument())
+    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
+
+    expect(onSelectNote).toHaveBeenCalledWith(MOCK_ENTRIES[0])
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByPlaceholderText('Search in all notes...')).toHaveValue('api')
+  })
+
   it('starts from the persisted query after a remount', async () => {
     mockSearchResults([API_SEARCH_RESULT])
     const view = render(

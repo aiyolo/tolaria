@@ -17,6 +17,7 @@ import {
 	SLOW_APP_READY_TIMEOUT_MS,
 } from "./App.testUtils";
 import { APP_COMMAND_EVENT_NAME } from "./hooks/appCommandDispatcher";
+import { SIDEBAR_VIEW_EVENT } from "./utils/sidebarViewEvents";
 import { formatShortcutDisplay } from "./hooks/appCommandCatalog";
 import type { ViewDefinition, ViewFile } from "./types";
 
@@ -41,6 +42,27 @@ describe("App", () => {
 			expect(result.ok).toBe(true);
 		});
 		expect(await screen.findByPlaceholderText("Search in all notes...")).toBeInTheDocument();
+		expect(screen.getByTestId("sidebar-search-panel")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Close search" })).not.toBeInTheDocument();
+	});
+
+	it("switches the sidebar between files and search from titlebar view events", async () => {
+		render(<App />);
+		await screen.findByText("All Notes");
+
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "search" }));
+		});
+
+		expect(await screen.findByTestId("sidebar-search-panel")).toBeInTheDocument();
+		expect(document.body.dataset.sidebarView).toBe("search");
+
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "files" }));
+		});
+
+		expect(await screen.findByText("All Notes")).toBeInTheDocument();
+		expect(document.body.dataset.sidebarView).toBe("files");
 	});
 
 	it("toggles the sidebar from the titlebar command event", async () => {
