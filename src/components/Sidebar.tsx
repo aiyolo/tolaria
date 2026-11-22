@@ -728,6 +728,9 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
       <SidebarRuntimeNavigation props={props} runtime={runtime} />
       {props.vaultRootPath && (
         <div className="sidebar-vault-footer">
+          <span className="sidebar-workspace-avatar" aria-hidden="true">
+            {(vaultName ?? translate(locale, 'status.vault.default')).slice(0, 1).toUpperCase()}
+          </span>
           <span className="sidebar-workspace-name truncate" title={props.vaultRootPath}>
             {vaultName ?? translate(locale, 'status.vault.default')}
           </span>
