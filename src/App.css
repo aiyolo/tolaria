@@ -110,12 +110,12 @@
 
 .app__navigation-handle::after {
   position: absolute;
-  top: 18px;
-  bottom: 18px;
+  top: 0;
+  bottom: 0;
   left: 50%;
   width: 1px;
-  border-radius: 999px;
-  background: var(--border-subtle);
+  border-radius: 0;
+  background: var(--accent-blue);
   content: '';
   opacity: 0;
   transform: translateX(-50%);
@@ -240,7 +240,7 @@ body.mac-chrome.mac-chrome-fullscreen {
 }
 
 .app:has(.app__note-list) .app__sidebar > * {
-  border-right-color: transparent;
+  border-right-color: var(--border-subtle);
 }
 
 .app__note-list {
