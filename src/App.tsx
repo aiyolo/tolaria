@@ -2,6 +2,10 @@ import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRemoteVaultBackend, type RemoteBindings } from '../packages/collab-client/src/remoteVaultBackend'
 import { AiWorkspaceFloatingButton } from './components/AiWorkspaceFloatingButton'
+import { Button } from './components/ui/button'
+import { LinuxTitlebar } from './components/LinuxTitlebar'
+import { MagnifyingGlass } from '@phosphor-icons/react'
+import { shouldUseCustomWindowChrome } from './utils/platform'
 import { AppAiWorkspaceSurface } from './components/AppAiWorkspaceSurface'
 import { CloneVaultModal } from './components/CloneVaultModal'
 import { CommandPalette } from './components/CommandPalette'
@@ -1707,6 +1711,24 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
             ) : null}
             editor={
               <div className={`app__editor${aiActivity.highlightElement === 'editor' || aiActivity.highlightElement === 'tab' ? ' ai-highlight' : ''}`}>
+                {shouldUseCustomWindowChrome() && (
+                  <LinuxTitlebar
+                    embedded
+                    extra={
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={dialogs.openFileSearch}
+                        aria-label={translate(appLocale, 'search.filePlaceholder')}
+                        className="editor-search-trigger"
+                        data-testid="editor-search-trigger"
+                      >
+                        <MagnifyingGlass size={15} />
+                        <span className="truncate">{translate(appLocale, 'search.filePlaceholder')}</span>
+                      </Button>
+                    }
+                  />
+                )}
                 <NoteTabBar
                   tabs={notes.tabs}
                   activeTabPath={notes.activeTabPath}

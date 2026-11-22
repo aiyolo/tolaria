@@ -25,6 +25,10 @@ type ResizeDirection =
 
 type LinuxTitlebarProps = {
   locale?: AppLocale
+  /** Render as an in-flow bar inside the editor column instead of a fixed window overlay. */
+  embedded?: boolean
+  /** Extra center content (e.g. the file search box) shown in the embedded bar. */
+  extra?: ReactNode
 }
 
 const RESIZE_HANDLES: ReadonlyArray<{
@@ -42,7 +46,7 @@ const RESIZE_HANDLES: ReadonlyArray<{
   { direction: 'SouthEast', cursor: 'nwse-resize', style: { bottom: 0, right: 0, width: RESIZE_EDGE, height: RESIZE_EDGE } },
 ]
 
-export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {}) {
+export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra }: LinuxTitlebarProps = {}) {
   const customChromeEnabled = shouldUseCustomWindowChrome()
   const [documentLocale, setDocumentLocale] = useState(readDocumentLocale)
   const locale = localeOverride ?? documentLocale
@@ -66,6 +70,51 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
 
   const appWindow = getCurrentWindow()
 
+  const leading = (
+    <div className="flex h-full items-center gap-0.5 pl-1" data-no-drag>
+      <TitlebarIconButton
+        locale={locale}
+        labelKey={chromeState.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
+        onClick={() => dispatchTitlebarCommand(chromeState.sidebarVisible ? 'view-editor-only' : 'view-all')}
+      >
+        <SidebarSimple size={16} weight="regular" />
+      </TitlebarIconButton>
+      <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
+      <TitlebarIconButton
+        locale={locale}
+        labelKey="command.navigation.goBack"
+        disabled={!chromeState.canGoBack}
+        onClick={() => dispatchTitlebarCommand('view-go-back')}
+      >
+        <ArrowLeft size={16} weight="regular" />
+      </TitlebarIconButton>
+      <TitlebarIconButton
+        locale={locale}
+        labelKey="command.navigation.goForward"
+        disabled={!chromeState.canGoForward}
+        onClick={() => dispatchTitlebarCommand('view-go-forward')}
+      >
+        <ArrowRight size={16} weight="regular" />
+      </TitlebarIconButton>
+    </div>
+  )
+
+  if (embedded) {
+    return (
+      <div
+        ref={dragRegionRef}
+        className="editor-titlebar flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-editor)] select-none"
+        data-testid="editor-titlebar"
+      >
+        {leading}
+        <div className="flex min-w-0 flex-1 items-center justify-center px-2" data-no-drag>
+          {extra}
+        </div>
+        <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
+      </div>
+    )
+  }
+
   return (
     <>
       <ResizeHandles />
@@ -76,32 +125,7 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
         data-testid="linux-titlebar"
       >
         <div className="titlebar-pane-divider" data-testid="titlebar-pane-divider" aria-hidden="true" />
-        <div className="flex h-full items-center gap-0.5 pl-1" data-no-drag>
-          <TitlebarIconButton
-            locale={locale}
-            labelKey={chromeState.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
-            onClick={() => dispatchTitlebarCommand(chromeState.sidebarVisible ? 'view-editor-only' : 'view-all')}
-          >
-            <SidebarSimple size={16} weight="regular" />
-          </TitlebarIconButton>
-          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
-          <TitlebarIconButton
-            locale={locale}
-            labelKey="command.navigation.goBack"
-            disabled={!chromeState.canGoBack}
-            onClick={() => dispatchTitlebarCommand('view-go-back')}
-          >
-            <ArrowLeft size={16} weight="regular" />
-          </TitlebarIconButton>
-          <TitlebarIconButton
-            locale={locale}
-            labelKey="command.navigation.goForward"
-            disabled={!chromeState.canGoForward}
-            onClick={() => dispatchTitlebarCommand('view-go-forward')}
-          >
-            <ArrowRight size={16} weight="regular" />
-          </TitlebarIconButton>
-        </div>
+        {leading}
         <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
       </div>
     </>

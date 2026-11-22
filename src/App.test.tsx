@@ -123,10 +123,10 @@ describe("App", () => {
 		});
 	});
 
-	it("shows the workspace name without a decorative letter icon", async () => {
+	it("shows the workspace name in the sidebar header without a decorative letter icon", async () => {
 		render(<App />);
 		await screen.findByTestId("sidebar-search-trigger");
-		expect(document.querySelector(".sidebar-workspace-name")).toHaveTextContent("vault");
+		expect(document.querySelector(".sidebar-header-switcher")).toHaveTextContent("vault");
 		expect(document.querySelector(".sidebar-workspace-name__icon")).toBeNull();
 	});
 

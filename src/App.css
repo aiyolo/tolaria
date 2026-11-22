@@ -510,3 +510,71 @@ html[data-touch-input] .app-shell .app__note-list :is(input, textarea) {
 .ai-highlight {
   animation: ai-highlight-glow 0.8s ease-out;
 }
+
+/* ── Two-column custom chrome (main workspace only) ─────────────────────────
+   The sidebar is a full-height left column with its own header/drag strip; the
+   editor column owns the titlebar (search + window controls). The fixed window
+   titlebar is hidden for the main workspace and only used by auxiliary windows. */
+body.custom-window-chrome:has(.app) .app__titlebar {
+  display: none;
+}
+
+body.custom-window-chrome:has(.app) .sidebar-quick-open {
+  display: none;
+}
+
+.sidebar-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  cursor: default;
+}
+
+.sidebar-header-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sidebar-header-switcher:hover {
+  background: var(--muted);
+  color: var(--text-primary);
+}
+
+.app__editor > .editor-titlebar {
+  flex: 0 0 auto;
+  border-radius: 0;
+}
+
+.editor-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 100%);
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--surface-sidebar) 55%, transparent);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.editor-search-trigger:hover {
+  background: var(--surface-sidebar);
+  color: var(--text-primary);
+}
+
+.sidebar-vault-footer {
+  margin-top: auto;
+}

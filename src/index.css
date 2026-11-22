@@ -461,6 +461,12 @@
   body.custom-window-chrome {
     padding-top: 32px;
   }
+  /* The main workspace renders its titlebar inside the editor column (see
+     .editor-titlebar), so it does not need the full-window titlebar offset that
+     auxiliary note / AI windows still rely on. */
+  body.custom-window-chrome:has(.app) {
+    padding-top: 0;
+  }
   html, body {
     height: 100%;
     width: 100%;

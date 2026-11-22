@@ -1,5 +1,6 @@
 import { useCallback, memo } from 'react'
-import { GearSix, MagnifyingGlass } from '@phosphor-icons/react'
+import { CaretDown, GearSix, MagnifyingGlass } from '@phosphor-icons/react'
+import { useDragRegion } from '../hooks/useDragRegion'
 import { Button } from './ui/button'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../types'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -700,9 +701,25 @@ function SidebarInteractionOverlays({
 export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   const locale = props.locale ?? 'en'
   const runtime = useSidebarRuntime(props)
+  const { dragRegionRef } = useDragRegion<HTMLDivElement>()
+  const vaultName = props.vaultRootPath?.trim().replace(/[\\/]+$/g, '').split(/[\\/]/).filter(Boolean).at(-1)
 
   return (
     <aside className="app__sidebar flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-foreground">
+      <div className="sidebar-header" ref={dragRegionRef} data-testid="sidebar-header">
+        <Button
+          type="button"
+          variant="ghost"
+          className="sidebar-header-switcher"
+          aria-label={vaultName ?? translate(locale, 'status.vault.default')}
+          title={props.vaultRootPath}
+          data-no-drag
+          onClick={props.onOpenSettings}
+        >
+          <span className="truncate">{vaultName ?? translate(locale, 'status.vault.default')}</span>
+          <CaretDown size={12} weight="bold" />
+        </Button>
+      </div>
       <div className="sidebar-quick-open sidebar-search-dock">
         {props.onSearch && props.view !== 'tags' && (
           <Button
