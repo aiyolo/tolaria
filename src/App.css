@@ -237,10 +237,28 @@ body.mac-chrome.mac-chrome-fullscreen {
 .sidebar-vault-footer {
   display: flex;
   align-items: center;
-  gap: 4px;
   min-height: 34px;
-  padding: 3px 8px 3px 10px;
+  padding: 3px 8px;
   border-top: 1px solid var(--border-subtle);
+}
+
+.sidebar-settings-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sidebar-settings-entry:hover {
+  background: var(--muted);
+  color: var(--text-primary);
 }
 
 .sidebar-quick-open {

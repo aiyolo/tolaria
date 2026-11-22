@@ -11,14 +11,16 @@ import {
 } from "./Sidebar.testUtils";
 
 describe("Sidebar", () => {
-	it("places the vault entry at the bottom with a settings action", () => {
+	it("shows a settings entry at the bottom without repeating the vault name", () => {
 		const onOpenSettings = vi.fn();
 		const { container } = renderSidebar({ vaultRootPath: "/vault", onOpenSettings });
+		const entry = container.querySelector(".sidebar-settings-entry");
+		expect(entry).not.toBeNull();
+		expect(entry).not.toHaveTextContent("vault");
 		const footer = container.querySelector(".sidebar-vault-footer");
 		expect(footer).not.toBeNull();
-		expect(footer).toHaveTextContent("vault");
 		const nav = container.querySelector("nav");
-		expect(nav?.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(nav?.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 		expect(onOpenSettings).toHaveBeenCalledOnce();
 	});

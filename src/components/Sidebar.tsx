@@ -719,24 +719,19 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         )}
       </div>
       <SidebarRuntimeNavigation props={props} runtime={runtime} />
-      {props.vaultRootPath && (
+      {props.onOpenSettings && (
         <div className="sidebar-vault-footer">
-          <div className="sidebar-workspace-name" title={props.vaultRootPath}>
-            <span className="truncate">{props.vaultRootPath.split(/[\\/]/).filter(Boolean).at(-1)}</span>
-          </div>
-          {props.onOpenSettings && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="h-6 w-6 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
-              aria-label={translate(locale, 'settings.title')}
-              title={translate(locale, 'settings.title')}
-              onClick={props.onOpenSettings}
-            >
-              <GearSix size={14} />
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            className="sidebar-settings-entry"
+            aria-label={translate(locale, 'settings.title')}
+            title={translate(locale, 'settings.title')}
+            onClick={props.onOpenSettings}
+          >
+            <GearSix size={14} />
+            <span className="truncate">{translate(locale, 'settings.title')}</span>
+          </Button>
         </div>
       )}
       <SidebarInteractionOverlays locale={locale} runtime={runtime} />
