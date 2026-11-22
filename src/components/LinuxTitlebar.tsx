@@ -29,6 +29,8 @@ type LinuxTitlebarProps = {
   embedded?: boolean
   /** Extra center content (e.g. the file search box) shown in the embedded bar. */
   extra?: ReactNode
+  /** Render the navigation icon cluster (collapse / back / forward). */
+  showNav?: boolean
 }
 
 const RESIZE_HANDLES: ReadonlyArray<{
@@ -46,13 +48,12 @@ const RESIZE_HANDLES: ReadonlyArray<{
   { direction: 'SouthEast', cursor: 'nwse-resize', style: { bottom: 0, right: 0, width: RESIZE_EDGE, height: RESIZE_EDGE } },
 ]
 
-export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra }: LinuxTitlebarProps = {}) {
+export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra, showNav = true }: LinuxTitlebarProps = {}) {
   const customChromeEnabled = shouldUseCustomWindowChrome()
   const [documentLocale, setDocumentLocale] = useState(readDocumentLocale)
   const locale = localeOverride ?? documentLocale
   const { dragRegionRef } = useDragRegion<HTMLDivElement>()
   const maximized = useLinuxMaximizedState(customChromeEnabled)
-  const chromeState = useTitlebarChromeState(customChromeEnabled)
 
   useEffect(() => {
     if (localeOverride || !customChromeEnabled || typeof document === 'undefined') return
@@ -70,34 +71,7 @@ export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra 
 
   const appWindow = getCurrentWindow()
 
-  const leading = (
-    <div className="flex h-full items-center gap-0.5 pl-1" data-no-drag>
-      <TitlebarIconButton
-        locale={locale}
-        labelKey={chromeState.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
-        onClick={() => dispatchTitlebarCommand(chromeState.sidebarVisible ? 'view-editor-only' : 'view-all')}
-      >
-        <SidebarSimple size={16} weight="regular" />
-      </TitlebarIconButton>
-      <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
-      <TitlebarIconButton
-        locale={locale}
-        labelKey="command.navigation.goBack"
-        disabled={!chromeState.canGoBack}
-        onClick={() => dispatchTitlebarCommand('view-go-back')}
-      >
-        <ArrowLeft size={16} weight="regular" />
-      </TitlebarIconButton>
-      <TitlebarIconButton
-        locale={locale}
-        labelKey="command.navigation.goForward"
-        disabled={!chromeState.canGoForward}
-        onClick={() => dispatchTitlebarCommand('view-go-forward')}
-      >
-        <ArrowRight size={16} weight="regular" />
-      </TitlebarIconButton>
-    </div>
-  )
+  const leading = showNav ? <SidebarNavIcons locale={locale} /> : null
 
   if (embedded) {
     return (
@@ -129,6 +103,38 @@ export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra 
         <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
       </div>
     </>
+  )
+}
+
+export function SidebarNavIcons({ locale }: { locale: AppLocale }) {
+  const chromeState = useTitlebarChromeState(true)
+  return (
+    <div className="flex h-full items-center gap-0.5" data-no-drag>
+      <TitlebarIconButton
+        locale={locale}
+        labelKey={chromeState.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
+        onClick={() => dispatchTitlebarCommand(chromeState.sidebarVisible ? 'view-editor-only' : 'view-all')}
+      >
+        <SidebarSimple size={16} weight="regular" />
+      </TitlebarIconButton>
+      <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
+      <TitlebarIconButton
+        locale={locale}
+        labelKey="command.navigation.goBack"
+        disabled={!chromeState.canGoBack}
+        onClick={() => dispatchTitlebarCommand('view-go-back')}
+      >
+        <ArrowLeft size={16} weight="regular" />
+      </TitlebarIconButton>
+      <TitlebarIconButton
+        locale={locale}
+        labelKey="command.navigation.goForward"
+        disabled={!chromeState.canGoForward}
+        onClick={() => dispatchTitlebarCommand('view-go-forward')}
+      >
+        <ArrowRight size={16} weight="regular" />
+      </TitlebarIconButton>
+    </div>
   )
 }
 

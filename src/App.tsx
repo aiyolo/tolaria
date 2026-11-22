@@ -1714,6 +1714,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                 {shouldUseCustomWindowChrome() && (
                   <LinuxTitlebar
                     embedded
+                    showNav={false}
                     extra={
                       <Button
                         variant="ghost"

@@ -1,6 +1,7 @@
 import { useCallback, memo } from 'react'
-import { CaretDown, GearSix, MagnifyingGlass } from '@phosphor-icons/react'
+import { GearSix, MagnifyingGlass } from '@phosphor-icons/react'
 import { useDragRegion } from '../hooks/useDragRegion'
+import { SidebarNavIcons } from './LinuxTitlebar'
 import { Button } from './ui/button'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../types'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -707,18 +708,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   return (
     <aside className="app__sidebar flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-foreground">
       <div className="sidebar-header" ref={dragRegionRef} data-testid="sidebar-header">
-        <Button
-          type="button"
-          variant="ghost"
-          className="sidebar-header-switcher"
-          aria-label={vaultName ?? translate(locale, 'status.vault.default')}
-          title={props.vaultRootPath}
-          data-no-drag
-          onClick={props.onOpenSettings}
-        >
-          <span className="truncate">{vaultName ?? translate(locale, 'status.vault.default')}</span>
-          <CaretDown size={12} weight="bold" />
-        </Button>
+        <SidebarNavIcons locale={locale} />
       </div>
       <div className="sidebar-quick-open sidebar-search-dock">
         {props.onSearch && props.view !== 'tags' && (
@@ -736,19 +726,24 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         )}
       </div>
       <SidebarRuntimeNavigation props={props} runtime={runtime} />
-      {props.onOpenSettings && (
+      {props.vaultRootPath && (
         <div className="sidebar-vault-footer">
-          <Button
-            type="button"
-            variant="ghost"
-            className="sidebar-settings-entry"
-            aria-label={translate(locale, 'settings.title')}
-            title={translate(locale, 'settings.title')}
-            onClick={props.onOpenSettings}
-          >
-            <GearSix size={14} />
-            <span className="truncate">{translate(locale, 'settings.title')}</span>
-          </Button>
+          <span className="sidebar-workspace-name truncate" title={props.vaultRootPath}>
+            {vaultName ?? translate(locale, 'status.vault.default')}
+          </span>
+          {props.onOpenSettings && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="sidebar-settings-button"
+              aria-label={translate(locale, 'settings.title')}
+              title={translate(locale, 'settings.title')}
+              onClick={props.onOpenSettings}
+            >
+              <GearSix size={14} />
+            </Button>
+          )}
         </div>
       )}
       <SidebarInteractionOverlays locale={locale} runtime={runtime} />
