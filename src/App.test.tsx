@@ -137,6 +137,18 @@ describe("App", () => {
 		).toBeInTheDocument();
 	});
 
+	it("publishes the sidebar edge so overlays can align the pane divider", async () => {
+		render(<App />);
+		await screen.findByTestId("sidebar-search-trigger");
+		expect(document.body.dataset.sidebarRight).toBe("294");
+		expect(
+			document.body.style.getPropertyValue("--pane-divider-left"),
+		).toBe("250px");
+		expect(document.body.style.getPropertyValue("--pane-split-x")).toBe(
+			"294px",
+		);
+	});
+
 	it("creates custom views with a portable fallback filename for symbol-only names", async () => {
 		const savedViews: ViewFile[] = [];
 		const saveView = vi.fn(

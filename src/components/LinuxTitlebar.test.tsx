@@ -77,6 +77,20 @@ describe('LinuxTitlebar', () => {
     expect(screen.queryByRole('button', { name: 'Application menu' })).toBeNull()
   })
 
+  it('renders the pane divider aligned with the sidebar edge while the sidebar is visible', () => {
+    document.body.style.setProperty('--pane-split-x', '294px')
+    render(<LinuxTitlebar />)
+
+    const divider = screen.getByTestId('titlebar-pane-divider')
+    expect(divider).toBeVisible()
+    expect(divider.className).toContain('titlebar-pane-divider')
+
+    document.body.dataset.sidebarVisible = 'false'
+    expect(divider).toBeInTheDocument()
+
+    document.body.style.removeProperty('--pane-split-x')
+  })
+
   it('dispatches a view-mode command from the titlebar sidebar control', () => {
     const listener = vi.fn()
     window.addEventListener(APP_COMMAND_EVENT_NAME, listener)

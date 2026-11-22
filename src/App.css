@@ -20,6 +20,7 @@
 .app__activity-bar {
   display: flex;
   flex: 0 0 44px;
+  min-width: 44px;
   flex-direction: column;
   min-height: 0;
   border-inline-end: 1px solid var(--border-subtle);
@@ -43,7 +44,7 @@
   min-height: 0;
   overflow: hidden;
   border: 0;
-  border-inline-end: 1px solid var(--border-subtle);
+  border-inline-end: 0;
   border-radius: 0;
   background: var(--surface-sidebar);
 }
@@ -110,16 +111,16 @@
 
 .app__navigation-handle::after {
   position: absolute;
-  top: 18px;
-  bottom: 18px;
+  top: 0;
+  bottom: 0;
   left: 50%;
   width: 1px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--border-subtle);
   content: '';
-  opacity: 0;
+  opacity: 1;
   transform: translateX(-50%);
-  transition: opacity 140ms ease, width 140ms ease;
+  transition: width 140ms ease;
 }
 
 .app__navigation-handle:hover::after,
@@ -127,7 +128,64 @@
 .app__navigation-handle:focus-visible::after {
   width: 2px;
   background: var(--accent-blue);
-  opacity: 1;
+}
+
+/* The titlebar is cut like the workspace: warm gray above the sidebar and white
+   above the editor, so the pane divider reads as one stroke from window top to
+   bottom (quiet.md's main layout). */
+.app__titlebar {
+  background: var(--surface-sidebar);
+}
+
+body[data-sidebar-visible='true'] .app__titlebar {
+  background: linear-gradient(
+    to right,
+    var(--surface-sidebar) 0 var(--pane-split-x, 0px),
+    var(--surface-editor) var(--pane-split-x, 0px) 100%
+  );
+}
+
+.titlebar-pane-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--border-subtle);
+  transform: translateX(var(--pane-split-x, 0px));
+}
+
+body:not([data-sidebar-visible='true']) .titlebar-pane-divider {
+  display: none;
+}
+
+/* The status bar is cut by the same pane divider: warm gray under the sidebar,
+   white under the editor, with one hairline continuing the stroke. */
+.app__status-bar {
+  background: var(--sidebar);
+}
+
+body[data-sidebar-visible='true'] .app__status-bar {
+  background: linear-gradient(
+    to right,
+    var(--sidebar) 0 var(--pane-split-x, 0px),
+    var(--surface-editor) var(--pane-split-x, 0px) 100%
+  );
+}
+
+.app__status-bar::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pane-split-x, -1px);
+  width: 1px;
+  background: var(--border-subtle);
+  content: '';
+  pointer-events: none;
+}
+
+body:not([data-sidebar-visible='true']) .app__status-bar::before {
+  display: none;
 }
 
 .app__single-column {

@@ -155,6 +155,8 @@ declare global {
 }
 
 const DEFAULT_SELECTION: SidebarSelection = INBOX_SELECTION
+/** Fixed activity-bar width; kept in sync with `.app__activity-bar` in App.css. */
+const ACTIVITY_BAR_WIDTH = 44
 
 /** Wraps useEditorSave to also keep outgoingLinks in sync on save and on content change. */
 function App() {
@@ -1182,6 +1184,54 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
       delete document.body.dataset.canGoForward
     }
   }, [canGoBack, canGoForward, sidebarView, sidebarVisible])
+  // The pane divider has to line up with the real sidebar edge while it is being dragged, so the
+  // titlebar and status bar can be cut by the same stroke. Panel layout percentages include the
+  // activity bar, which makes `layout.sidebarWidth` drift from the DOM width; measure the DOM.
+  useEffect(() => {
+    if (!sidebarVisible) {
+      delete document.body.dataset.sidebarRight
+      document.body.style.removeProperty('--pane-divider-left')
+      document.body.style.removeProperty('--pane-split-x')
+      return
+    }
+    const apply = (right: number) => {
+      const split = Math.round(right)
+      if (split <= 0) return false
+      document.body.dataset.sidebarRight = String(split)
+      document.body.style.setProperty('--pane-divider-left', `${Math.max(0, split - ACTIVITY_BAR_WIDTH)}px`)
+      document.body.style.setProperty('--pane-split-x', `${split}px`)
+      return true
+    }
+    const measure = () => {
+      const navigation = document.querySelector('.app__navigation')
+      if (!navigation) return false
+      return apply(navigation.getBoundingClientRect().right)
+    }
+    let observer: ResizeObserver | null = null
+    let frame = 0
+    let attempts = 0
+    const track = () => {
+      if (measure()) {
+        const navigation = document.querySelector('.app__navigation')
+        if (navigation && typeof ResizeObserver !== 'undefined') {
+          observer = new ResizeObserver(() => measure())
+          observer.observe(navigation)
+        }
+        return
+      }
+      // The resizable panel mounts a frame or two after the app; retry briefly until it measures.
+      if (attempts++ < 120) frame = requestAnimationFrame(track)
+    }
+    // Seed from state so the first paint has the right value even before layout is readable.
+    apply(ACTIVITY_BAR_WIDTH + layout.sidebarWidth)
+    frame = requestAnimationFrame(track)
+    window.addEventListener('resize', measure)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [layout.sidebarWidth, sidebarVisible])
   const handleSidebarViewChange = useCallback((view: SidebarView) => {
     setSidebarView(view)
     handleSetViewMode('all')

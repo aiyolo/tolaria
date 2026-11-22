@@ -193,6 +193,7 @@ function StatusBarFooter(props: StatusBarFooterProps) {
   return (
     <footer
       data-testid="status-bar"
+      className="app__status-bar"
       style={{
         minHeight: 30,
         height: stacked ? 'auto' : 30,
@@ -203,7 +204,6 @@ function StatusBarFooter(props: StatusBarFooterProps) {
         justifyContent: stacked ? 'flex-start' : 'space-between',
         rowGap: stacked ? 4 : 0,
         columnGap: compact ? 8 : 12,
-        background: 'var(--sidebar)',
         borderTop: '1px solid var(--border)',
         padding: stacked ? '4px 8px' : '0 8px',
         fontSize: 12,

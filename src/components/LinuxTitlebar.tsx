@@ -71,10 +71,11 @@ export function LinuxTitlebar({ locale: localeOverride }: LinuxTitlebarProps = {
       <ResizeHandles />
       <div
         ref={dragRegionRef}
-        className="fixed top-0 right-0 left-0 z-[1000] flex items-center justify-between border-b border-transparent bg-[var(--surface-sidebar)] select-none"
+        className="app__titlebar fixed top-0 right-0 left-0 z-[1000] flex items-center justify-between border-b border-transparent select-none"
         style={{ height: LINUX_TITLEBAR_HEIGHT }}
         data-testid="linux-titlebar"
       >
+        <div className="titlebar-pane-divider" data-testid="titlebar-pane-divider" aria-hidden="true" />
         <div className="flex h-full items-center gap-0.5 pl-1" data-no-drag>
           <TitlebarIconButton
             locale={locale}
