@@ -292,6 +292,9 @@ func appWindowOptions(title, pageURL string) mygo.WindowOptions {
 	if runtime.GOOS == "darwin" {
 		opts.TrafficLightPosition = &mygo.Point{X: 18, Y: 24}
 	}
+	if title == "Tolaria" && pageURL == "/" {
+		opts.StateKey = mainStateKey
+	}
 	return opts
 }
 

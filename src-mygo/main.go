@@ -46,6 +46,10 @@ func main() {
 		}
 	}()
 
+	// Remember the main window's frame in the Tauri-era window-state.json,
+	// translating the old physical-pixel frame on first run.
+	mygo.App.SetWindowStateStore(newWindowStateStore(dataDir))
+
 	if !mygo.WebViewAvailable() {
 		log.Fatal("Tolaria 需要系统的 WebView 运行时（Windows: Microsoft Edge WebView2 Runtime）")
 	}
