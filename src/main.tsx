@@ -1,3 +1,7 @@
+// Install the Tauri IPC compatibility shim first when running inside MyGo, so
+// the unchanged frontend boots against the MyGo window before any module reads
+// `__TAURI_INTERNALS__`. No-op in a plain browser or under real Tauri.
+import './lib/mygo/tauri-compat'
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import * as Sentry from '@sentry/react'
 import { createRoot } from 'react-dom/client'

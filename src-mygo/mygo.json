@@ -1,0 +1,14 @@
+{
+  "name": "Tolaria",
+  "identifier": "club.refactoring.tolaria",
+  "version": "0.1.0",
+  "devUrl": "http://127.0.0.1:5202",
+  "devCommand": "pnpm --dir .. dev",
+  "buildCommand": "pnpm --dir .. build",
+  "frontendDist": "../dist",
+  "bindings": "../src/lib/mygo/bindings.ts",
+  "windows": {
+    "installerInclude": "installer.nsh",
+    "installDirName": "Tolaria"
+  }
+}

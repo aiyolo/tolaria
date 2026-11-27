@@ -117,3 +117,8 @@ videos/.remotion/
 
 # Hidden source maps of the web build, uploaded to Sentry by the deploy (TOL-232)
 apps/web/sourcemaps/
+
+# MyGo build output and local tooling (Go desktop shell)
+src-mygo/build/
+src-mygo/dist/
+src-mygo/tools/

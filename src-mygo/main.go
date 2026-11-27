@@ -1,0 +1,84 @@
+package main
+
+import (
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
+
+	"github.com/egoist/mygo"
+
+	"tolaria/mygo/internal/applog"
+)
+
+func main() {
+	// Desktop is the only service in the shell phase. Business services
+	// (vaults, notes, search, git, AI agents) are bound here as later
+	// migration stages land them, mirroring the tcreader plan.
+	mygo.Bind(Desktop{})
+
+	// `go tool mygo generate` builds this binary and runs it with MYGO_GENERATE
+	// set; the app then only writes the TypeScript client and returns, so the
+	// data-directory migration and window creation below must not run.
+	if os.Getenv("MYGO_GENERATE") != "" {
+		if err := mygo.App.Run(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	dataDir, err := resolveUserDataDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	logDir := filepath.Join(dataDir, "logs")
+	if err := applog.Init(logDir); err != nil {
+		log.Fatal(err)
+	}
+	defer applog.Close()
+	applog.Info("Tolaria %s 启动 platform=%s/%s data=%s log=%s", mygo.App.Version(), runtime.GOOS, runtime.GOARCH, dataDir, applog.LogPath(logDir))
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			applog.Error("未捕获 panic: %v\n%s", recovered, debug.Stack())
+			_ = applog.Close()
+			panic(recovered)
+		}
+	}()
+
+	if !mygo.WebViewAvailable() {
+		log.Fatal("Tolaria 需要系统的 WebView 运行时（Windows: Microsoft Edge WebView2 Runtime）")
+	}
+
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	mygo.App.OnSecondInstance(func(args []string, workingDir string) {
+		if w := getMainWindow(); w != nil {
+			w.Show()
+			w.Focus()
+		}
+	})
+
+	// Quit goes through the page's unsaved-changes guard unless a session is
+	// ending or the guard already approved it.
+	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
+		if e.SessionEnding || exitApproved.Load() {
+			return
+		}
+		e.PreventDefault()
+		if w := getMainWindow(); w != nil {
+			_ = exitRequested.Emit(w, ExitRequest{})
+		}
+	})
+
+	mygo.App.WhenReady(func() {
+		w := mygo.NewWindow(appWindowOptions("Tolaria", "/"))
+		protectWindow(w)
+		setMainWindow(w)
+	})
+
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}

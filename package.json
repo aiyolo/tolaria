@@ -6,6 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mygo": "go -C src-mygo tool mygo dev",
+    "build:mygo": "go -C src-mygo tool mygo build -skip-installer",
+    "generate:mygo": "go -C src-mygo tool mygo generate && node scripts/patch-mygo-bindings.mjs",
     "build": "tsc -b && vite build",
     "build:web": "tsc -b && vite build --config apps/web/vite.config.ts",
     "preview:web": "vite preview --config apps/web/vite.config.ts",

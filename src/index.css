@@ -757,3 +757,9 @@
   0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-2px); }
 }
+
+/* MyGo shell: bridge Tauri's drag-region attribute to MyGo's CSS drag property,
+   so custom title bars keep dragging without Tauri. No effect under Tauri. */
+[data-tauri-drag-region] {
+  --app-region: drag;
+}
