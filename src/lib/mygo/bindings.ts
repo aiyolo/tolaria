@@ -19,6 +19,70 @@ export interface CloseRequest {
  */
 export interface ExitRequest {}
 
+/**
+ * Settings mirrors the Rust `Settings` struct (src-tauri/src/settings.rs).
+ * Every field is optional (nullable) and serialised with the same snake_case
+ * JSON name so the unchanged frontend reads it exactly as before.
+ */
+export interface Settings {
+  auto_pull_interval_minutes: number | null;
+  git_enabled: boolean | null;
+  git_path: string | null;
+  git_provider: string | null;
+  git_wsl_distro: string | null;
+  autogit_enabled: boolean | null;
+  autogit_use_ai_commit_messages: boolean | null;
+  autogit_idle_threshold_seconds: number | null;
+  autogit_inactive_threshold_seconds: number | null;
+  auto_advance_inbox_after_organize: boolean | null;
+  telemetry_consent: boolean | null;
+  crash_reporting_enabled: boolean | null;
+  analytics_enabled: boolean | null;
+  anonymous_id: string | null;
+  release_channel: string | null;
+  automatic_update_checks_enabled: boolean | null;
+  theme_mode: string | null;
+  ui_language: string | null;
+  date_display_format: string | null;
+  note_width_mode: string | null;
+  sidebar_type_pluralization_enabled: boolean | null;
+  initial_h1_auto_rename_enabled: boolean | null;
+  ai_features_enabled: boolean | null;
+  default_ai_agent: string | null;
+  default_ai_target: string | null;
+  ai_model_providers: unknown;
+  ai_workspace_conversations: unknown;
+  hide_gitignored_files: boolean | null;
+  all_notes_show_pdfs: boolean | null;
+  all_notes_show_images: boolean | null;
+  all_notes_show_unsupported: boolean | null;
+  multi_workspace_enabled: boolean | null;
+}
+
+/** VaultList mirrors the Rust `vault_list::VaultList` persisted to vaults.json. */
+export interface VaultList {
+  vaults: VaultRef[];
+  active_vault: string | null;
+  default_workspace_path: string | null;
+  hidden_defaults: string[];
+}
+
+/**
+ * VaultRef is one workspace registered in vaults.json. It mirrors the Rust
+ * `vault_list::VaultEntry` (not the note `VaultEntry`): label, path and the
+ * optional presentation fields. Fields are serialised without omitempty so a
+ * nil pointer becomes JSON null exactly like the Rust serde output.
+ */
+export interface VaultRef {
+  label: string;
+  path: string;
+  alias: string | null;
+  shortLabel: string | null;
+  color: string | null;
+  icon: string | null;
+  mounted: boolean | null;
+}
+
 // ---- Services ----
 
 /**
@@ -86,6 +150,32 @@ export const Desktop = {
   toggleMaximizeWindow: bind<[], void>("Desktop.ToggleMaximizeWindow", () => []),
   /** WriteTextToClipboard writes text to the clipboard. */
   writeTextToClipboard: bind<[string], void>("Desktop.WriteTextToClipboard", (text: string) => [text]),
+} as const;
+
+/**
+ * Vaults is the read-only business service bound to the frontend. Phase 3 wires
+ * settings, the workspace registry, path helpers and (in later steps) the vault
+ * scan, folders, note content and search. It mirrors the Rust command surface so
+ * the unchanged frontend calls resolve to the same JSON.
+ *
+ * Methods take no constructor state so they can be registered before the data
+ * directory is known (the `mygo generate` pass binds services before resolving
+ * paths). ConfigDir is a test/DI hook: when empty the process-wide namespaced
+ * config directory is used.
+ */
+export const Vaults = {
+  /** CheckVaultExists reports whether a path is a usable vault. */
+  checkVaultExists: bind<[string], boolean>("Vaults.CheckVaultExists", (path: string) => [path]),
+  /** GetDefaultVaultPath returns the default Getting Started vault path. */
+  getDefaultVaultPath: bind<[], string>("Vaults.GetDefaultVaultPath", () => []),
+  /** GetSettings returns the persisted settings, normalised. */
+  getSettings: bind<[], Settings>("Vaults.GetSettings", () => []),
+  /** LoadVaultList returns the registered workspaces, expanding stored paths. */
+  loadVaultList: bind<[], VaultList>("Vaults.LoadVaultList", () => []),
+  /** SaveSettings normalises and persists settings to the current namespace. */
+  saveSettings: bind<[Settings], void>("Vaults.SaveSettings", (settings: Settings) => [settings]),
+  /** SaveVaultList persists the workspace registry to the current namespace. */
+  saveVaultList: bind<[VaultList], void>("Vaults.SaveVaultList", (list: VaultList) => [list]),
 } as const;
 
 // ---- Events ----

@@ -13,10 +13,11 @@ import (
 )
 
 func main() {
-	// Desktop is the only service in the shell phase. Business services
-	// (vaults, notes, search, git, AI agents) are bound here as later
-	// migration stages land them, mirroring the tcreader plan.
+	// Desktop is the native window/dialog surface; Vaults is the read-only
+	// business service (settings, workspace registry, vault scan). Later stages
+	// add the note-write, search and git services.
 	mygo.Bind(Desktop{})
+	mygo.Bind(Vaults{})
 
 	// `go tool mygo generate` builds this binary and runs it with MYGO_GENERATE
 	// set; the app then only writes the TypeScript client and returns, so the
