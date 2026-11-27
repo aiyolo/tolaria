@@ -19,6 +19,13 @@ export interface CloseRequest {
  */
 export interface ExitRequest {}
 
+/** FolderNode mirrors the Rust `FolderNode` (name, vault-relative path, children). */
+export interface FolderNode {
+  name: string;
+  path: string;
+  children: FolderNode[];
+}
+
 /**
  * Settings mirrors the Rust `Settings` struct (src-tauri/src/settings.rs).
  * Every field is optional (nullable) and serialised with the same snake_case
@@ -57,6 +64,48 @@ export interface Settings {
   all_notes_show_images: boolean | null;
   all_notes_show_unsupported: boolean | null;
   multi_workspace_enabled: boolean | null;
+}
+
+/**
+ * VaultEntry is the note descriptor returned by list_vault / read_vault_snapshot.
+ * JSON field names match the Rust `vault::entry::VaultEntry` (individual serde
+ * renames; base fields stay snake/camel as declared). All collection fields are
+ * non-nil so the frontend never sees undefined where it expects an array.
+ */
+export interface VaultEntry {
+  path: string;
+  filename: string;
+  title: string;
+  isA: string | null;
+  aliases: string[];
+  belongsTo: string[];
+  relatedTo: string[];
+  status: string | null;
+  archived: boolean;
+  modifiedAt: number | null;
+  createdAt: number | null;
+  fileSize: number;
+  snippet: string;
+  relationships: Record<string, string[]>;
+  icon: string | null;
+  color: string | null;
+  order: number | null;
+  sidebarLabel: string | null;
+  template: string | null;
+  sort: string | null;
+  view: string | null;
+  noteWidth: string | null;
+  display: string | null;
+  visible: boolean | null;
+  organized: boolean;
+  favorite: boolean;
+  favoriteIndex: number | null;
+  wordCount: number;
+  outgoingLinks: string[];
+  properties: Record<string, unknown>;
+  listPropertiesDisplay: string[];
+  hasH1: boolean;
+  fileKind: string;
 }
 
 /** VaultList mirrors the Rust `vault_list::VaultList` persisted to vaults.json. */
@@ -168,10 +217,24 @@ export const Vaults = {
   checkVaultExists: bind<[string], boolean>("Vaults.CheckVaultExists", (path: string) => [path]),
   /** GetDefaultVaultPath returns the default Getting Started vault path. */
   getDefaultVaultPath: bind<[], string>("Vaults.GetDefaultVaultPath", () => []),
+  /**
+   * GetNoteContent returns the raw UTF-8 text of a note, enforcing the active
+   * vault boundary when one is configured.
+   */
+  getNoteContent: bind<[string], string>("Vaults.GetNoteContent", (path: string) => [path]),
   /** GetSettings returns the persisted settings, normalised. */
   getSettings: bind<[], Settings>("Vaults.GetSettings", () => []),
+  /** ListVault scans a vault and returns its entries, refreshing the cache. */
+  listVault: bind<[string], VaultEntry[]>("Vaults.ListVault", (path: string) => [path]),
+  /** ListVaultFolders returns the folder tree (name/path/children). */
+  listVaultFolders: bind<[string], FolderNode[]>("Vaults.ListVaultFolders", (path: string) => [path]),
   /** LoadVaultList returns the registered workspaces, expanding stored paths. */
   loadVaultList: bind<[], VaultList>("Vaults.LoadVaultList", () => []),
+  /**
+   * ReadVaultSnapshot returns the cached entries for a vault, or nil when there is
+   * no valid cache (the frontend then calls ListVault).
+   */
+  readVaultSnapshot: bind<[string], VaultEntry[] | null>("Vaults.ReadVaultSnapshot", (path: string) => [path]),
   /** SaveSettings normalises and persists settings to the current namespace. */
   saveSettings: bind<[Settings], void>("Vaults.SaveSettings", (settings: Settings) => [settings]),
   /** SaveVaultList persists the workspace registry to the current namespace. */
