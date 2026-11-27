@@ -141,7 +141,7 @@ body.mac-chrome
 	height: 100%;
 	background: var(--bg-primary);
 	color: var(--text-primary);
-	font-size: 15px;
+	font-size: 16px;
 	/* Override BlockNote's internal color variables so .bn-editor background
      matches our vault theme instead of BlockNote's hardcoded light/dark defaults. */
 	--bn-colors-editor-background: var(--bg-primary);
@@ -368,7 +368,7 @@ body.mac-chrome
 
 /* --- Editor content wrapper: single source of truth for horizontal padding --- */
 .editor-content-wrapper {
-	max-width: var(--editor-max-width, 760px);
+	max-width: var(--editor-max-width, 708px);
 	margin: 0 auto;
 	padding: 0 var(--editor-padding-horizontal, 40px);
 	display: flex;

@@ -16,8 +16,8 @@ export async function syncNativeWindowBackground(themeMode: ThemeMode): Promise<
   if (!isTauri()) return
 
   const color = themeMode === 'hybrid'
-    ? '#191814'
-    : resolveThemeMode(themeMode) === 'dark' ? '#1F1E1B' : '#F7F6F3'
+    ? '#202020'
+    : resolveThemeMode(themeMode) === 'dark' ? '#191919' : '#F7F7F5'
 
   try {
     const { getCurrentWindow } = await import('@tauri-apps/api/window')

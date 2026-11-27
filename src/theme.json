@@ -1,10 +1,10 @@
 {
   "editor": {
     "fontFamily": "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-    "fontSize": 15,
+    "fontSize": 16,
     "lineHeight": 1.5,
-    "maxWidth": 820,
-    "paddingHorizontal": 40,
+    "maxWidth": 708,
+    "paddingHorizontal": 44,
     "paddingVertical": 20,
     "paragraphSpacing": 8,
     "dividerFollowedByHeadingMarginTop": 8

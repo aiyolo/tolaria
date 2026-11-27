@@ -257,7 +257,7 @@ function ClickableNavItem(options: {
         'h-auto w-full cursor-pointer select-none justify-start rounded text-left transition-colors',
         isActive ? activeClassName : 'text-foreground hover:bg-accent',
       )}
-      style={{ padding, borderRadius: 4 }}
+      style={{ padding, borderRadius: 6 }}
       onClick={onClick}
     >
       <SidebarNavIcon Icon={Icon} emoji={emoji} iconSize={getNavItemIconSize(compact)} isActive={isActive} />

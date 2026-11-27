@@ -27,6 +27,6 @@ describe('useEditorTheme', () => {
   it('exports the default editor max width', () => {
     const { result } = renderHook(() => useEditorTheme())
 
-    expect(result.current.cssVars['--editor-max-width']).toBe('820px')
+    expect(result.current.cssVars['--editor-max-width']).toBe('708px')
   })
 })

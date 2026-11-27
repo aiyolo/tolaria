@@ -36,50 +36,50 @@
 
   /* --- Semantic surfaces (light mode) --- */
   --surface-app: #FFFFFF;
-  --surface-sidebar: #F7F6F3;
-  --surface-activity: #F0EFEB;
+  --surface-sidebar: #F7F7F5;
+  --surface-activity: #F7F7F5;
   --surface-panel: #FFFFFF;
   --surface-card: #FFFFFF;
   --surface-popover: #FFFFFF;
   --surface-input: #FFFFFF;
-  --surface-button: #EBEBEA;
+  --surface-button: #EFEFED;
   --surface-dialog: #FFFFFF;
   --surface-editor: #FFFFFF;
-  --surface-overlay: rgba(0, 0, 0, 0.3);
+  --surface-overlay: rgba(15, 15, 15, 0.3);
 
   /* --- Semantic text (light mode) --- */
   --text-primary: #37352F;
   --text-secondary: #787774;
-  --text-tertiary: #787774;
-  --text-muted: #B4B4B4;
-  --text-faint: #B4B4B4;
+  --text-tertiary: #9B9A97;
+  --text-muted: #B8B7B4;
+  --text-faint: #B8B7B4;
   --text-heading: #37352F;
   --text-inverse: #FFFFFF;
 
   /* --- Semantic borders (light mode) --- */
   --border-default: #E9E9E7;
-  --border-subtle: #E9E9E7;
-  --border-strong: #D9D9D6;
+  --border-subtle: #EDEDEB;
+  --border-strong: #DFDFDC;
   --border-input: #E9E9E7;
   --border-dialog: #E9E9E7;
-  --border-focus: #155DFF;
+  --border-focus: #2383E2;
 
   /* --- Interaction states (light mode) --- */
-  --state-hover: #EBEBEA;
-  --state-hover-subtle: #F0F0EF;
-  --state-selected: #E8F4FE;
-  --state-selected-strong: #D8ECFE;
-  --editor-selection: var(--state-selected);
-  --state-active: #E8F4FE;
-  --state-focus-ring: #155DFF;
-  --state-drag-target: #155DFF18;
-  --state-disabled: #F0F0EF;
+  --state-hover: rgba(55, 53, 47, 0.06);
+  --state-hover-subtle: rgba(55, 53, 47, 0.03);
+  --state-selected: rgba(55, 53, 47, 0.08);
+  --state-selected-strong: rgba(55, 53, 47, 0.12);
+  --editor-selection: rgba(35, 131, 226, 0.18);
+  --state-active: rgba(55, 53, 47, 0.08);
+  --state-focus-ring: #2383E2;
+  --state-drag-target: rgba(35, 131, 226, 0.1);
+  --state-disabled: #F7F7F5;
 
   /* --- Accent roles (light mode) --- */
-  --accent-blue: #155DFF;
-  --accent-blue-bg: #155DFF18;
-  --accent-blue-hover: #0D4AD6;
-  --accent-blue-light: #155DFF14;
+  --accent-blue: #2383E2;
+  --accent-blue-bg: rgba(35, 131, 226, 0.1);
+  --accent-blue-hover: #0B6BCB;
+  --accent-blue-light: rgba(35, 131, 226, 0.08);
   --accent-green: #38A169;
   --accent-green-light: rgba(56, 161, 105, 0.1);
   --accent-orange: #D9730D;
@@ -199,51 +199,51 @@
   color-scheme: dark;
 
   /* --- Semantic surfaces (dark mode) --- */
-  --surface-app: #1F1E1B;
-  --surface-sidebar: #191814;
-  --surface-activity: #14130F;
-  --surface-panel: #23221F;
-  --surface-card: #23221F;
-  --surface-popover: #292823;
-  --surface-input: #1F1E1B;
-  --surface-button: #34322D;
-  --surface-dialog: #272622;
-  --surface-editor: #1F1E1B;
-  --surface-overlay: rgba(8, 8, 7, 0.58);
+  --surface-app: #191919;
+  --surface-sidebar: #202020;
+  --surface-activity: #202020;
+  --surface-panel: #1F1F1F;
+  --surface-card: #242424;
+  --surface-popover: #2C2C2C;
+  --surface-input: #242424;
+  --surface-button: #2F2F2F;
+  --surface-dialog: #252525;
+  --surface-editor: #191919;
+  --surface-overlay: rgba(0, 0, 0, 0.6);
 
   /* --- Semantic text (dark mode) --- */
-  --text-primary: #E6E1D8;
-  --text-secondary: #B8B1A6;
-  --text-tertiary: #9C9488;
-  --text-muted: #7F776D;
-  --text-faint: #625B53;
-  --text-heading: #F1ECE3;
-  --text-inverse: #151411;
+  --text-primary: #D4D4D4;
+  --text-secondary: #9B9B9B;
+  --text-tertiary: #7F7F7F;
+  --text-muted: #6F6F6F;
+  --text-faint: #5A5A5A;
+  --text-heading: #FFFFFF;
+  --text-inverse: #191919;
 
   /* --- Semantic borders (dark mode) --- */
-  --border-default: #34322D;
-  --border-subtle: #2A2925;
-  --border-strong: #46433B;
-  --border-input: #3A3832;
-  --border-dialog: #3A3832;
-  --border-focus: #78A4FF;
+  --border-default: #2F2F2F;
+  --border-subtle: #2A2A2A;
+  --border-strong: #3D3D3D;
+  --border-input: #3A3A3A;
+  --border-dialog: #3A3A3A;
+  --border-focus: #4D9DEC;
 
   /* --- Interaction states (dark mode) --- */
-  --state-hover: #2D2B27;
-  --state-hover-subtle: #262520;
-  --state-selected: #1E344C;
-  --state-selected-strong: #25415F;
-  --editor-selection: #3A63A0;
-  --state-active: #203A55;
-  --state-focus-ring: #78A4FF;
-  --state-drag-target: rgba(120, 164, 255, 0.2);
-  --state-disabled: #292824;
+  --state-hover: rgba(255, 255, 255, 0.055);
+  --state-hover-subtle: rgba(255, 255, 255, 0.03);
+  --state-selected: rgba(255, 255, 255, 0.08);
+  --state-selected-strong: rgba(255, 255, 255, 0.12);
+  --editor-selection: rgba(77, 157, 236, 0.35);
+  --state-active: rgba(255, 255, 255, 0.08);
+  --state-focus-ring: #4D9DEC;
+  --state-drag-target: rgba(77, 157, 236, 0.18);
+  --state-disabled: #2A2A2A;
 
   /* --- Accent roles (dark mode) --- */
-  --accent-blue: #78A4FF;
-  --accent-blue-bg: rgba(120, 164, 255, 0.2);
-  --accent-blue-hover: #9BBEFF;
-  --accent-blue-light: rgba(120, 164, 255, 0.16);
+  --accent-blue: #4D9DEC;
+  --accent-blue-bg: rgba(77, 157, 236, 0.18);
+  --accent-blue-hover: #7FB6F0;
+  --accent-blue-light: rgba(77, 157, 236, 0.14);
   --accent-green: #79D89D;
   --accent-green-light: rgba(121, 216, 157, 0.16);
   --accent-orange: #F3A15B;
