@@ -324,6 +324,13 @@ async function dispatch(cmd: string, args: InvokeArgs): Promise<unknown> {
       return Vaults.checkVaultExists(str(args?.path));
     case "get_default_vault_path":
       return Vaults.getDefaultVaultPath();
+    case "search_vault":
+      return Vaults.searchVault(
+        str(args?.vaultPath),
+        str(args?.query),
+        num(args?.limit, 20),
+        Boolean(args?.excludeFrontmatter),
+      );
 
     default:
       return delegateToMock(cmd, args);

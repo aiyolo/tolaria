@@ -26,6 +26,23 @@ export interface FolderNode {
   children: FolderNode[];
 }
 
+/** SearchResponse mirrors the Rust `search::SearchResponse` (elapsed_ms snake). */
+export interface SearchResponse {
+  results: SearchResult[];
+  elapsed_ms: number;
+  query: string;
+  mode: string;
+}
+
+/** SearchResult mirrors the Rust `search::SearchResult` (snake_case note_type). */
+export interface SearchResult {
+  title: string;
+  path: string;
+  snippet: string;
+  score: number;
+  note_type: string | null;
+}
+
 /**
  * Settings mirrors the Rust `Settings` struct (src-tauri/src/settings.rs).
  * Every field is optional (nullable) and serialised with the same snake_case
@@ -239,6 +256,8 @@ export const Vaults = {
   saveSettings: bind<[Settings], void>("Vaults.SaveSettings", (settings: Settings) => [settings]),
   /** SaveVaultList persists the workspace registry to the current namespace. */
   saveVaultList: bind<[VaultList], void>("Vaults.SaveVaultList", (list: VaultList) => [list]),
+  /** SearchVault performs a keyword search over markdown files in a vault. */
+  searchVault: bind<[string, string, number, boolean], SearchResponse>("Vaults.SearchVault", (vaultPath: string, query: string, limit: number, excludeFrontmatter: boolean) => [vaultPath, query, limit, excludeFrontmatter]),
 } as const;
 
 // ---- Events ----
