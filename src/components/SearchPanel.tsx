@@ -720,14 +720,14 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               </Select>
             </label>
           )}
-          <span className="ml-auto hidden truncate text-[10px] text-muted-foreground/60 lg:block">{translate(locale, 'search.syntaxHint')}</span>
+          <span className="sr-only">{translate(locale, 'search.syntaxHint')}</span>
         </div>
       )
     }
 
     function SearchFooter({ locale }: { locale: AppLocale }) {
       return (
-        <div className="flex items-center justify-between border-t border-border/60 px-4 py-2 text-[10px] text-muted-foreground/60">
+        <div className="sr-only">
           <span>{translate(locale, 'search.keyboardHint')}</span>
           <span className="font-mono">Ctrl+Shift+F</span>
         </div>

@@ -68,7 +68,7 @@ function QuickOpenCreateAction({
 	locale: AppLocale;
 }) {
 	return (
-		<div className="border-t border-border p-2">
+		<div className="p-2">
 			<Button
 				type="button"
 				variant="ghost"
@@ -177,7 +177,7 @@ export function QuickOpenPalettePanel(props: QuickOpenPalettePanelProps) {
 		<div className="relative z-10 flex w-[500px] max-w-[90vw] max-h-[400px] flex-col self-start overflow-hidden rounded-xl border border-[var(--border-dialog)] bg-popover shadow-[0_8px_32px_var(--shadow-dialog)]">
 			<Input
 				ref={inputRef}
-				className="h-auto rounded-none border-0 border-b border-border px-4 py-3 text-[15px] shadow-none focus-visible:border-border focus-visible:ring-0"
+				className="h-auto rounded-none border-0 px-4 py-3 text-[15px] shadow-none focus-visible:ring-0"
 				type="text"
 				placeholder={placeholder}
 				aria-label={placeholder}
