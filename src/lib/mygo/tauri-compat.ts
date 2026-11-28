@@ -334,6 +334,64 @@ async function dispatch(cmd: string, args: InvokeArgs): Promise<unknown> {
     case "list_views":
       return Vaults.listViews(str(args?.vaultPath));
 
+    // --- note-write commands (Phase 4, real Go Vaults service) ---
+    case "save_note_content":
+      await Vaults.saveNoteContent(
+        { path: str(args?.path), content: str(args?.content) },
+        str(args?.vaultPath),
+      );
+      return null;
+    case "create_note_content":
+      await Vaults.createNoteContent(
+        { path: str(args?.path), content: str(args?.content) },
+        str(args?.vaultPath),
+      );
+      return null;
+    case "batch_delete_notes":
+    case "batch_delete_notes_async":
+      return Vaults.batchDeleteNotes(
+        Array.isArray(args?.paths) ? (args?.paths as string[]) : [],
+      );
+    case "delete_note":
+      return Vaults.batchDeleteNotes([str(args?.path)]).then(() => str(args?.path));
+    case "rename_note":
+      return Vaults.renameNote(
+        str(args?.vaultPath),
+        str(args?.oldPath),
+        str(args?.newTitle),
+        args?.oldTitle == null ? "" : str(args?.oldTitle),
+      );
+    case "rename_note_filename":
+      return Vaults.renameNoteFilename(
+        str(args?.vaultPath),
+        str(args?.oldPath),
+        str(args?.newFilenameStem),
+      );
+    case "move_note_to_folder":
+      return Vaults.moveNoteToFolder(
+        str(args?.vaultPath),
+        str(args?.oldPath),
+        str(args?.folderPath),
+      );
+    case "rename_vault_folder":
+      return Vaults.renameVaultFolder(
+        str(args?.vaultPath),
+        str(args?.folderPath),
+        str(args?.newName),
+      );
+    case "delete_vault_folder":
+      return Vaults.deleteVaultFolder(str(args?.vaultPath), str(args?.folderPath));
+    case "create_vault_folder":
+      return Vaults.createVaultFolder(
+        str(args?.vaultPath),
+        str(args?.folderName),
+        str(args?.parentPath),
+      );
+    case "save_image":
+      return Vaults.saveImage(str(args?.vaultPath), str(args?.filename), str(args?.data));
+    case "reload_vault_entry":
+      return Vaults.reloadVaultEntry(str(args?.path), str(args?.vaultPath));
+
     default:
       return delegateToMock(cmd, args);
   }

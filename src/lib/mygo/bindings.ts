@@ -26,6 +26,25 @@ export interface FolderNode {
   children: FolderNode[];
 }
 
+/** FolderRenameResult mirrors vault::folders::FolderRenameResult. */
+export interface FolderRenameResult {
+  old_path: string;
+  new_path: string;
+}
+
+/** NoteDraft is the write payload: path + full content. */
+export interface NoteDraft {
+  path: string;
+  content: string;
+}
+
+/** RenameResult mirrors the Rust rename::RenameResult. */
+export interface RenameResult {
+  new_path: string;
+  updated_files: number;
+  failed_updates: number;
+}
+
 /** SearchResponse mirrors the Rust `search::SearchResponse` (elapsed_ms snake). */
 export interface SearchResponse {
   results: SearchResult[];
@@ -241,8 +260,22 @@ export const Desktop = {
  * config directory is used.
  */
 export const Vaults = {
+  /**
+   * BatchDeleteNotes permanently deletes note files, returning the deleted paths.
+   * Missing or failing files are skipped (not errors), matching the Rust command.
+   */
+  batchDeleteNotes: bind<[string[]], string[]>("Vaults.BatchDeleteNotes", (paths: string[]) => [paths]),
   /** CheckVaultExists reports whether a path is a usable vault. */
   checkVaultExists: bind<[string], boolean>("Vaults.CheckVaultExists", (path: string) => [path]),
+  /**
+   * CreateNoteContent creates a new note file exclusively; an existing file is a
+   * "File already exists" error the frontend turns into a write conflict.
+   */
+  createNoteContent: bind<[NoteDraft, string], void>("Vaults.CreateNoteContent", (draft: NoteDraft, vaultPath: string) => [draft, vaultPath]),
+  /** CreateVaultFolder creates a folder (validating its name) inside the vault. */
+  createVaultFolder: bind<[string, string, string], string>("Vaults.CreateVaultFolder", (vaultPath: string, folderName: string, parentPath: string) => [vaultPath, folderName, parentPath]),
+  /** DeleteVaultFolder deletes a folder and all its contents. */
+  deleteVaultFolder: bind<[string, string], string>("Vaults.DeleteVaultFolder", (vaultPath: string, folderPath: string) => [vaultPath, folderPath]),
   /** GetDefaultVaultPath returns the default Getting Started vault path. */
   getDefaultVaultPath: bind<[], string>("Vaults.GetDefaultVaultPath", () => []),
   /**
@@ -264,10 +297,37 @@ export const Vaults = {
   /** LoadVaultList returns the registered workspaces, expanding stored paths. */
   loadVaultList: bind<[], VaultList>("Vaults.LoadVaultList", () => []),
   /**
+   * MoveNoteToFolder moves a note into another folder (vault-relative, "" = root),
+   * keeping its filename, and rewrites wikilinks to the new path stem.
+   */
+  moveNoteToFolder: bind<[string, string, string], RenameResult>("Vaults.MoveNoteToFolder", (vaultPath: string, oldPath: string, destinationFolderPath: string) => [vaultPath, oldPath, destinationFolderPath]),
+  /**
    * ReadVaultSnapshot returns the cached entries for a vault, or nil when there is
    * no valid cache (the frontend then calls ListVault).
    */
   readVaultSnapshot: bind<[string], VaultEntry[] | null>("Vaults.ReadVaultSnapshot", (path: string) => [path]),
+  /** ReloadVaultEntry re-reads one entry from disk (after a write/rename). */
+  reloadVaultEntry: bind<[string, string], VaultEntry>("Vaults.ReloadVaultEntry", (path: string, vaultPath: string) => [path, vaultPath]),
+  /**
+   * RenameNote renames by title: updates frontmatter title, renames the file to
+   * <slug>.md, and rewrites wikilinks referencing the old targets.
+   */
+  renameNote: bind<[string, string, string, string], RenameResult>("Vaults.RenameNote", (vaultPath: string, oldPath: string, newTitle: string, oldTitleHint: string) => [vaultPath, oldPath, newTitle, oldTitleHint]),
+  /** RenameNoteFilename renames only the file stem, keeping the content intact. */
+  renameNoteFilename: bind<[string, string, string], RenameResult>("Vaults.RenameNoteFilename", (vaultPath: string, oldPath: string, newFilenameStem: string) => [vaultPath, oldPath, newFilenameStem]),
+  /** RenameVaultFolder renames a folder in place, returning old/new relative paths. */
+  renameVaultFolder: bind<[string, string, string], FolderRenameResult>("Vaults.RenameVaultFolder", (vaultPath: string, folderPath: string, newName: string) => [vaultPath, folderPath, newName]),
+  /**
+   * SaveImage stores a base64-encoded attachment under <vault>/attachments with
+   * a timestamp-unique filename, returning the saved path.
+   */
+  saveImage: bind<[string, string, string], string>("Vaults.SaveImage", (vaultPath: string, filename: string, data: string) => [vaultPath, filename, data]),
+  /**
+   * SaveNoteContent writes content to a note file, creating parent directories
+   * and retrying transient save errors. The write is atomic: content is staged
+   * to a temp file in the same directory and renamed over the target.
+   */
+  saveNoteContent: bind<[NoteDraft, string], void>("Vaults.SaveNoteContent", (draft: NoteDraft, vaultPath: string) => [draft, vaultPath]),
   /** SaveSettings normalises and persists settings to the current namespace. */
   saveSettings: bind<[Settings], void>("Vaults.SaveSettings", (settings: Settings) => [settings]),
   /** SaveVaultList persists the workspace registry to the current namespace. */
