@@ -20,13 +20,11 @@ import { Button } from './ui/button'
 export const COMMAND_BAR_HEIGHT = 44
 
 type CommandBarProps = {
-  /** Center content: the global search trigger. */
-  search?: ReactNode
   /** Locale for window control labels. */
   locale?: AppLocale
 }
 
-export function CommandBar({ search, locale: localeOverride }: CommandBarProps) {
+export function CommandBar({ locale: localeOverride }: CommandBarProps) {
   const customChromeEnabled = shouldUseCustomWindowChrome()
   const [documentLocale, setDocumentLocale] = useState(readDocumentLocale)
   const locale = localeOverride ?? documentLocale
@@ -55,9 +53,7 @@ export function CommandBar({ search, locale: localeOverride }: CommandBarProps) 
     >
       <BrandMark />
       <NavCluster locale={locale} />
-      <div className="command-bar__center" data-no-drag>
-        {search}
-      </div>
+      <div className="command-bar__spacer" />
       <ActionCluster locale={locale} />
       <WindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
     </div>

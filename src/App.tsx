@@ -2,10 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRemoteVaultBackend, type RemoteBindings } from '../packages/collab-client/src/remoteVaultBackend'
 import { AiWorkspaceFloatingButton } from './components/AiWorkspaceFloatingButton'
-import { Button } from './components/ui/button'
 import { LinuxTitlebar } from './components/LinuxTitlebar'
 import { CommandBar } from './components/CommandBar'
-import { MagnifyingGlass } from '@phosphor-icons/react'
 import { shouldUseCustomWindowChrome } from './utils/platform'
 import { AppAiWorkspaceSurface } from './components/AppAiWorkspaceSurface'
 import { CloneVaultModal } from './components/CloneVaultModal'
@@ -1686,23 +1684,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     <AppPreferencesProvider appLocale={appLocale} dateDisplayFormat={dateDisplayFormat}>
       <div className="app-shell">
         {shouldUseCustomWindowChrome() && (
-          <CommandBar
-            locale={appLocale}
-            search={
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={dialogs.openFileSearch}
-                aria-label={translate(appLocale, 'search.filePlaceholder')}
-                className="command-bar__search"
-                data-testid="editor-search-trigger"
-              >
-                <MagnifyingGlass size={14} />
-                <span className="truncate">{translate(appLocale, 'search.filePlaceholder')}</span>
-                <kbd className="command-bar__search-kbd">Ctrl+P</kbd>
-              </Button>
-            }
-          />
+          <CommandBar locale={appLocale} />
         )}
         <div className="app" data-collection-layout={collectionLayout} data-collection-note-open={activeTab ? 'true' : 'false'}>
           <div className="app__activity-bar" data-testid="activity-bar">

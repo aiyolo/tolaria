@@ -83,47 +83,9 @@
   opacity: 0.35;
 }
 
-.command-bar__center {
-  display: flex;
-  flex: 0 1 auto;
+.command-bar__spacer {
+  flex: 1 1 auto;
   min-width: 0;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0 4px;
-}
-
-.command-bar__search {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: 380px;
-  max-width: 100%;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  background: var(--surface-app);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.command-bar__search:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-app);
-  color: var(--text-primary);
-}
-
-.command-bar__search-kbd {
-  margin-left: auto;
-  padding: 1px 5px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  background: var(--surface-button);
-  color: var(--text-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10px;
-  line-height: 1.4;
 }
 
 .command-bar__window-controls {
