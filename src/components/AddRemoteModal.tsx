@@ -137,7 +137,7 @@ export function AddRemoteModal(
       >
         <div className="flex flex-col gap-2 text-center sm:text-left">
           <DialogTitle className="text-lg leading-none font-semibold">Add Remote</DialogTitle>
-          <DialogDescription className="text-muted-foreground text-sm">
+          <DialogDescription className="text-muted-foreground text-sm sr-only">
             Connect this local vault to a git remote. Your existing local commits stay intact; Tolaria
             will only connect the vault when the remote history is safe to use.
           </DialogDescription>

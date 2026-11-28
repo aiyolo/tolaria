@@ -258,7 +258,7 @@ function CloneVaultForm(form: CloneVaultFormState) {
   return (
     <form className="flex flex-col gap-4 px-6 py-5" onSubmit={handleSubmit} data-testid="clone-vault-form" aria-busy={form.isCloning}>
       <CloneVaultInputs {...form} />
-      <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+      <div className="px-3 py-2 text-[11px] leading-4 text-muted-foreground">
         {form.isCloning
           ? 'Cloning repository… Tolaria will open the vault when git finishes.'
           : 'SSH keys, the git credential manager, `gh auth`, and other system git auth methods all work.'}
@@ -266,7 +266,7 @@ function CloneVaultForm(form: CloneVaultFormState) {
       {form.cloneError && (
         <p role="alert" className="text-xs text-destructive" data-testid="clone-vault-error">{form.cloneError}</p>
       )}
-      <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-4">
+      <div className="flex items-center justify-end gap-2 pt-4">
         <DialogClose
           disabled={form.isCloning}
           className={buttonVariants({ variant: 'outline' })}
@@ -300,13 +300,13 @@ export function CloneVaultModal({ open, onClose, onVaultCloned, defaultVaultPath
         )}
         data-testid="clone-vault-modal"
       >
-        <div className="flex items-start gap-3 border-b border-border/60 px-6 py-5">
+        <div className="flex items-start gap-3 px-6 py-5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-blue-light)] text-[var(--accent-blue)]">
             <GitBranch size={20} weight="duotone" />
           </div>
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-base leading-6 font-semibold">Clone Git Repo</DialogTitle>
-            <DialogDescription id="clone-vault-description" className="mt-1 text-xs leading-5 text-muted-foreground">
+            <DialogDescription id="clone-vault-description" className="mt-1 text-xs leading-5 text-muted-foreground sr-only">
               Clone any remote repository into a local vault folder. Tolaria uses your existing system git
               configuration for authentication.
             </DialogDescription>
