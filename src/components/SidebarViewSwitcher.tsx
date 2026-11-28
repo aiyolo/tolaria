@@ -12,12 +12,12 @@ type SidebarViewSwitcherProps = {
 
 const TOGGLE_CLASS = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[pressed]:text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-transparent data-[pressed]:before:bg-foreground'
 
-const TOGGLE_CLASS_H = 'relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[pressed]:bg-[var(--accent-blue-light)] data-[pressed]:text-[var(--accent-blue)]'
+const TOGGLE_CLASS_H = 'relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[pressed]:bg-[var(--accent-blue-light)] data-[pressed]:text-[var(--accent-blue)]'
 
 export function SidebarViewSwitcher({ view, onViewChange, locale, orientation = 'vertical' }: SidebarViewSwitcherProps) {
   const horizontal = orientation === 'horizontal'
   const toggleClass = horizontal ? TOGGLE_CLASS_H : TOGGLE_CLASS
-  const iconSize = horizontal ? 16 : 20
+  const iconSize = horizontal ? 18 : 20
   return (
     <ToggleGroup
       value={[view]}

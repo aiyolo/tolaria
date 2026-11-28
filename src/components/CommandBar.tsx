@@ -19,7 +19,7 @@ import type { SidebarView } from '../utils/sidebarViewEvents'
  * (`data-no-drag`), and the pane divider follows the sidebar edge so the bar
  * reads as one continuous surface over both columns.
  */
-export const COMMAND_BAR_HEIGHT = 44
+export const COMMAND_BAR_HEIGHT = 48
 
 type CommandBarProps = {
   /** Locale for window control labels. */
@@ -88,21 +88,21 @@ function NavCluster({ locale }: { locale: AppLocale }) {
         label={translate(locale, state.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand')}
         onClick={() => dispatchCommand(state.sidebarVisible ? 'view-editor-only' : 'view-all')}
       >
-        <SidebarSimple size={16} weight="regular" />
+        <SidebarSimple size={18} weight="regular" />
       </CommandBarIconButton>
       <CommandBarIconButton
         label={translate(locale, 'command.navigation.goBack')}
         disabled={!state.canGoBack}
         onClick={() => dispatchCommand('view-go-back')}
       >
-        <ArrowLeft size={16} weight="regular" />
+        <ArrowLeft size={18} weight="regular" />
       </CommandBarIconButton>
       <CommandBarIconButton
         label={translate(locale, 'command.navigation.goForward')}
         disabled={!state.canGoForward}
         onClick={() => dispatchCommand('view-go-forward')}
       >
-        <ArrowRight size={16} weight="regular" />
+        <ArrowRight size={18} weight="regular" />
       </CommandBarIconButton>
     </div>
   )
@@ -115,7 +115,7 @@ function ActionCluster({ locale }: { locale: AppLocale }) {
         label={translate(locale, 'command.note.newNote')}
         onClick={() => dispatchCommand('file-new-note')}
       >
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <path d="M7 2.5v9M2.5 7h9" />
         </svg>
       </CommandBarIconButton>
@@ -123,7 +123,7 @@ function ActionCluster({ locale }: { locale: AppLocale }) {
         label={translate(locale, 'menu.view.commandPalette')}
         onClick={() => dispatchCommand('view-command-palette')}
       >
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <path d="M4.5 3.5 2 7l2.5 3.5M9.5 3.5 12 7 9.5 10.5" />
         </svg>
       </CommandBarIconButton>
