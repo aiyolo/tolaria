@@ -276,7 +276,7 @@ function ProviderList({
 }) {
   const visible = visibleProviders(providers, mode)
   if (visible.length === 0) {
-    return <div className="rounded-md border border-dashed border-border bg-background px-3 py-2 text-xs text-muted-foreground">{t('settings.aiProviders.empty')}</div>
+    return <div className="px-3 py-2 text-xs text-muted-foreground">{t('settings.aiProviders.empty')}</div>
   }
 
   return (

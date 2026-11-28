@@ -456,7 +456,7 @@ function InlineAddNote({
         return (
           <button
             type="button"
-            className="mt-1 w-full border border-dashed border-border bg-transparent text-left text-muted-foreground cursor-pointer hover:border-foreground hover:text-foreground"
+            className="mt-1 w-full bg-transparent text-left text-muted-foreground cursor-pointer hover:text-foreground"
             style={{ borderRadius: 6, padding: '6px 10px', fontSize: 12 }}
             onClick={() => setActive(true)}
             data-testid="add-relation-ref"
