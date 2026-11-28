@@ -51,7 +51,7 @@ export function InspectorHeader({ collapsed, frontmatterWarnings, locale = 'en',
   return (
     <div
       ref={dragRegionRef}
-      className="flex shrink-0 items-center border-b border-border"
+      className="flex shrink-0 items-center"
       style={{ height: 52, padding: '6px 12px', gap: 8, cursor: 'default' }}
     >
       {collapsed ? (
@@ -91,7 +91,7 @@ export function EmptyInspector({ locale = 'en' }: { locale?: AppLocale }) {
 
 export function InitializePropertiesPrompt({ locale = 'en', onClick }: { locale?: AppLocale; onClick: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-6">
+    <div className="flex flex-col items-center gap-3 px-4 py-6">
       <Sparkle size={24} className="text-muted-foreground" />
       <p className="m-0 text-center text-[13px] text-muted-foreground">{translate(locale, 'inspector.empty.noProperties')}</p>
       <Button type="button" variant="outline" size="sm" className="gap-1.5 text-[13px]" onClick={onClick}>
@@ -103,7 +103,7 @@ export function InitializePropertiesPrompt({ locale = 'en', onClick }: { locale?
 
 export function InvalidFrontmatterNotice({ locale = 'en', onFix }: { locale?: AppLocale; onFix: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-6">
+    <div className="flex flex-col items-center gap-3 px-4 py-6">
       <WarningCircle size={24} className="text-destructive" />
       <p className="m-0 text-center text-[13px] text-muted-foreground">{translate(locale, 'inspector.empty.invalidProperties')}</p>
       <Button type="button" variant="outline" size="sm" className="gap-1.5 text-[13px]" onClick={onFix}>
