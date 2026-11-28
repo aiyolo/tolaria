@@ -653,7 +653,7 @@ function SettingsBody(props: SettingsBodyProps) {
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
       <SettingsBodyNav t={props.t} showSync={PRODUCT_FEATURES.git || props.platformCapabilities?.updater !== false} />
-      <div className="min-w-0 flex-1 overflow-auto px-6 py-4" data-testid="settings-scroll-area">
+      <div className="min-w-0 flex-1 overflow-auto px-6 py-6" data-testid="settings-scroll-area">
         <SettingsSyncAndAppearanceSections {...props} />
         <SettingsContentSections {...props} />
         <SettingsAgentWorkflowSections {...props} />
