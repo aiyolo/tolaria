@@ -21,7 +21,7 @@ export function SidebarGroupHeader({
 }: SidebarGroupHeaderProps) {
   return (
     <div
-      className="flex w-full items-center justify-between text-muted-foreground"
+      className="group flex w-full items-center justify-between text-muted-foreground"
       style={{ padding: count != null ? SIDEBAR_GROUP_HEADER_PADDING.withCount : SIDEBAR_GROUP_HEADER_PADDING.regular }}
     >
       <Button
@@ -33,11 +33,15 @@ export function SidebarGroupHeader({
         onClick={onToggle}
       >
         {collapsed ? <CaretRight size={12} /> : <CaretDown size={12} />}
-        <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--text-tertiary)]">{label}</span>
+        <span className="text-[11px] font-medium tracking-[0.02em] text-[var(--text-tertiary)]">{label}</span>
       </Button>
-      {children ?? (count != null && (
+      {children ? (
+        <span className="flex items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+          {children}
+        </span>
+      ) : count != null ? (
         <SidebarCountPill count={count} className="text-muted-foreground" compact style={{ background: 'var(--muted)' }} />
-      ))}
+      ) : null}
     </div>
   )
 }
