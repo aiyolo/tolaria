@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+
+	"tolaria/mygo/internal/applog"
 )
 
 // VaultChangedPayload is the event shape the frontend's useVaultWatcher expects
@@ -79,6 +81,7 @@ func (v Vaults) StartVaultWatcher(path string) error {
 	if !dirExists(vault) {
 		return errors.New("Vault path is not a directory: " + vault)
 	}
+	applog.Info("start_vault_watcher: %s", vault)
 
 	watchersMu.Lock()
 	if _, ok := watchers[vault]; ok {
@@ -116,12 +119,14 @@ func (v Vaults) StartVaultWatcher(path string) error {
 		for {
 			events, nerr := w.Next(ctx)
 			if nerr != nil {
+				applog.Info("vault watcher stopped: %v", nerr)
 				return
 			}
 			changed := changedFilePaths(vault, events)
 			if len(changed) == 0 {
 				continue
 			}
+			applog.Info("vault-changed: %d paths (%s ...)", len(changed), changed[0])
 			_ = vaultChangedEvent.Emit(getMainWindow(), VaultChangedPayload{
 				VaultPath: vault,
 				Paths:     changed,
