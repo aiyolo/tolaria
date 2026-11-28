@@ -104,7 +104,7 @@ function StatusValue({ propKey, value, isEditing, vaultStatuses, onSave, onStart
       <button
         type="button"
         className="inline-flex cursor-pointer items-center gap-1.5 border-0 transition-opacity hover:opacity-80"
-        style={{ ...PROPERTY_CHIP_STYLE, backgroundColor: style.bg, color: style.color }}
+        style={{ ...PROPERTY_CHIP_STYLE, backgroundColor: 'var(--state-hover)', color: 'var(--text-primary)' }}
         onClick={() => onStartEdit(propKey)}
         data-testid="status-badge"
       >
@@ -145,12 +145,16 @@ function TagsValue({ propKey, value, isEditing, vaultTags, onSave, onStartEdit }
           <span
             key={tag}
             className="group/tag relative inline-flex items-center overflow-hidden"
-            style={{ ...PROPERTY_CHIP_STYLE, backgroundColor: style.bg, maxWidth: 120 }}
+            style={{ ...PROPERTY_CHIP_STYLE, backgroundColor: 'var(--state-hover)', maxWidth: 120 }}
           >
+            <span
+              className="inline-block size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: style.color }}
+            />
             <span
               className="transition-[max-width] duration-150 group-hover/tag:[mask-image:linear-gradient(to_right,black_60%,transparent_100%)]"
               style={{
-                color: style.color,
+                color: 'var(--text-primary)',
                 overflow: 'hidden',
                 whiteSpace: 'nowrap' as const,
               }}
@@ -159,7 +163,7 @@ function TagsValue({ propKey, value, isEditing, vaultTags, onSave, onStartEdit }
             </span>
             <button type="button"
               className="ml-0.5 max-w-0 overflow-hidden border-none bg-transparent p-0 leading-none opacity-0 transition-all duration-150 group-hover/tag:max-w-[14px] group-hover/tag:opacity-100"
-              style={{ color: style.color, fontSize: 11, flexShrink: 0 }}
+              style={{ color: 'var(--muted-foreground)', fontSize: 11, flexShrink: 0 }}
               onClick={() => handleRemove(tag)}
               title={`Remove ${tag}`}
             >
