@@ -882,8 +882,8 @@ function AddRelationshipButton({ locale, onClick }: { locale: AppLocale; onClick
   return (
     <Button
       type="button"
-      variant="outline"
-      className="mt-2 h-auto w-full justify-center px-3 py-1.5 text-xs text-muted-foreground"
+      variant="ghost"
+      className="mt-2 h-auto w-full justify-center px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
       onClick={onClick}
     >
       {translate(locale, 'inspector.relationship.addRelationship')}
@@ -1088,7 +1088,7 @@ function DisabledLinkButton({ locale }: { locale: AppLocale }) {
   return (
     <button
       type="button"
-      className="mt-2 w-full border border-border bg-transparent text-center text-muted-foreground"
+      className="mt-2 w-full bg-transparent text-center text-muted-foreground"
       style={{
         borderRadius: 6,
         padding: '6px 12px',
