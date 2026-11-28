@@ -41,10 +41,10 @@ function KeyboardEmptyState({ locale }: { locale: AppLocale }) {
 
 	return (
 		<>
-			<p className="m-0 text-[15px]">
+			<p className="m-0 text-[16px] font-medium text-foreground">
 				{translate(locale, "editor.empty.selectNote")}
 			</p>
-			<span className="text-xs text-muted-foreground">
+			<span className="sr-only">
 				{translate(locale, "editor.empty.shortcuts", {
 					quickOpen: quickOpenShortcut,
 					newNote: newNoteShortcut,
