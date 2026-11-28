@@ -19,7 +19,7 @@
  * `AiAgents` bindings, and wire a real unsaved-changes guard in place of the
  * auto-approve. See docs/dev/mygo-refactoring-plan.md.
  */
-import { Desktop, events } from "./bindings";
+import { Desktop, Vaults, events } from "./bindings";
 import { isMyGo } from "./runtime";
 
 type InvokeArgs = Record<string, unknown> | undefined;
@@ -301,6 +301,29 @@ async function dispatch(cmd: string, args: InvokeArgs): Promise<unknown> {
     case "open_vault_file_external":
       await Desktop.openPath(str(args?.path));
       return null;
+
+    // --- read-only business commands (Phase 3, real Go Vaults service) ---
+    case "get_settings":
+      return Vaults.getSettings();
+    case "save_settings":
+      return Vaults.saveSettings(args?.settings as never);
+    case "load_vault_list":
+      return Vaults.loadVaultList();
+    case "save_vault_list":
+      return Vaults.saveVaultList(args?.list as never);
+    case "list_vault":
+    case "reload_vault":
+      return Vaults.listVault(str(args?.path));
+    case "read_vault_snapshot":
+      return Vaults.readVaultSnapshot(str(args?.path));
+    case "list_vault_folders":
+      return Vaults.listVaultFolders(str(args?.path));
+    case "get_note_content":
+      return Vaults.getNoteContent(str(args?.path), str(args?.vaultPath));
+    case "check_vault_exists":
+      return Vaults.checkVaultExists(str(args?.path));
+    case "get_default_vault_path":
+      return Vaults.getDefaultVaultPath();
 
     default:
       return delegateToMock(cmd, args);

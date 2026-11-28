@@ -290,15 +290,19 @@ func (v Vaults) ListVaultFolders(path string) ([]FolderNode, error) {
 	return buildFolderTree(expandTilde(path))
 }
 
-// GetNoteContent returns the raw UTF-8 text of a note, enforcing the active
-// vault boundary when one is configured.
-func (v Vaults) GetNoteContent(path string) (string, error) {
+// GetNoteContent returns the raw UTF-8 text of a note. When vaultPath is given
+// it is used as the boundary root; otherwise the configured active vault is.
+func (v Vaults) GetNoteContent(path string, vaultPath string) (string, error) {
 	target := expandTilde(path)
-	active, err := v.activeVaultRoot()
-	if err != nil {
-		return "", err
+	root := expandTilde(strings.TrimSpace(vaultPath))
+	if root == "" {
+		active, err := v.activeVaultRoot()
+		if err != nil {
+			return "", err
+		}
+		root = active
 	}
-	if active != "" && !pathWithinDir(active, target) {
+	if root != "" && !pathWithinDir(root, target) {
 		return "", errors.New("Path must stay inside the active vault")
 	}
 	info, err := os.Stat(target)

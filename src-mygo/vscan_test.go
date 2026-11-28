@@ -221,7 +221,7 @@ func TestGetNoteContentAndBoundary(t *testing.T) {
 	cfg := t.TempDir()
 	svc := Vaults{ConfigDir: cfg}
 	// No active vault: read allowed.
-	got, err := svc.GetNoteContent(note)
+	got, err := svc.GetNoteContent(note, "")
 	if err != nil || got != "hello world" {
 		t.Fatalf("content=%q err=%v", got, err)
 	}
@@ -229,11 +229,11 @@ func TestGetNoteContentAndBoundary(t *testing.T) {
 	if err := svc.SaveVaultList(VaultList{ActiveVault: ptr(cfg)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.GetNoteContent(note); err == nil {
+	if _, err := svc.GetNoteContent(note, ""); err == nil {
 		t.Fatal("expected boundary rejection")
 	}
 	// Missing file errors.
-	if _, err := (Vaults{ConfigDir: cfg}).GetNoteContent(filepath.Join(vault, "nope.md")); err == nil {
+	if _, err := (Vaults{ConfigDir: cfg}).GetNoteContent(filepath.Join(vault, "nope.md"), ""); err == nil {
 		t.Fatal("expected missing-file error")
 	}
 }

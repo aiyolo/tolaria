@@ -54,10 +54,13 @@ func main() {
 	if !mygo.WebViewAvailable() {
 		log.Fatal("Tolaria 需要系统的 WebView 运行时（Windows: Microsoft Edge WebView2 Runtime）")
 	}
+	applog.Info("webview available")
 
 	if !mygo.App.RequestSingleInstanceLock() {
+		applog.Warn("another instance holds the single-instance lock; exiting")
 		return
 	}
+	applog.Info("single instance lock acquired")
 	mygo.App.OnSecondInstance(func(args []string, workingDir string) {
 		if w := getMainWindow(); w != nil {
 			w.Show()
@@ -78,9 +81,11 @@ func main() {
 	})
 
 	mygo.App.WhenReady(func() {
+		applog.Info("when ready: creating main window")
 		w := mygo.NewWindow(appWindowOptions("Tolaria", "/"))
 		protectWindow(w)
 		setMainWindow(w)
+		applog.Info("main window created")
 	})
 
 	if err := mygo.App.Run(); err != nil {

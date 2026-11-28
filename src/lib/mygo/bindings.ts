@@ -218,10 +218,10 @@ export const Vaults = {
   /** GetDefaultVaultPath returns the default Getting Started vault path. */
   getDefaultVaultPath: bind<[], string>("Vaults.GetDefaultVaultPath", () => []),
   /**
-   * GetNoteContent returns the raw UTF-8 text of a note, enforcing the active
-   * vault boundary when one is configured.
+   * GetNoteContent returns the raw UTF-8 text of a note. When vaultPath is given
+   * it is used as the boundary root; otherwise the configured active vault is.
    */
-  getNoteContent: bind<[string], string>("Vaults.GetNoteContent", (path: string) => [path]),
+  getNoteContent: bind<[string, string], string>("Vaults.GetNoteContent", (path: string, vaultPath: string) => [path, vaultPath]),
   /** GetSettings returns the persisted settings, normalised. */
   getSettings: bind<[], Settings>("Vaults.GetSettings", () => []),
   /** ListVault scans a vault and returns its entries, refreshing the cache. */
