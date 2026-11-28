@@ -150,7 +150,7 @@
   --scrollbar-track: transparent;
 
   /* --- shadcn theme aliases (light mode) --- */
-  --radius: 0.25rem;
+  --radius: 0.5rem;
   --background: var(--surface-app);
   --foreground: var(--text-primary);
   --card: var(--surface-card);
@@ -407,10 +407,11 @@
   --color-scrollbar-thumb-hover: var(--scrollbar-thumb-hover);
   --color-scrollbar-thumb-active: var(--scrollbar-thumb-active);
   --color-scrollbar-track: var(--scrollbar-track);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
 }
 
 /* --- Base layer --- */
