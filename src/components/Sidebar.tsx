@@ -1,7 +1,6 @@
 import { useCallback, memo } from 'react'
 import { GearSix, MagnifyingGlass } from '@phosphor-icons/react'
 import { useDragRegion } from '../hooks/useDragRegion'
-import { SidebarNavIcons } from './LinuxTitlebar'
 import { Button } from './ui/button'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../types'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -708,7 +707,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   return (
     <aside className="app__sidebar flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-foreground">
       <div className="sidebar-header" ref={dragRegionRef} data-testid="sidebar-header">
-        <SidebarNavIcons locale={locale} />
+        <span aria-hidden="true" className="sidebar-grip" />
       </div>
       <div className="sidebar-quick-open sidebar-search-dock">
         {props.onSearch && props.view !== 'tags' && (

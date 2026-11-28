@@ -225,7 +225,7 @@ function useLinuxMaximizedState(enabled: boolean): boolean {
   return maximized
 }
 
-function ResizeHandles() {
+export function ResizeHandles() {
   if (!shouldUseCustomWindowChrome()) return null
 
   const startResize = (direction: ResizeDirection) => (event: MouseEvent<HTMLDivElement>) => {

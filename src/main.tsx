@@ -13,7 +13,7 @@ import '@fontsource/ibm-plex-mono/600.css'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import './index.css'
 import { FrontendReadyMarker } from './components/FrontendReadyMarker'
-import { LinuxTitlebar } from './components/LinuxTitlebar'
+import { ResizeHandles } from './components/LinuxTitlebar'
 import { StartupShellFallback } from './components/StartupShellFallback'
 import { applyStoredThemeMode } from './lib/themeMode'
 import {
@@ -293,7 +293,7 @@ function renderRoot(content: ReactNode): void {
   root.render(
     <StrictMode>
       <TooltipProvider>
-        <LinuxTitlebar />
+        <ResizeHandles />
         <Suspense fallback={<StartupShellFallback />}>
           {content}
         </Suspense>

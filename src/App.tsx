@@ -4,6 +4,7 @@ import { createRemoteVaultBackend, type RemoteBindings } from '../packages/colla
 import { AiWorkspaceFloatingButton } from './components/AiWorkspaceFloatingButton'
 import { Button } from './components/ui/button'
 import { LinuxTitlebar } from './components/LinuxTitlebar'
+import { CommandBar } from './components/CommandBar'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { shouldUseCustomWindowChrome } from './utils/platform'
 import { AppAiWorkspaceSurface } from './components/AppAiWorkspaceSurface'
@@ -1684,11 +1685,30 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   return (
     <AppPreferencesProvider appLocale={appLocale} dateDisplayFormat={dateDisplayFormat}>
       <div className="app-shell">
+        {shouldUseCustomWindowChrome() && (
+          <CommandBar
+            locale={appLocale}
+            search={
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={dialogs.openFileSearch}
+                aria-label={translate(appLocale, 'search.filePlaceholder')}
+                className="command-bar__search"
+                data-testid="editor-search-trigger"
+              >
+                <MagnifyingGlass size={14} />
+                <span className="truncate">{translate(appLocale, 'search.filePlaceholder')}</span>
+                <kbd className="command-bar__search-kbd">Ctrl+P</kbd>
+              </Button>
+            }
+          />
+        )}
         <div className="app" data-collection-layout={collectionLayout} data-collection-note-open={activeTab ? 'true' : 'false'}>
           <div className="app__activity-bar" data-testid="activity-bar">
             <SidebarViewSwitcher view={sidebarView} onViewChange={handleSidebarViewChange} locale={appLocale} />
           </div>
-          <TwoColumnWorkspace
+            <TwoColumnWorkspace
             sidebar={sidebarVisible ? (
               <div className={`app__sidebar${settings.theme_mode === 'hybrid' ? ' dark' : ''}`} data-theme={settings.theme_mode === 'hybrid' ? 'dark' : undefined}>
                 {sidebarView === 'search' ? (
@@ -1711,24 +1731,8 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
             ) : null}
             editor={
               <div className={`app__editor${aiActivity.highlightElement === 'editor' || aiActivity.highlightElement === 'tab' ? ' ai-highlight' : ''}`}>
-                {shouldUseCustomWindowChrome() && (
-                  <LinuxTitlebar
-                    embedded
-                    showNav={false}
-                    extra={
-                      <Button
-                        variant="ghost"
-                        type="button"
-                        onClick={dialogs.openFileSearch}
-                        aria-label={translate(appLocale, 'search.filePlaceholder')}
-                        className="editor-search-trigger"
-                        data-testid="editor-search-trigger"
-                      >
-                        <MagnifyingGlass size={15} />
-                        <span className="truncate">{translate(appLocale, 'search.filePlaceholder')}</span>
-                      </Button>
-                    }
-                  />
+                {shouldUseCustomWindowChrome() && !sidebarVisible && (
+                  <LinuxTitlebar embedded showNav={false} />
                 )}
                 <NoteTabBar
                   tabs={notes.tabs}
