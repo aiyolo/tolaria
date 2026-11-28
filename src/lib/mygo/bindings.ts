@@ -103,6 +103,15 @@ export interface Settings {
 }
 
 /**
+ * VaultChangedPayload is the event shape the frontend's useVaultWatcher expects
+ * (serde rename_all=camelCase in the Rust watcher).
+ */
+export interface VaultChangedPayload {
+  vaultPath: string;
+  paths: string[];
+}
+
+/**
  * VaultEntry is the note descriptor returned by list_vault / read_vault_snapshot.
  * JSON field names match the Rust `vault::entry::VaultEntry` (individual serde
  * renames; base fields stay snake/camel as declared). All collection fields are
@@ -334,6 +343,18 @@ export const Vaults = {
   saveVaultList: bind<[VaultList], void>("Vaults.SaveVaultList", (list: VaultList) => [list]),
   /** SearchVault performs a keyword search over markdown files in a vault. */
   searchVault: bind<[string, string, number, boolean], SearchResponse>("Vaults.SearchVault", (vaultPath: string, query: string, limit: number, excludeFrontmatter: boolean) => [vaultPath, query, limit, excludeFrontmatter]),
+  /**
+   * StartVaultWatcher begins a recursive watch of a vault directory, emitting
+   * `vault-changed` to the calling window with the absolute changed paths.
+   * Called once per window/watch root; duplicates for the same root are cheap.
+   */
+  startVaultWatcher: bind<[string], void>("Vaults.StartVaultWatcher", (path: string) => [path]),
+  /**
+   * StopVaultWatcher stops the watch owned by the calling window. With a single
+   * main window this simply stops the root; per-owner refcounting arrives with
+   * multi-window support.
+   */
+  stopVaultWatcher: bind<[], void>("Vaults.StopVaultWatcher", () => []),
 } as const;
 
 // ---- Events ----
@@ -342,4 +363,9 @@ export const Vaults = {
 export const events = {
   desktopCloseRequested: event<CloseRequest>("desktop:close-requested"),
   appExitRequested: event<ExitRequest>("app://exit-requested"),
+  /**
+   * vaultChangedEvent notifies the page that files in a vault changed on disk
+   * (outside the app or through it), so it can refresh the affected notes.
+   */
+  vaultChanged: event<VaultChangedPayload>("vault-changed"),
 } as const;

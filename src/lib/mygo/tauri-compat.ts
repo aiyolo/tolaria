@@ -391,6 +391,12 @@ async function dispatch(cmd: string, args: InvokeArgs): Promise<unknown> {
       return Vaults.saveImage(str(args?.vaultPath), str(args?.filename), str(args?.data));
     case "reload_vault_entry":
       return Vaults.reloadVaultEntry(str(args?.path), str(args?.vaultPath));
+    case "start_vault_watcher":
+      await Vaults.startVaultWatcher(str(args?.path));
+      return null;
+    case "stop_vault_watcher":
+      await Vaults.stopVaultWatcher();
+      return null;
 
     default:
       return delegateToMock(cmd, args);
@@ -457,6 +463,12 @@ function install(): void {
   });
   events.appExitRequested.on(() => {
     void Desktop.requestExit();
+  });
+
+  // The Go vault watcher emits `vault-changed` on the mygo event bus; relay it
+  // into the Tauri event bus so useVaultWatcher's listen() receives it.
+  events.vaultChanged.on((payload) => {
+    fireEvent("vault-changed", payload);
   });
 }
 
