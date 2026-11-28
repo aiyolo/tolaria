@@ -497,7 +497,7 @@ function SettingsPanelFrame({ backdropRef, children, handleSave, onClose, panelR
       <SettingsBackdropCloseButton onClose={onClose} t={t} />
       <div
         ref={panelRef}
-        className="relative rounded-lg border border-border bg-background shadow-[0_18px_55px_var(--shadow-dialog)]"
+        className="relative rounded-lg border border-border bg-background shadow-[0_6px_20px_var(--shadow-dialog)]"
         style={{
           width: 'min(960px, calc(100vw - 48px))',
           maxHeight: '86vh',
