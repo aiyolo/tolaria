@@ -67,7 +67,7 @@ describe("Sidebar saved views", () => {
 			const navItem = viewLabel.closest('[class*="cursor-pointer"]');
 			const countChip = within(navItem).getByTestId("view-count-chip");
 
-			expect(navItem).toHaveStyle({ padding: "6px 8px 6px 12px" });
+			expect(navItem).toHaveStyle({ padding: "8px 8px 8px 12px" });
 			expect(countChip).toHaveStyle({
 				background: "var(--muted)",
 				height: "20px",
@@ -88,8 +88,8 @@ describe("Sidebar saved views", () => {
 				.closest('[class*="cursor-pointer"]');
 			const viewCount = within(viewItem).getByTestId("view-count-chip");
 
-			expect(topNavItem).toHaveStyle({ padding: "6px 8px 6px 12px" });
-			expect(viewItem).toHaveStyle({ padding: "6px 8px 6px 12px" });
+			expect(topNavItem).toHaveStyle({ padding: "8px 8px 8px 12px" });
+			expect(viewItem).toHaveStyle({ padding: "8px 8px 8px 12px" });
 			expect(topNavCount).toHaveStyle({
 				background: "var(--muted)",
 				height: "20px",
