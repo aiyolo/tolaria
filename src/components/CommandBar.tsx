@@ -8,6 +8,8 @@ import { shouldUseCustomWindowChrome } from '../utils/platform'
 import { cleanupTauriEventListener } from '../utils/tauriEventCleanup'
 import { useEffect, useState } from 'react'
 import { Button } from './ui/button'
+import { SidebarViewSwitcher } from './SidebarViewSwitcher'
+import type { SidebarView } from '../utils/sidebarViewEvents'
 
 /**
  * CommandBar — the original window-spanning top rail.
@@ -22,9 +24,13 @@ export const COMMAND_BAR_HEIGHT = 44
 type CommandBarProps = {
   /** Locale for window control labels. */
   locale?: AppLocale
+  /** Current sidebar view, shown as a horizontal segmented control. */
+  view?: SidebarView
+  /** Switch the sidebar view (files / tags / search). */
+  onViewChange?: (view: SidebarView) => void
 }
 
-export function CommandBar({ locale: localeOverride }: CommandBarProps) {
+export function CommandBar({ locale: localeOverride, view, onViewChange }: CommandBarProps) {
   const customChromeEnabled = shouldUseCustomWindowChrome()
   const [documentLocale, setDocumentLocale] = useState(readDocumentLocale)
   const locale = localeOverride ?? documentLocale
@@ -53,6 +59,11 @@ export function CommandBar({ locale: localeOverride }: CommandBarProps) {
     >
       <BrandMark />
       <NavCluster locale={locale} />
+      {view && onViewChange && (
+        <div className="command-bar__views" data-no-drag>
+          <SidebarViewSwitcher view={view} onViewChange={onViewChange} locale={locale} orientation="horizontal" />
+        </div>
+      )}
       <div className="command-bar__spacer" />
       <ActionCluster locale={locale} />
       <WindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
