@@ -149,6 +149,17 @@ export interface VaultRef {
   mounted: boolean | null;
 }
 
+/**
+ * ViewFile is one saved view in <vault>/views/*.yml, mirroring the Rust
+ * `ViewFile` (filename + definition). The definition is decoded loosely into
+ * maps and re-encoded to the JSON shape the frontend expects, preserving the
+ * nested filter tree and the optional presentation block.
+ */
+export interface ViewFile {
+  filename: string;
+  definition: Record<string, unknown>;
+}
+
 // ---- Services ----
 
 /**
@@ -245,6 +256,11 @@ export const Vaults = {
   listVault: bind<[string], VaultEntry[]>("Vaults.ListVault", (path: string) => [path]),
   /** ListVaultFolders returns the folder tree (name/path/children). */
   listVaultFolders: bind<[string], FolderNode[]>("Vaults.ListVaultFolders", (path: string) => [path]),
+  /**
+   * ListViews loads the saved views for a vault. Missing or empty views dir
+   * returns an empty slice; unparsable files are skipped.
+   */
+  listViews: bind<[string], ViewFile[]>("Vaults.ListViews", (vaultPath: string) => [vaultPath]),
   /** LoadVaultList returns the registered workspaces, expanding stored paths. */
   loadVaultList: bind<[], VaultList>("Vaults.LoadVaultList", () => []),
   /**

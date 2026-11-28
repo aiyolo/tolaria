@@ -331,6 +331,8 @@ async function dispatch(cmd: string, args: InvokeArgs): Promise<unknown> {
         num(args?.limit, 20),
         Boolean(args?.excludeFrontmatter),
       );
+    case "list_views":
+      return Vaults.listViews(str(args?.vaultPath));
 
     default:
       return delegateToMock(cmd, args);
