@@ -71,6 +71,20 @@ body.mac-chrome
 	background: var(--state-hover);
 }
 
+/* Intent-based reveal: keep secondary note actions out of the way until the
+   breadcrumb row is hovered or focused (spec: hide secondary controls until
+   hover / focus / approaching the control). */
+.breadcrumb-bar__actions {
+	opacity: 0;
+	transition: opacity 140ms ease;
+}
+
+.breadcrumb-bar:hover .breadcrumb-bar__actions,
+.breadcrumb-bar:focus-within .breadcrumb-bar__actions,
+.breadcrumb-bar__actions:hover {
+	opacity: 1;
+}
+
 .breadcrumb-bar__overflow-menu {
 	display: flex;
 }
