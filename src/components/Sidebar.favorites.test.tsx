@@ -115,7 +115,7 @@ describe("Sidebar.favorites", () => {
 			const countChip =
 				within(favoritesHeader).getByTestId("sidebar-count-chip");
 
-			expect(favoritesHeader).toHaveStyle({ padding: "8px 8px 8px 12px" });
+			expect(favoritesHeader).toHaveStyle({ padding: "12px 8px 8px 12px" });
 			expect(countChip).toHaveStyle({
 				background: "var(--muted)",
 				height: "18px",
