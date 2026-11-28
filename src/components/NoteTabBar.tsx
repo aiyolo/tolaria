@@ -18,7 +18,7 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onRet
   if (!activeTabPath || tabs.length === 0) return null
 
   return (
-    <div className="note-tab-bar flex h-9 min-w-0 shrink-0 items-center border-b border-border/60 bg-[var(--sidebar)]" data-testid="note-tab-bar">
+    <div className="note-tab-bar flex h-11 min-w-0 shrink-0 items-center border-b border-border/60 bg-[var(--surface-editor)]" data-testid="note-tab-bar">
       <Tabs
         value={activeTabPath}
         onValueChange={(value) => {
@@ -27,13 +27,13 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onRet
       >
         <TabsList
           aria-label={translate(locale, 'tabs.openNotes')}
-          className="flex h-9 min-w-0 max-w-[min(72vw,960px)] items-stretch overflow-x-auto"
+          className="flex h-11 min-w-0 max-w-[min(72vw,960px)] items-stretch overflow-x-auto"
         >
           {tabs.map((tab) => (
             <TabsTab
               key={tab.entry.path}
               value={tab.entry.path}
-              className="group flex h-9 max-w-56 shrink-0 items-center gap-1.5 border-r border-border/60 px-3 text-xs font-medium text-muted-foreground data-[selected]:bg-[var(--surface-editor)] data-[selected]:text-foreground hover:bg-[var(--state-hover)] hover:text-foreground"
+              className="group relative flex h-11 max-w-56 shrink-0 items-center gap-1.5 px-4 text-[13px] font-medium text-muted-foreground after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent hover:text-foreground data-[selected]:text-foreground data-[selected]:font-semibold data-[selected]:after:bg-[var(--accent-blue)]"
               title={tab.entry.title}
             >
               <span className="truncate">{tab.entry.title}</span>
