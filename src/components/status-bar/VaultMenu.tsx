@@ -142,7 +142,7 @@ function VaultMenuPopover(
       style={{
         background: 'var(--sidebar)',
         border: '1px solid var(--border)',
-        borderRadius: 6,
+        borderRadius: 8,
         padding: 6,
         minWidth: menuMinWidth,
         boxShadow: '0 4px 12px var(--shadow-dialog)',
@@ -169,7 +169,7 @@ function VaultMenuPopover(
         setVaultPendingRemoval={setVaultPendingRemoval}
         vaults={vaults}
       />
-      {actions.length > 0 && <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />}
+      {actions.length > 0 && <div style={{ height: 8 }} />}
       {actions.map((action) => (
         <VaultMenuAction
           key={action.key}
