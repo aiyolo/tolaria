@@ -868,7 +868,7 @@ function ThemeModeControl({
       }}
       aria-label={t('settings.theme.label')}
       data-testid="settings-theme-mode"
-      className="inline-flex w-full rounded-md border border-border bg-muted p-1"
+      className="inline-flex w-full rounded-md bg-muted p-1"
     >
       <SegmentedControlIndicator />
       <ThemeModeItem value="light" label={t('settings.theme.light')} icon={<Sun size={14} />} />
@@ -1104,7 +1104,7 @@ function CopyMcpConfigButton({ t, onCopyMcpConfig }: { t: Translate; onCopyMcpCo
 
 function AiAgentsInstalledSection({ t, aiAgentsStatus }: { t: Translate; aiAgentsStatus: AiAgentsStatus }) {
   return (
-    <div className="rounded-md border border-border bg-card p-3">
+    <div className="p-3">
       <div className="text-sm font-medium text-foreground">{t('settings.aiAgents.installedTitle')}</div>
       <div className="mt-1 text-xs leading-5 text-muted-foreground">{t('settings.aiAgents.installedDescription')}</div>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1112,7 +1112,7 @@ function AiAgentsInstalledSection({ t, aiAgentsStatus }: { t: Translate; aiAgent
           const status = getAiAgentAvailability(aiAgentsStatus, definition.id)
           const installed = status.status === 'installed'
           return (
-            <div key={definition.id} className="rounded-md border border-border bg-background px-3 py-2">
+            <div key={definition.id} className="px-3 py-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <AiAgentIcon agent={definition.id} size={16} />
