@@ -16,7 +16,7 @@ type SelectOption = { value: string; label: string };
 type ControlWidth = "auto" | "compact" | "default" | "wide";
 
 const SETTINGS_GROUP_ITEM_CLASS =
-	"border-b border-border px-4 py-3 last:border-b-0";
+	"px-0 py-4";
 
 function sanitizePositiveInteger(
 	value: number | null | undefined,
@@ -50,8 +50,8 @@ export function SettingsSection({
 			style={{
 				display: "flex",
 				flexDirection: "column",
-				gap: 14,
-				padding: "18px 0",
+				gap: 16,
+				padding: "24px 0",
 			}}
 		>
 			{children}
@@ -89,7 +89,7 @@ export function SectionHeading({
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
 	return (
-		<div className="overflow-hidden rounded-md border border-border bg-card">
+		<div className="flex flex-col">
 			{children}
 		</div>
 	);
@@ -139,7 +139,7 @@ export function SettingsRow({
 					{label}
 				</div>
 				{description ? (
-					<div className="break-words text-xs leading-5 text-muted-foreground">
+					<div className="break-words sr-only">
 						{description}
 					</div>
 				) : null}
@@ -369,7 +369,7 @@ export function SettingsSwitchRow({
 				<div className="break-words text-sm font-medium text-foreground">
 					{label}
 				</div>
-				<div className="break-words text-xs leading-5 text-muted-foreground">
+				<div className="break-words sr-only">
 					{description}
 				</div>
 			</div>
