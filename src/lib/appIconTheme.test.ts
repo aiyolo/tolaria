@@ -58,6 +58,6 @@ describe('syncNativeWindowBackground', () => {
   it('uses the light surface for Light mode', async () => {
     mocks.isTauri.mockReturnValue(true)
     await syncNativeWindowBackground('light')
-    expect(mocks.setBackgroundColor).toHaveBeenCalledWith('#F7F7F5')
+    expect(mocks.setBackgroundColor).toHaveBeenCalledWith('#F7F8FC')
   })
 })

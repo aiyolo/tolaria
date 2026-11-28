@@ -13,8 +13,9 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 0;
-  background: var(--surface-sidebar);
+  gap: 8px;
+  padding: 8px;
+  background: var(--app-canvas);
 }
 
 /* Original workspace column: activity rail | (command bar over two columns). */
@@ -120,7 +121,7 @@
   padding-top: 6px;
   gap: 2px;
   border-inline-end: 0;
-  background: var(--surface-activity);
+  background: transparent;
 }
 
 /* Two-column home shell: UI SDK owns the splitter and the navigation tabs. */
@@ -131,6 +132,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-editor);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px rgba(16, 24, 40, 0.05);
 }
 
 .app__navigation {

@@ -35,8 +35,9 @@
   color-scheme: light;
 
   /* --- Semantic surfaces (light mode) --- */
+  --app-canvas: #EEF0F7;
   --surface-app: #FFFFFF;
-  --surface-sidebar: #F7F7F5;
+  --surface-sidebar: #F7F8FC;
   --surface-activity: #F7F7F5;
   --surface-panel: #FFFFFF;
   --surface-card: #FFFFFF;
@@ -76,10 +77,10 @@
   --state-disabled: #F7F7F5;
 
   /* --- Accent roles (light mode) --- */
-  --accent-blue: #2383E2;
-  --accent-blue-bg: rgba(35, 131, 226, 0.1);
-  --accent-blue-hover: #0B6BCB;
-  --accent-blue-light: rgba(35, 131, 226, 0.08);
+  --accent-blue: #4F46E5;
+  --accent-blue-bg: rgba(79, 70, 229, 0.12);
+  --accent-blue-hover: #4338CA;
+  --accent-blue-light: rgba(79, 70, 229, 0.08);
   --accent-green: #38A169;
   --accent-green-light: rgba(56, 161, 105, 0.1);
   --accent-orange: #D9730D;
@@ -199,6 +200,7 @@
   color-scheme: dark;
 
   /* --- Semantic surfaces (dark mode) --- */
+  --app-canvas: #12131C;
   --surface-app: #191919;
   --surface-sidebar: #202020;
   --surface-activity: #202020;
@@ -240,10 +242,10 @@
   --state-disabled: #2A2A2A;
 
   /* --- Accent roles (dark mode) --- */
-  --accent-blue: #4D9DEC;
-  --accent-blue-bg: rgba(77, 157, 236, 0.18);
-  --accent-blue-hover: #7FB6F0;
-  --accent-blue-light: rgba(77, 157, 236, 0.14);
+  --accent-blue: #8B84FF;
+  --accent-blue-bg: rgba(139, 132, 255, 0.18);
+  --accent-blue-hover: #A7A2FF;
+  --accent-blue-light: rgba(139, 132, 255, 0.14);
   --accent-green: #79D89D;
   --accent-green-light: rgba(121, 216, 157, 0.16);
   --accent-orange: #F3A15B;
