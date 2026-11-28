@@ -175,7 +175,7 @@ function CommandPaletteInput({
   return (
     <CommandInput
       ref={inputRef}
-      className="h-auto rounded-none border-x-0 border-t-0 border-b border-border bg-transparent px-4 py-3 text-[15px] text-foreground shadow-none transition-none outline-none placeholder:text-muted-foreground focus-visible:border-border focus-visible:ring-0 md:text-[15px]"
+      className="h-auto rounded-none border-0 bg-transparent px-4 py-3 text-[15px] text-foreground shadow-none transition-none outline-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-[15px]"
       type="text"
       placeholder={placeholder}
       aria-label={placeholder}
@@ -208,7 +208,7 @@ function CommandPaletteResults({
       <CommandEmpty className="px-4 py-6 text-center text-[13px] text-muted-foreground">
         {emptyText}
       </CommandEmpty>
-      <CommandList ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-1">
+      <CommandList ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-2 pb-3">
         {groups.map(({ group, items }) => (
           <CommandGroup key={group}>
             <CommandGroupLabel className="px-4 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
@@ -256,7 +256,7 @@ function CommandPaletteFooter({
   }
 }) {
   return (
-    <div className="flex items-center gap-4 border-t border-border px-4 py-1.5 text-[11px] text-muted-foreground">
+    <div className="sr-only">
       <span>{aiMode ? footerText.aiMode.replace('{agent}', aiAgentLabel) : footerText.navigate}</span>
       <span>{aiMode ? footerText.send : footerText.select}</span>
       <span>{footerText.close}</span>
