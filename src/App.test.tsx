@@ -19,6 +19,7 @@ import {
 import { APP_COMMAND_EVENT_NAME } from "./hooks/appCommandDispatcher";
 import { SIDEBAR_VIEW_EVENT } from "./utils/sidebarViewEvents";
 import { formatShortcutDisplay } from "./hooks/appCommandCatalog";
+import { stubPhoneMedia } from "./test-utils/phoneLayout";
 import type { ViewDefinition, ViewFile } from "./types";
 
 // jsdom has no Web Animations API; ui-sdk Tabs calls getAnimations when a
@@ -31,21 +32,23 @@ if (typeof Element.prototype.getAnimations !== "function") {
 }
 
 describe("App", () => {
-	it("keeps activity navigation available when the sidebar is collapsed", async () => {
+	it("restores the sidebar from the title bar and keeps the view controls inside it", async () => {
 		render(<App />);
 		await screen.findByTestId("sidebar-search-trigger");
 		act(() => {
 			window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: "view-editor-only" }));
 		});
 		await waitFor(() => expect(document.querySelector(".app__sidebar")).not.toBeInTheDocument());
-		const activityBar = screen.getByTestId("activity-bar");
-		expect(within(activityBar).getByRole("button", { name: "Files" })).toBeInTheDocument();
-		const tagToggle = within(activityBar).getByRole("button", { name: "Tags" });
+		const titlebar = screen.getByTestId("editor-titlebar");
+		fireEvent.click(within(titlebar).getByRole("button", { name: "Expand sidebar" }));
+		const sidebar = await screen.findByRole("complementary");
+		const tagToggle = within(sidebar).getByRole("button", { name: "Tags" });
 		await act(async () => {
 			fireEvent.click(tagToggle);
 		});
 		expect(await screen.findByText("All Notes")).toBeInTheDocument();
 		expect(document.body.dataset.sidebarView).toBe("tags");
+		expect(screen.queryByTestId("activity-bar")).not.toBeInTheDocument();
 	});
 	it("opens file search in a centered dialog from the sidebar", async () => {
 		render(<App />);
@@ -123,11 +126,36 @@ describe("App", () => {
 		});
 	});
 
-	it("shows the workspace name at the sidebar bottom without a decorative letter icon", async () => {
+	it("keeps the vault switcher in the sidebar header across views and in the title bar when collapsed", async () => {
 		render(<App />);
-		await screen.findByTestId("sidebar-search-trigger");
-		expect(document.querySelector(".sidebar-vault-footer .sidebar-workspace-name")).toHaveTextContent("vault");
-		expect(document.querySelector(".sidebar-workspace-name__icon")).toBeNull();
+		const trigger = await screen.findByRole("button", { name: "Switch vault" });
+		expect(trigger).toHaveTextContent("Test Vault");
+		expect(screen.getByTestId("sidebar-header")).toContainElement(trigger);
+		expect(screen.queryByTestId("status-bar")).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Search" }));
+		expect(screen.getByRole("button", { name: "Switch vault" })).toBe(trigger);
+		act(() => {
+			window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: "view-editor-only" }));
+		});
+		await waitFor(() => {
+			expect(screen.getByTestId("editor-titlebar")).toContainElement(screen.getByRole("button", { name: "Switch vault" }));
+			expect(screen.getByTestId("editor-titlebar")).toContainElement(screen.getByTestId("status-settings"));
+		});
+	});
+
+	it("keeps vault switching and settings above the phone web layout", async () => {
+		vi.stubEnv("VITE_TOLARIA_WEB_BUILD", "true");
+		stubPhoneMedia(true);
+		try {
+			render(<App />);
+			const trigger = await screen.findByRole("button", { name: "Switch vault" });
+			const toolbar = screen.getByTestId("workspace-status-controls");
+			expect(toolbar).toContainElement(trigger);
+			expect(toolbar).toContainElement(screen.getByTestId("status-settings"));
+		} finally {
+			vi.unstubAllGlobals();
+			vi.unstubAllEnvs();
+		}
 	});
 
 	it("renders the four-panel layout", async () => {
@@ -140,12 +168,12 @@ describe("App", () => {
 	it("publishes the sidebar edge so overlays can align the pane divider", async () => {
 		render(<App />);
 		await screen.findByTestId("sidebar-search-trigger");
-		expect(document.body.dataset.sidebarRight).toBe("294");
+		expect(document.body.dataset.sidebarRight).toBe("250");
 		expect(
 			document.body.style.getPropertyValue("--pane-divider-left"),
 		).toBe("250px");
 		expect(document.body.style.getPropertyValue("--pane-split-x")).toBe(
-			"294px",
+			"250px",
 		);
 	});
 

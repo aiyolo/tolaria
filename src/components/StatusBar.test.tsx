@@ -250,7 +250,7 @@ describe('StatusBar', () => {
     expect(activeCheckbox).not.toBeDisabled()
   })
 
-  it('uses readable bottom-bar typography in the expanded multi-workspace vault picker', () => {
+  it('shows the default workspace, its identity and management actions in the vault picker', () => {
     const onOpenVaultSettings = vi.fn()
     render(
       <StatusBar
@@ -270,7 +270,7 @@ describe('StatusBar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch vault' }))
 
-    expect(screen.getByTestId('vault-menu-popover')).toHaveStyle({ minWidth: '340px' })
+    expect(screen.getByRole('dialog', { name: 'Switch vault' })).toBeVisible()
     expect(screen.getByText('Available vaults')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Manage vaults' }))
     expect(onOpenVaultSettings).toHaveBeenCalledOnce()
@@ -279,8 +279,7 @@ describe('StatusBar', () => {
     const activeItem = screen.getByTestId('vault-menu-item-Main Vault')
     const defaultLabel = within(activeItem).getByTestId('vault-menu-default-label')
     const activeBadge = within(activeItem).getByTestId('vault-menu-workspace-badge-Main Vault')
-    expect(within(activeItem).getByTestId('vault-menu-item-label-Main Vault').className).toContain('text-sm')
-    expect(within(activeItem).getByTestId('vault-menu-item-label-Main Vault').getAttribute('style')).toContain('background: transparent')
+    expect(within(activeItem).getByRole('button', { name: 'Main Vault', current: true })).toBeVisible()
     expect(defaultLabel).toHaveTextContent('Default')
     expect(activeBadge).toHaveTextContent('MV')
     expect(defaultLabel.compareDocumentPosition(activeBadge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -289,9 +288,7 @@ describe('StatusBar', () => {
     expect(workBadge).toHaveTextContent('WV')
     expect(workBadge.getAttribute('style')).toContain('border-color: var(--accent-green)')
 
-    const createAction = screen.getByTestId('vault-menu-create-empty')
-    expect(createAction.className).toContain('text-sm')
-    expect(createAction.getAttribute('style')).toContain('color: var(--muted-foreground)')
+    expect(screen.getByTestId('vault-menu-create-empty')).toBeVisible()
   })
 
   it('calls onSwitchVault when selecting a different vault', () => {
@@ -535,14 +532,10 @@ describe('StatusBar', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
   })
 
-  it('keeps the bottom bar compact and unwrapped at medium widths', () => {
+  it('keeps the main actions available in compact mode', () => {
     setWindowWidth(980)
     renderDenseStatusBar()
 
-    expect(screen.getByTestId('status-bar')).toHaveStyle({
-      flexWrap: 'nowrap',
-      height: '30px',
-    })
     expect(screen.getByTestId('status-commit-push')).toBeInTheDocument()
     expect(screen.getByTestId('status-pulse')).toBeInTheDocument()
     expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
@@ -555,10 +548,6 @@ describe('StatusBar', () => {
     setWindowWidth(920)
     renderDenseStatusBar()
 
-    expect(screen.getByTestId('status-bar')).toHaveStyle({
-      flexWrap: 'nowrap',
-      height: '30px',
-    })
     expect(screen.getByTestId('status-commit-push')).toBeInTheDocument()
     expect(screen.getByTestId('status-pulse')).toBeInTheDocument()
     expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
@@ -571,19 +560,6 @@ describe('StatusBar', () => {
     expect(screen.queryByText('MCP')).not.toBeInTheDocument()
     expect(screen.queryByText('b281')).not.toBeInTheDocument()
     expect(screen.queryByText('Claude Code missing')).not.toBeInTheDocument()
-  })
-
-  it('keeps both icon groups on one compact row at narrow widths', () => {
-    setWindowWidth(900)
-    renderDenseStatusBar()
-
-    expect(screen.getByTestId('status-bar')).toHaveStyle({
-      flexWrap: 'nowrap',
-      height: '30px',
-    })
-    expect(screen.getByTestId('status-commit-push')).toBeInTheDocument()
-    expect(screen.getByTestId('status-pulse')).toBeInTheDocument()
-    expect(screen.queryByTestId('status-feedback')).not.toBeInTheDocument()
   })
 
   it('does not render the legacy AI agent control in the status bar', () => {
@@ -752,7 +728,6 @@ describe('StatusBar', () => {
       />
     )
     fireEvent.click(screen.getByTestId('status-sync'))
-    expect(screen.getByTestId('status-bar')).toHaveStyle({ zIndex: '30' })
     const popup = screen.getByTestId('git-status-popup')
     expect(popup).toBeInTheDocument()
     expect(within(popup).getByText('Branch: main')).toBeInTheDocument()

@@ -20,7 +20,6 @@ import { openExternalUrl } from '../utils/url'
 export type { VaultOption } from './status-bar/types'
 
 const COMPACT_STATUS_BAR_MAX_WIDTH = 1000
-const STATUS_BAR_STACKING_Z_INDEX = 30
 
 function getWindowWidth() {
   return typeof window === 'undefined' ? Number.POSITIVE_INFINITY : window.innerWidth
@@ -60,6 +59,8 @@ function useStatusBarLayout() {
 }
 
 interface StatusBarProps {
+  placement?: 'titlebar'
+  workspaceControlsInSidebar?: boolean
   noteCount: number
   modifiedCount?: number
   vaultPath: string
@@ -150,9 +151,11 @@ function StatusBarSecondaryFromFooter(options: StatusBarFooterProps) {
     compact,
     stacked,
     webSync,
+    workspaceControlsInSidebar,
+    placement,
   } = options
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, width: stacked ? '100%' : 'auto' }}>
+    <div className="status-bar-utilities">
       {webSync && <SharingStatusButton locale={locale} />}
       <StatusBarSecondarySection
         noteCount={noteCount}
@@ -163,11 +166,12 @@ function StatusBarSecondaryFromFooter(options: StatusBarFooterProps) {
         onOpenFeedback={onOpenFeedback}
         onOpenDocs={onOpenDocs}
         onOpenSettings={onOpenSettings}
+        showSettings={placement === 'titlebar' || !workspaceControlsInSidebar}
         locale={locale}
         stacked={stacked}
         compact={compact}
       />
-      <ActionTooltip copy={{ label: translate(locale, 'feedback.community.title') }} side="top" align="end">
+      {placement !== 'titlebar' && <ActionTooltip copy={{ label: translate(locale, 'feedback.community.title') }} side="top" align="end">
         <Button
           type="button"
           variant="ghost"
@@ -182,35 +186,25 @@ function StatusBarSecondaryFromFooter(options: StatusBarFooterProps) {
         >
           <DiscordLogo size={14} weight="regular" />
         </Button>
-      </ActionTooltip>
+      </ActionTooltip>}
     </div>
   )
 }
 
 function StatusBarFooter(props: StatusBarFooterProps) {
-  const { compact, stacked } = props
+  if (props.placement === 'titlebar') {
+    return (
+      <div className="workspace-status-controls" data-testid="workspace-status-controls" data-no-drag>
+        <StatusBarPrimaryFromFooter {...props} />
+        <StatusBarSecondaryFromFooter {...props} />
+      </div>
+    )
+  }
 
   return (
     <footer
       data-testid="status-bar"
       className="app__status-bar"
-      style={{
-        minHeight: 30,
-        height: stacked ? 'auto' : 30,
-        flexShrink: 0,
-        display: 'flex',
-        flexWrap: stacked ? 'wrap' : 'nowrap',
-        alignItems: stacked ? 'flex-start' : 'center',
-        justifyContent: stacked ? 'flex-start' : 'space-between',
-        rowGap: stacked ? 4 : 0,
-        columnGap: compact ? 8 : 12,
-        borderTop: '1px solid var(--border)',
-        padding: stacked ? '4px 8px' : '0 8px',
-        fontSize: 12,
-        color: 'var(--muted-foreground)',
-        position: 'relative',
-        zIndex: STATUS_BAR_STACKING_Z_INDEX,
-      }}
     >
       <StatusBarPrimaryFromFooter {...props} />
       <StatusBarSecondaryFromFooter {...props} />
@@ -225,7 +219,7 @@ export function StatusBar(props: StatusBarProps) {
 
   return (
     <TooltipProvider>
-      <StatusBarFooter {...props} compact={compact} stacked={stacked} webSync={webSync} />
+      <StatusBarFooter {...props} compact={props.placement === 'titlebar' || compact} stacked={stacked} webSync={webSync} />
     </TooltipProvider>
   )
 }

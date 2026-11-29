@@ -21,7 +21,7 @@ import {
   SyncBadge,
   VaultReloadingBadge,
 } from './StatusBarBadges'
-import { ICON_STYLE, SEP_STYLE } from './styles'
+import { ICON_STYLE } from './styles'
 import type { VaultOption } from './types'
 import { VaultMenu } from './VaultMenu'
 import { formatShortcutDisplay } from '../../hooks/appCommandCatalog'
@@ -35,6 +35,8 @@ const ZOOM_RESET_SHORTCUT = {
 } as const
 
 interface StatusBarPrimarySectionProps {
+  placement?: 'titlebar'
+  workspaceControlsInSidebar?: boolean
   modifiedCount: number
   vaultPath: string
   defaultWorkspacePath?: string | null
@@ -82,6 +84,7 @@ interface StatusBarPrimarySectionProps {
 }
 
 interface StatusBarSecondarySectionProps {
+  showSettings?: boolean
   noteCount: number
   zoomLevel: number
   themeMode?: ThemeMode
@@ -194,18 +197,18 @@ function primarySectionStyle(stacked: boolean, compact: boolean) {
   return {
     display: 'flex',
     alignItems: 'center',
-    gap: compact ? 8 : 12,
+    gap: compact ? 4 : 8,
     rowGap: stacked ? 4 : 0,
     flex: 1,
     minWidth: 0,
     width: stacked ? '100%' : 'auto',
     flexBasis: stacked ? '100%' : 'auto',
-    flexWrap: stacked ? 'wrap' : 'nowrap',
+    flexWrap: 'wrap',
   } as const
 }
 
 function PrimarySeparator({ compact }: { compact: boolean }) {
-  return compact ? null : <span style={SEP_STYLE}>|</span>
+  return compact ? null : <span aria-hidden="true" className="status-bar-divider" />
 }
 
 function StatusBarGitControls(
@@ -268,24 +271,28 @@ function StatusBarGitControls(
 export function StatusBarPrimarySection(options: StatusBarPrimarySectionProps) {
   const { vaultPath, defaultWorkspacePath, vaults, multiWorkspaceEnabled, onSwitchVault, onSetDefaultWorkspace, onOpenVaultSettings, onOpenLocalFolder, onCreateEmptyVault, onCloneVault, onCloneGettingStarted, onRemoveVault, onReorderVaults, onUpdateWorkspaceIdentity, syncPill, locale = 'en', stacked = false, compact = false } = options
   return (
-    <div style={primarySectionStyle(stacked, compact)}>
-      <VaultMenu
-        vaults={vaults}
-        vaultPath={vaultPath}
-        defaultWorkspacePath={defaultWorkspacePath}
-        multiWorkspaceEnabled={multiWorkspaceEnabled}
-        onSwitchVault={onSwitchVault}
-        onSetDefaultWorkspace={onSetDefaultWorkspace}
-        onOpenVaultSettings={onOpenVaultSettings}
-        onOpenLocalFolder={onOpenLocalFolder}
-        onCreateEmptyVault={onCreateEmptyVault}
-        onCloneVault={onCloneVault}
-        onCloneGettingStarted={onCloneGettingStarted}
-        {...{ onRemoveVault, onReorderVaults, onUpdateWorkspaceIdentity }}
-        compact={compact}
-        locale={locale}
-      />
-      <PrimarySeparator compact={compact} />
+    <div className="status-bar-primary" style={primarySectionStyle(stacked, compact)}>
+      {!options.workspaceControlsInSidebar && (
+        <>
+          <VaultMenu
+            vaults={vaults}
+            placement={options.placement === 'titlebar' ? 'toolbar' : 'status'}
+            vaultPath={vaultPath}
+            defaultWorkspacePath={defaultWorkspacePath}
+            multiWorkspaceEnabled={multiWorkspaceEnabled}
+            onSwitchVault={onSwitchVault}
+            onSetDefaultWorkspace={onSetDefaultWorkspace}
+            onOpenVaultSettings={onOpenVaultSettings}
+            onOpenLocalFolder={onOpenLocalFolder}
+            onCreateEmptyVault={onCreateEmptyVault}
+            onCloneVault={onCloneVault}
+            onCloneGettingStarted={onCloneGettingStarted}
+            {...{ onRemoveVault, onReorderVaults, onUpdateWorkspaceIdentity }}
+            locale={locale}
+          />
+          <PrimarySeparator compact={compact} />
+        </>
+      )}
       {syncPill ?? <StatusBarGitControls {...options} compact={compact} locale={locale} />}
     </div>
   )
@@ -366,7 +373,7 @@ function SettingsButton({ onOpenSettings, locale }: { onOpenSettings?: () => voi
 }
 
 export function StatusBarSecondarySection(options: StatusBarSecondarySectionProps) {
-  const { noteCount, zoomLevel, themeMode = 'light', onZoomReset, onToggleThemeMode, onOpenSettings, locale = 'en', stacked = false, compact = false } = options
+  const { noteCount, zoomLevel, themeMode = 'light', onZoomReset, onToggleThemeMode, onOpenSettings, showSettings = true, locale = 'en', stacked = false, compact = false } = options
   void noteCount
 
   return (
@@ -375,14 +382,14 @@ export function StatusBarSecondarySection(options: StatusBarSecondarySectionProp
         display: 'flex',
         alignItems: 'center',
         justifyContent: stacked ? 'flex-end' : 'flex-start',
-        gap: compact ? 8 : 12,
+        gap: compact ? 2 : 4,
         flexShrink: 0,
         width: stacked ? '100%' : 'auto',
       }}
     >
       <ZoomResetButton zoomLevel={zoomLevel} onZoomReset={onZoomReset} locale={locale} />
       <ThemeModeButton themeMode={themeMode} onToggleThemeMode={onToggleThemeMode} locale={locale} />
-      <SettingsButton onOpenSettings={onOpenSettings} locale={locale} />
+      {showSettings && <SettingsButton onOpenSettings={onOpenSettings} locale={locale} />}
     </div>
   )
 }

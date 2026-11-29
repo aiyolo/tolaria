@@ -3,6 +3,7 @@ import { createAgent } from '@ui-sdk/react/agent'
 import { afterEach, expect, test, vi } from 'vitest'
 import { StatusBar } from './StatusBar'
 import type { VaultOption } from './StatusBar'
+import { WorkspaceSidebar } from './WorkspaceSidebar'
 
 const agent = createAgent()
 
@@ -33,25 +34,25 @@ function findNamed<T extends { label?: string; component: string }>(
   return found
 }
 
-test('an agent can open the vault popover, mount a workspace and switch vaults', async () => {
+test.each(['status', 'sidebar'])('an agent can manage vaults from the %s switcher', async (placement) => {
   const onSwitchVault = vi.fn()
   const onSetDefaultWorkspace = vi.fn()
   const onUpdateWorkspaceIdentity = vi.fn()
 
-  render(
-    <StatusBar
-      noteCount={100}
-      vaultPath="/Users/luca/Laputa"
-      defaultWorkspacePath="/Users/luca/Laputa"
-      vaults={vaults}
-      multiWorkspaceEnabled
-      onSwitchVault={onSwitchVault}
-      onSetDefaultWorkspace={onSetDefaultWorkspace}
-      onUpdateWorkspaceIdentity={onUpdateWorkspaceIdentity}
-      syncStatus="idle"
-      remoteStatus={{ branch: 'main', ahead: 0, behind: 0, hasRemote: true }}
-    />,
-  )
+  const vaultMenuProps = {
+    vaultPath: '/Users/luca/Laputa',
+    defaultWorkspacePath: '/Users/luca/Laputa',
+    vaults,
+    multiWorkspaceEnabled: true,
+    onSwitchVault,
+    onSetDefaultWorkspace,
+    onUpdateWorkspaceIdentity,
+  }
+  render(placement === 'sidebar' ? (
+    <WorkspaceSidebar dark={false} vaultMenu={vaultMenuProps}>{null}</WorkspaceSidebar>
+  ) : (
+    <StatusBar {...vaultMenuProps} noteCount={100} />
+  ))
   await act(async () => {
     await Promise.resolve()
   })

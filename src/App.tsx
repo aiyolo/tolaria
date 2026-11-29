@@ -36,6 +36,8 @@ import { StatusBar } from './components/StatusBar'
 import { SETTINGS_SECTION_IDS } from './components/settingsSectionIds'
 import { Toast } from './components/Toast'
 import { TwoColumnWorkspace } from './components/TwoColumnWorkspace'
+import { WorkspaceSidebar } from './components/WorkspaceSidebar'
+import type { VaultMenuProps } from './components/status-bar/vaultMenuTypes'
 import { TOLARIA_DOCS_URL } from './constants/feedback'
 import { useActiveNoteLocation } from './hooks/useActiveNoteLocation'
 import { useAiActivity } from './hooks/useAiActivity'
@@ -159,8 +161,6 @@ declare global {
 }
 
 const DEFAULT_SELECTION: SidebarSelection = INBOX_SELECTION
-/** Fixed activity-bar width; kept in sync with `.app__activity-bar` in App.css. */
-const ACTIVITY_BAR_WIDTH = 44
 
 /** Wraps useEditorSave to also keep outgoingLinks in sync on save and on content change. */
 function App() {
@@ -619,7 +619,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
   }, [handleSelectNote])
   const noteActiveTabPath = notes.activeTabPath
   const noteActiveTabPathRef = notes.activeTabPathRef
-  useActiveNoteLocation({
+  const { active: phoneLayoutActive } = useActiveNoteLocation({
     activeNotePath: noteActiveTabPath,
     enabled: !noteWindowParams && !aiWorkspaceWindow,
     entries: visibleEntries,
@@ -1176,8 +1176,9 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     layout,
     windowMode: Boolean(noteWindowParams) || aiWorkspaceWindow,
   })
+  const showWorkspaceSidebar = sidebarVisible && !phoneLayoutActive
   useEffect(() => {
-    document.body.dataset.sidebarVisible = sidebarVisible ? 'true' : 'false'
+    document.body.dataset.sidebarVisible = showWorkspaceSidebar ? 'true' : 'false'
     document.body.dataset.sidebarView = sidebarView
     document.body.dataset.canGoBack = canGoBack ? 'true' : 'false'
     document.body.dataset.canGoForward = canGoForward ? 'true' : 'false'
@@ -1187,12 +1188,11 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
       delete document.body.dataset.canGoBack
       delete document.body.dataset.canGoForward
     }
-  }, [canGoBack, canGoForward, sidebarView, sidebarVisible])
+  }, [canGoBack, canGoForward, showWorkspaceSidebar, sidebarView])
   // The pane divider has to line up with the real sidebar edge while it is being dragged, so the
-  // titlebar and status bar can be cut by the same stroke. Panel layout percentages include the
-  // activity bar, which makes `layout.sidebarWidth` drift from the DOM width; measure the DOM.
+  // titlebar can stay aligned with the measured pane edge.
   useEffect(() => {
-    if (!sidebarVisible) {
+    if (!showWorkspaceSidebar) {
       delete document.body.dataset.sidebarRight
       document.body.style.removeProperty('--pane-divider-left')
       document.body.style.removeProperty('--pane-split-x')
@@ -1202,7 +1202,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
       const split = Math.round(right)
       if (split <= 0) return false
       document.body.dataset.sidebarRight = String(split)
-      document.body.style.setProperty('--pane-divider-left', `${Math.max(0, split - ACTIVITY_BAR_WIDTH)}px`)
+      document.body.style.setProperty('--pane-divider-left', `${split}px`)
       document.body.style.setProperty('--pane-split-x', `${split}px`)
       return true
     }
@@ -1227,7 +1227,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
       if (attempts++ < 120) frame = requestAnimationFrame(track)
     }
     // Seed from state so the first paint has the right value even before layout is readable.
-    apply(ACTIVITY_BAR_WIDTH + layout.sidebarWidth)
+    apply(layout.sidebarWidth)
     frame = requestAnimationFrame(track)
     window.addEventListener('resize', measure)
     return () => {
@@ -1235,7 +1235,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
       observer?.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [layout.sidebarWidth, sidebarVisible])
+  }, [layout.sidebarWidth, showWorkspaceSidebar])
   const handleSidebarViewChange = useCallback((view: SidebarView) => {
     setSidebarView(view)
     handleSetViewMode('all')
@@ -1681,16 +1681,40 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     )
   }
 
+  const vaultMenu = {
+    vaultPath: resolvedPath,
+    defaultWorkspacePath,
+    vaults: vaultSwitcher.allVaults,
+    multiWorkspaceEnabled,
+    onSwitchVault: vaultSwitcher.switchVault,
+    onSetDefaultWorkspace: vaultSwitcher.setDefaultWorkspace,
+    onOpenVaultSettings: handleOpenVaultSettings,
+    onOpenLocalFolder: vaultSwitcher.handleOpenLocalFolder,
+    onCreateEmptyVault: vaultSwitcher.handleCreateEmptyVault,
+    onCloneVault: dialogs.openCloneVault,
+    onCloneGettingStarted: cloneGettingStartedVault,
+    onRemoveVault: vaultSwitcher.removeVault,
+    onReorderVaults: vaultSwitcher.reorderVaults,
+    onUpdateWorkspaceIdentity: vaultSwitcher.updateWorkspaceIdentity,
+    locale: appLocale,
+  } satisfies VaultMenuProps
+
+  const workspaceStatus = (
+    <StatusBar {...vaultMenu} placement="titlebar" workspaceControlsInSidebar={showWorkspaceSidebar} noteCount={visibleEntries.length} modifiedCount={gitModifiedCount} onOpenSettings={handleOpenSettings} onOpenFeedback={openFeedback} onOpenDocs={openDocs} onClickPending={() => handleSetSelection({ kind: 'filter', filter: 'changes' })} onClickPulse={() => handleSetSelection({ kind: 'filter', filter: 'pulse' })} onCommitPush={handleCommitPush} commitActionPending={commitFlow.isOpeningCommitDialog} gitFeaturesEnabled={gitFeaturesEnabled} onInitializeGit={openGitSetupDialog} isOffline={networkStatus.isOffline} isGitVault={isGitVault} isVaultReloading={vault.isReloading || isVaultContentLoading} syncStatus={autoSync.syncStatus} lastSyncTime={autoSync.lastSyncTime} conflictCount={autoSync.conflictFiles.length} remoteStatus={autoSync.remoteStatus} repositories={gitRepositories} selectedRepositoryPath={gitSurfaces.syncRepositoryPath} onRepositoryChange={gitSurfaces.setSyncRepositoryPath} onTriggerSync={handlePullSelectedRepository} onPullAndPush={handlePullAndPushSelectedRepository} onOpenConflictResolver={conflictFlow.handleOpenConflictResolver} zoomLevel={zoom.zoomLevel} themeMode={documentThemeMode} onZoomReset={zoom.zoomReset} onToggleThemeMode={settingsLoaded ? handleToggleThemeMode : undefined} buildNumber={buildNumber} aiFeaturesEnabled={aiFeaturesEnabled} mcpStatus={mcpSetupDialog.status} onInstallMcp={mcpSetupDialog.openDialog} />
+  )
+
   return (
     <AppPreferencesProvider appLocale={appLocale} dateDisplayFormat={dateDisplayFormat}>
       <div className="app-shell">
+        {phoneLayoutActive && <div className="phone-workspace-toolbar">{workspaceStatus}</div>}
         <div className="app" data-collection-layout={collectionLayout} data-collection-note-open={activeTab ? 'true' : 'false'}>
-          <div className="app__activity-bar" data-testid="activity-bar">
-            <SidebarViewSwitcher view={sidebarView} onViewChange={handleSidebarViewChange} locale={appLocale} />
-          </div>
           <TwoColumnWorkspace
-            sidebar={sidebarVisible ? (
-              <div className={`app__sidebar${settings.theme_mode === 'hybrid' ? ' dark' : ''}`} data-theme={settings.theme_mode === 'hybrid' ? 'dark' : undefined}>
+            sidebar={showWorkspaceSidebar ? (
+              <WorkspaceSidebar
+                dark={settings.theme_mode === 'hybrid'}
+                vaultMenu={vaultMenu}
+                navigation={<SidebarViewSwitcher view={sidebarView} onViewChange={handleSidebarViewChange} locale={appLocale} />}
+              >
                 {sidebarView === 'search' ? (
                   <SearchPanel
                     open={true}
@@ -1705,17 +1729,19 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                     locale={appLocale}
                   />
                 ) : (
-                  <Sidebar view={sidebarView === 'tags' ? 'tags' : 'files'} entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={dialogs.openFileSearch} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} onOpenSettings={handleOpenSettings} />
+                  <Sidebar view={sidebarView === 'tags' ? 'tags' : 'files'} entries={visibleEntries} folders={vault.folders} views={vault.views} selection={effectiveSelection} onSelect={handleSetSelection} onSelectNote={notes.handleSelectNote} onSelectFavorite={handleOpenFavorite} onReorderFavorites={entryActions.handleReorderFavorites} onCreateType={notes.handleCreateNoteImmediate} onCreateNewType={dialogs.openCreateType} onCustomizeType={entryActions.handleCustomizeType} onUpdateTypeTemplate={entryActions.handleUpdateTypeTemplate} onReorderSections={entryActions.handleReorderSections} onRenameSection={entryActions.handleRenameSection} onDeleteType={handleDeleteType} onToggleTypeVisibility={entryActions.handleToggleTypeVisibility} onCreateFolder={handleCreateFolder} onRenameFolder={folderActions.renameFolder} onDeleteFolder={folderActions.requestDeleteFolder} folderFileActions={fileActions.folderActions} renamingFolderPath={folderActions.renamingFolderPath} onStartRenameFolder={folderActions.startFolderRename} onCancelRenameFolder={folderActions.cancelFolderRename} onCanDropNoteOnFolder={noteRetargetingUi.canDropNoteOnFolder} onMoveNoteToFolder={noteRetargetingUi.moveIntoFolder} onCreateView={dialogs.openCreateView} onEditView={handleEditView} onDeleteView={handleDeleteView} onUpdateViewDefinition={handleSidebarUpdateViewDefinition} onReorderViews={canReorderSavedViews ? viewOrdering.onReorderViews : undefined} showInbox={explicitOrganizationEnabled} inboxCount={inboxCount} allNotesFileVisibility={allNotesFileVisibility} pluralizeTypeLabels={settings.sidebar_type_pluralization_enabled ?? true} onSearch={dialogs.openFileSearch} locale={appLocale} loading={isVaultContentLoading} vaultRootPath={resolvedPath} workspaceOrder={vaultWorkspaceOrder} />
                 )}
-              </div>
+              </WorkspaceSidebar>
             ) : null}
             editor={
               <div className={`app__editor${aiActivity.highlightElement === 'editor' || aiActivity.highlightElement === 'tab' ? ' ai-highlight' : ''}`}>
-                {shouldUseCustomWindowChrome() && (
+                {!phoneLayoutActive && (
                   <LinuxTitlebar
                     embedded
-                    showNav={false}
-                    extra={
+                    controls={workspaceStatus}
+                    sidebarVisible={showWorkspaceSidebar}
+                    locale={appLocale}
+                    extra={(shouldUseCustomWindowChrome() || !showWorkspaceSidebar) && (
                       <Button
                         variant="ghost"
                         type="button"
@@ -1727,7 +1753,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                         <MagnifyingGlass size={15} />
                         <span className="truncate">{translate(appLocale, 'search.filePlaceholder')}</span>
                       </Button>
-                    }
+                    )}
                   />
                 )}
                 <NoteTabBar
@@ -1824,7 +1850,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
             onLeftWidthChange={(width) => {
               layout.handleSidebarResize(width - layout.sidebarWidth)
             }}
-            showSidebar={sidebarVisible}
+            showSidebar={showWorkspaceSidebar}
             layoutLabel={translate(appLocale, 'layout.label')}
             resizeLabel={translate(appLocale, 'editor.whiteboard.width')}
           />
@@ -1832,7 +1858,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
         <div data-testid="app-bottom-banner-stack" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
           <RenameDetectedBanner renames={detectedRenames} onUpdate={handleUpdateWikilinks} onDismiss={handleDismissRenames} />
         </div>
-        <StatusBar noteCount={visibleEntries.length} modifiedCount={gitModifiedCount} vaultPath={resolvedPath} defaultWorkspacePath={defaultWorkspacePath} vaults={vaultSwitcher.allVaults} multiWorkspaceEnabled={multiWorkspaceEnabled} onSwitchVault={vaultSwitcher.switchVault} onSetDefaultWorkspace={vaultSwitcher.setDefaultWorkspace} onOpenSettings={handleOpenSettings} onOpenVaultSettings={handleOpenVaultSettings} onOpenFeedback={openFeedback} onOpenDocs={openDocs} onOpenLocalFolder={vaultSwitcher.handleOpenLocalFolder} onCreateEmptyVault={vaultSwitcher.handleCreateEmptyVault} onCloneVault={dialogs.openCloneVault} onCloneGettingStarted={cloneGettingStartedVault} onClickPending={() => handleSetSelection({ kind: 'filter', filter: 'changes' })} onClickPulse={() => handleSetSelection({ kind: 'filter', filter: 'pulse' })} onCommitPush={handleCommitPush} commitActionPending={commitFlow.isOpeningCommitDialog} gitFeaturesEnabled={gitFeaturesEnabled} onInitializeGit={openGitSetupDialog} isOffline={networkStatus.isOffline} isGitVault={isGitVault} isVaultReloading={vault.isReloading || isVaultContentLoading} syncStatus={autoSync.syncStatus} lastSyncTime={autoSync.lastSyncTime} conflictCount={autoSync.conflictFiles.length} remoteStatus={autoSync.remoteStatus} repositories={gitRepositories} selectedRepositoryPath={gitSurfaces.syncRepositoryPath} onRepositoryChange={gitSurfaces.setSyncRepositoryPath} onTriggerSync={handlePullSelectedRepository} onPullAndPush={handlePullAndPushSelectedRepository} onOpenConflictResolver={conflictFlow.handleOpenConflictResolver} zoomLevel={zoom.zoomLevel} themeMode={documentThemeMode} onZoomReset={zoom.zoomReset} onToggleThemeMode={settingsLoaded ? handleToggleThemeMode : undefined} buildNumber={buildNumber} onRemoveVault={vaultSwitcher.removeVault} onReorderVaults={vaultSwitcher.reorderVaults} onUpdateWorkspaceIdentity={vaultSwitcher.updateWorkspaceIdentity} aiFeaturesEnabled={aiFeaturesEnabled} mcpStatus={mcpSetupDialog.status} onInstallMcp={mcpSetupDialog.openDialog} locale={appLocale} />
         {aiFeaturesEnabled && !effectiveShowAIChat ? (
           <AiWorkspaceFloatingButton
             statuses={aiAgentsStatus}

@@ -29,8 +29,10 @@ type LinuxTitlebarProps = {
   embedded?: boolean
   /** Extra center content (e.g. the file search box) shown in the embedded bar. */
   extra?: ReactNode
+  controls?: ReactNode
   /** Render the navigation icon cluster (collapse / back / forward). */
   showNav?: boolean
+  sidebarVisible?: boolean
 }
 
 const RESIZE_HANDLES: ReadonlyArray<{
@@ -48,7 +50,7 @@ const RESIZE_HANDLES: ReadonlyArray<{
   { direction: 'SouthEast', cursor: 'nwse-resize', style: { bottom: 0, right: 0, width: RESIZE_EDGE, height: RESIZE_EDGE } },
 ]
 
-export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra, showNav = true }: LinuxTitlebarProps = {}) {
+export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra, controls, showNav = true, sidebarVisible }: LinuxTitlebarProps = {}) {
   const customChromeEnabled = shouldUseCustomWindowChrome()
   const [documentLocale, setDocumentLocale] = useState(readDocumentLocale)
   const locale = localeOverride ?? documentLocale
@@ -67,27 +69,28 @@ export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra,
     return () => observer.disconnect()
   }, [customChromeEnabled, localeOverride])
 
-  if (!customChromeEnabled) return null
-
-  const appWindow = getCurrentWindow()
-
-  const leading = showNav ? <SidebarNavIcons locale={locale} /> : null
+  const windowControls = customChromeEnabled
+    ? <TitlebarWindowControls appWindow={getCurrentWindow()} locale={locale} maximized={maximized} />
+    : null
+  const leading = showNav ? <SidebarNavIcons locale={locale} sidebarVisible={sidebarVisible} showToggle={!embedded || !sidebarVisible} /> : null
 
   if (embedded) {
     return (
       <div
-        ref={dragRegionRef}
-        className="editor-titlebar flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-editor)] select-none"
+        ref={customChromeEnabled ? dragRegionRef : undefined}
+        className="editor-titlebar"
         data-testid="editor-titlebar"
       >
         {leading}
-        <div className="flex min-w-0 flex-1 items-center justify-center px-2" data-no-drag>
+        <div className="editor-titlebar-search">
           {extra}
         </div>
-        <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
+        {controls}
+        {windowControls}
       </div>
     )
   }
+  if (!customChromeEnabled) return null
 
   return (
     <>
@@ -100,40 +103,51 @@ export function LinuxTitlebar({ locale: localeOverride, embedded = false, extra,
       >
         <div className="titlebar-pane-divider" data-testid="titlebar-pane-divider" aria-hidden="true" />
         {leading}
-        <TitlebarWindowControls appWindow={appWindow} locale={locale} maximized={maximized} />
+        {windowControls}
       </div>
     </>
   )
 }
 
-export function SidebarNavIcons({ locale }: { locale: AppLocale }) {
+export function SidebarNavIcons({ locale, sidebarVisible, showToggle = true, showHistory = true }: {
+  locale: AppLocale
+  sidebarVisible?: boolean
+  showToggle?: boolean
+  showHistory?: boolean
+}) {
   const chromeState = useTitlebarChromeState(true)
+  const isSidebarVisible = sidebarVisible ?? chromeState.sidebarVisible
   return (
-    <div className="flex h-full items-center gap-0.5" data-no-drag>
-      <TitlebarIconButton
-        locale={locale}
-        labelKey={chromeState.sidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
-        onClick={() => dispatchTitlebarCommand(chromeState.sidebarVisible ? 'view-editor-only' : 'view-all')}
-      >
-        <SidebarSimple size={16} weight="regular" />
-      </TitlebarIconButton>
-      <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/70" />
-      <TitlebarIconButton
-        locale={locale}
-        labelKey="command.navigation.goBack"
-        disabled={!chromeState.canGoBack}
-        onClick={() => dispatchTitlebarCommand('view-go-back')}
-      >
-        <ArrowLeft size={16} weight="regular" />
-      </TitlebarIconButton>
-      <TitlebarIconButton
-        locale={locale}
-        labelKey="command.navigation.goForward"
-        disabled={!chromeState.canGoForward}
-        onClick={() => dispatchTitlebarCommand('view-go-forward')}
-      >
-        <ArrowRight size={16} weight="regular" />
-      </TitlebarIconButton>
+    <div className="flex h-full shrink-0 items-center gap-0.5 px-1" data-no-drag>
+      {showToggle && (
+        <TitlebarIconButton
+          locale={locale}
+          labelKey={isSidebarVisible ? 'sidebar.action.collapse' : 'sidebar.action.expand'}
+          onClick={() => dispatchTitlebarCommand(isSidebarVisible ? 'view-editor-only' : 'view-all')}
+        >
+          <SidebarSimple size={16} weight="regular" />
+        </TitlebarIconButton>
+      )}
+      {showHistory && (
+        <div className="titlebar-history flex items-center gap-0.5">
+          <TitlebarIconButton
+            locale={locale}
+            labelKey="command.navigation.goBack"
+            disabled={!chromeState.canGoBack}
+            onClick={() => dispatchTitlebarCommand('view-go-back')}
+          >
+            <ArrowLeft size={16} weight="regular" />
+          </TitlebarIconButton>
+          <TitlebarIconButton
+            locale={locale}
+            labelKey="command.navigation.goForward"
+            disabled={!chromeState.canGoForward}
+            onClick={() => dispatchTitlebarCommand('view-go-forward')}
+          >
+            <ArrowRight size={16} weight="regular" />
+          </TitlebarIconButton>
+        </div>
+      )}
     </div>
   )
 }
@@ -164,7 +178,7 @@ function TitlebarIconButton({
       aria-label={label}
       title={label}
       disabled={disabled}
-      className="h-7 w-7 rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-35"
+      className="size-7 rounded-md text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground disabled:opacity-40"
       onClick={onClick}
     >
       {children}
@@ -265,7 +279,7 @@ function TitlebarWindowControls({
   const closeLabel = translate(locale, 'window.close')
 
   return (
-    <div className="flex h-full items-center" data-no-drag>
+    <div className="flex h-full shrink-0 items-center" data-no-drag>
       <TitlebarButton ariaLabel={minimizeLabel} onClick={() => void appWindow.minimize().catch(() => {})}>
         <MinimizeIcon />
       </TitlebarButton>
@@ -304,7 +318,7 @@ function TitlebarButton({
       size="icon"
       aria-label={ariaLabel}
       className={[
-        'h-full w-[46px] rounded-none text-foreground/70 hover:text-foreground',
+        'window-chrome-button h-full w-[46px] rounded-none text-foreground/70 hover:text-foreground',
         close ? 'hover:bg-destructive hover:text-destructive-foreground' : 'hover:bg-foreground/10',
       ].join(' ')}
       onClick={onClick}

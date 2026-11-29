@@ -26,7 +26,8 @@ export interface VaultMenuRemoveConfirmDialogProps {
 
 export type VaultMenuPopoverProps = VaultMenuListProps & {
   actions: VaultAction[]
-  menuMinWidth: number
+  dark: boolean
+  side: 'top' | 'bottom'
   onOpenVaultSettings?: () => void
   setOpen: (open: boolean) => void
 }

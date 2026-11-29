@@ -92,10 +92,10 @@ function WorkspaceMountCheckbox(props: {
 
 function vaultMenuItemClassName(isActive: boolean): string {
   return [
-    'h-auto min-w-0 flex-1 justify-start rounded-sm px-2 py-1.5 text-sm font-normal',
+    'h-auto min-h-8 min-w-0 flex-1 justify-start rounded-md px-2 py-1.5 text-sm focus-visible:ring-inset',
     isActive
-      ? 'text-foreground hover:bg-[var(--hover)] hover:text-foreground'
-      : 'text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground',
+      ? 'font-semibold text-foreground'
+      : 'font-normal text-foreground',
   ].join(' ')
 }
 
@@ -116,7 +116,7 @@ function VaultMenuItemButton(props: Pick<
       title={unavailable ? translate(locale, 'status.vault.notFound', { path: vault.path }) : vault.path}
       data-testid={`vault-menu-item-label-${vault.label}`}
       className={vaultMenuItemClassName(isActive)}
-      style={{ background: 'transparent', opacity: unavailable ? 0.45 : 1 }}
+      style={{ background: 'transparent' }}
     >
       <span className="flex min-w-0 items-center gap-2">
         {!multiWorkspaceEnabled && <VaultMenuIcon isActive={isActive} unavailable={unavailable} />}
@@ -232,7 +232,8 @@ function VaultMenuItem(props: VaultMenuItemProps) {
   return (
     <div
       ref={itemRef}
-      className="group relative flex w-full items-center rounded-sm hover:bg-[var(--hover)]"
+      className="group relative flex w-full items-center rounded-md hover:bg-[var(--hover)] data-[active]:bg-[var(--accent-blue-bg)]"
+      data-active={isActive || undefined}
       data-testid={`vault-menu-item-${vault.label}`}
     >
       {multiWorkspaceEnabled && (

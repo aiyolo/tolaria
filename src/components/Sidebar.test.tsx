@@ -11,18 +11,6 @@ import {
 } from "./Sidebar.testUtils";
 
 describe("Sidebar", () => {
-	it("shows the vault name at the bottom with the settings action on its right", () => {
-		const onOpenSettings = vi.fn();
-		const { container } = renderSidebar({ vaultRootPath: "/vault", onOpenSettings });
-		const footer = container.querySelector(".sidebar-vault-footer");
-		expect(footer).not.toBeNull();
-		expect(footer).toHaveTextContent("vault");
-		const nav = container.querySelector("nav");
-		expect(nav?.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-		expect(onOpenSettings).toHaveBeenCalledOnce();
-	});
-
 	it("puts folders directly below file search in the files view", () => {
 		renderSidebar({ view: "files", vaultRootPath: "/vault", onSearch: vi.fn() });
 		expect(screen.getByText("FOLDERS")).toBeInTheDocument();

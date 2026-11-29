@@ -110,6 +110,7 @@ async function installVaultSwitcherMocks(
 ) {
   const initData = buildVaultSwitcherInitData(options.defaultVaultExists ?? true)
 
+  await page.route('**/api/vault/ping', (route) => route.fulfill({ status: 404 }))
   await page.addInitScript((data: VaultSwitcherInitData) => {
     localStorage.clear()
     localStorage.setItem('tolaria:claude-code-onboarding-dismissed', '1')
@@ -162,36 +163,47 @@ async function installVaultSwitcherMocks(
   }, initData)
 }
 
-test('bottom bar vault switching works with keyboard and mouse @smoke', async ({ page }) => {
+test('sidebar vault switching works with keyboard and mouse @smoke', async ({ page }) => {
   await installVaultSwitcherMocks(page)
 
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
   const trigger = page.getByTestId('status-vault-trigger')
-  const noteList = page.getByTestId('note-list-container')
+  const workNote = page.getByTestId(`folder-note-row:${createVaultSwitcherPaths().workVaultPath}/work-home.md`)
+  const personalNote = page.getByTestId(`folder-note-row:${createVaultSwitcherPaths().personalVaultPath}/personal-home.md`)
 
+  await expect(trigger).toHaveAttribute('data-placement', 'sidebar')
   await expect(trigger).toContainText('Work Vault')
-  await expect(noteList.getByText('Work Home', { exact: true })).toBeVisible()
+  await expect(workNote).toBeVisible()
 
   await trigger.focus()
   await expect(trigger).toBeFocused()
   await page.keyboard.press('Enter')
-  await page.keyboard.press('Tab')
   await expect(page.getByTestId('vault-menu-item-label-Getting Started')).toBeFocused()
+  const triggerBounds = await trigger.boundingBox()
+  const menuBounds = await page.getByTestId('vault-menu-popover').boundingBox()
+  expect(menuBounds!.y).toBeGreaterThanOrEqual(triggerBounds!.y + triggerBounds!.height - 1)
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page.getByTestId('sidebar-search-panel')).toBeVisible()
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await trigger.focus()
+  await page.keyboard.press('Enter')
   await page.getByTestId('vault-menu-item-label-Personal Vault').focus()
   await expect(page.getByTestId('vault-menu-item-label-Personal Vault')).toBeFocused()
   await page.keyboard.press('Enter')
 
   await expect(trigger).toContainText('Personal Vault')
-  await expect(noteList.getByText('Personal Home', { exact: true })).toBeVisible()
-  await expect(noteList.getByText('Work Home', { exact: true })).toHaveCount(0)
+  await expect(personalNote).toBeVisible()
+  await expect(workNote).toHaveCount(0)
 
   await trigger.click()
   await page.getByTestId('vault-menu-item-label-Work Vault').click()
 
   await expect(trigger).toContainText('Work Vault')
-  await expect(noteList.getByText('Work Home', { exact: true })).toBeVisible()
-  await expect(noteList.getByText('Personal Home', { exact: true })).toHaveCount(0)
+  await expect(workNote).toBeVisible()
+  await expect(personalNote).toHaveCount(0)
 
   await trigger.click()
   const openPersonalWindow = page.getByRole('button', { name: 'Open Personal Vault in a new window' })
@@ -236,6 +248,7 @@ test('missing Getting Started vault stays hidden while remove actions still work
   expect(removeBounds!.y + removeBounds!.height).toBeLessThanOrEqual(itemBounds!.y + itemBounds!.height + 1)
 
   await removeButton.click()
+  await expect(page.getByTestId('confirm-delete-dialog')).toBeVisible()
   await page.getByRole('button', { name: 'Remove vault', exact: true }).click()
 
   await trigger.click()

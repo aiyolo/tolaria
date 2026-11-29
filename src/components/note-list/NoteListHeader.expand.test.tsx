@@ -31,28 +31,29 @@ function renderHeader(overrides: Partial<Parameters<typeof NoteListHeader>[0]> =
   return render(<NoteListHeader {...baseProps} {...overrides} />)
 }
 
-describe('NoteListHeader expand sidebar button', () => {
-  beforeEach(() => {
-    vi.mocked(trackEvent).mockClear()
+describe('NoteListHeader title space', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('keeps the title visible and restores the expand-sidebar action when collapsed', () => {
+    renderHeader({ sidebarCollapsed: true })
+
+    expect(screen.getByRole('heading', { name: 'Inbox' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
   })
 
-  it('keeps the expand-sidebar button hidden when the sidebar is open', () => {
-    renderHeader({ sidebarCollapsed: false })
-
-    expect(screen.queryByRole('button', { name: 'Expand sidebar' })).not.toBeInTheDocument()
-  })
-
-  it('dispatches the full-layout app command from the collapsed note-list header', () => {
+  it('expands the sidebar from the note-list header', () => {
     const commandListener = vi.fn()
     window.addEventListener(APP_COMMAND_EVENT_NAME, commandListener)
 
     try {
       renderHeader({ sidebarCollapsed: true })
-
       fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
 
       expect(commandListener).toHaveBeenCalledTimes(1)
-      expect((commandListener.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe(APP_COMMAND_IDS.viewAll)
+      const commandEvent = commandListener.mock.calls[0]?.[0]
+      expect(commandEvent).toBeInstanceOf(CustomEvent)
+      if (!(commandEvent instanceof CustomEvent)) throw new Error('Expected sidebar expansion command event')
+      expect(commandEvent.detail).toBe(APP_COMMAND_IDS.viewAll)
       expect(trackEvent).toHaveBeenCalledWith('sidebar_expanded_from_note_list_header')
     } finally {
       window.removeEventListener(APP_COMMAND_EVENT_NAME, commandListener)

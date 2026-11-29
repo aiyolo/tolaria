@@ -1,5 +1,6 @@
 /* App layout - minimal CSS, most styling via Tailwind */
 .app-shell {
+  --workspace-header-height: 44px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -15,16 +16,6 @@
   overflow: hidden;
   padding: 0;
   background: var(--surface-sidebar);
-}
-
-.app__activity-bar {
-  display: flex;
-  flex: 0 0 44px;
-  min-width: 44px;
-  flex-direction: column;
-  min-height: 0;
-  border-inline-end: 1px solid var(--border-subtle);
-  background: var(--surface-activity);
 }
 
 /* Two-column home shell: UI SDK owns the splitter and the navigation tabs. */
@@ -159,33 +150,33 @@ body:not([data-sidebar-visible='true']) .titlebar-pane-divider {
   display: none;
 }
 
-/* The status bar is cut by the same pane divider: warm gray under the sidebar,
-   white under the editor, with one hairline continuing the stroke. */
 .app__status-bar {
-  background: var(--sidebar);
+  position: relative;
+  z-index: 30;
+  display: flex;
+  min-height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 10px 3px 8px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-editor);
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
-body[data-sidebar-visible='true'] .app__status-bar {
-  background: linear-gradient(
-    to right,
-    var(--sidebar) 0 var(--pane-split-x, 0px),
-    var(--surface-editor) var(--pane-split-x, 0px) 100%
-  );
+.status-bar-utilities {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
 }
 
-.app__status-bar::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--pane-split-x, -1px);
+.status-bar-divider {
   width: 1px;
+  height: 14px;
   background: var(--border-subtle);
-  content: '';
-  pointer-events: none;
-}
-
-body:not([data-sidebar-visible='true']) .app__status-bar::before {
-  display: none;
 }
 
 .app__single-column {
@@ -204,61 +195,12 @@ body.mac-chrome.mac-chrome-fullscreen {
 }
 
 .app__sidebar {
-  flex: 0 0 auto;
-  width: 260px;
-  min-width: 240px;
   display: flex;
-  flex-direction: column;
-  border-right: 0 !important;
-  background: transparent !important;
-}
-
-.app__sidebar > * {
-  flex: 1;
-}
-
-.app__sidebar > .sidebar-quick-open,
-.app__sidebar > .sidebar-vault-footer {
-  flex: 0 0 auto;
-}
-
-.sidebar-workspace-name {
-  display: flex;
-  align-items: center;
   min-width: 0;
-  min-height: 28px;
-  padding: 0 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.sidebar-vault-footer {
-  display: flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 3px 8px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.sidebar-settings-entry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 4px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.sidebar-settings-entry:hover {
-  background: var(--muted);
-  color: var(--text-primary);
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-sidebar);
 }
 
 .sidebar-quick-open {
@@ -311,12 +253,7 @@ body.mac-chrome.mac-chrome-fullscreen {
 }
 
 @media (max-height: 600px) {
-  .sidebar-workspace-name { padding-block: 6px; }
   .sidebar-quick-open { padding-bottom: 6px; }
-}
-
-.app:has(.app__note-list) .app__sidebar > * {
-  border-right-color: transparent;
 }
 
 .app__note-list {
@@ -336,7 +273,7 @@ body.mac-chrome.mac-chrome-fullscreen {
 
 .app__editor {
   flex: 1;
-  min-width: 480px;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   display: flex;
@@ -523,93 +460,219 @@ body.custom-window-chrome:has(.app) .sidebar-quick-open {
   display: none;
 }
 
-.sidebar-header {
+.sidebar-header,
+.editor-titlebar {
   display: flex;
   flex: 0 0 auto;
+  min-height: var(--workspace-header-height);
   align-items: center;
-  height: 32px;
-  padding: 0 4px;
-  cursor: default;
-}
-
-/* Notion-style workspace row pinned at the very bottom of the sidebar column. */
-.sidebar-vault-footer {
-  justify-content: flex-start;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 14px 0 10px;
-  border-top: 0;
-  transform: translateY(3px);
-}
-
-.sidebar-workspace-avatar {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  background: var(--accent-blue);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.sidebar-vault-footer .sidebar-settings-button {
-  margin-left: auto;
-}
-
-.sidebar-vault-footer .sidebar-workspace-name {
-  flex: 1 1 auto;
   min-width: 0;
-  padding: 0;
+  user-select: none;
 }
 
-.sidebar-settings-button {
+.sidebar-header {
+  height: var(--workspace-header-height);
+  gap: 2px;
+  padding: 0 7px 0 8px;
+}
+
+body.mac-chrome:not(.mac-chrome-fullscreen) .sidebar-header {
+  margin-top: 30px;
+}
+
+body.mac-chrome:not(.mac-chrome-fullscreen)[data-sidebar-visible="false"] .editor-titlebar {
+  padding-inline-start: var(--tolaria-macos-traffic-light-padding);
+}
+
+.sidebar-view-switcher[data-slot] {
+  display: flex;
   flex: 0 0 auto;
-  height: 24px;
-  width: 24px;
-  color: var(--text-secondary);
+  align-items: stretch;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
 }
 
-.sidebar-settings-button:hover {
-  background: var(--muted);
+.sidebar-view-switcher [data-slot="toggle"] {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text-secondary) 83%, var(--text-primary));
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sidebar-view-switcher [data-slot="toggle"]:is(:hover, [data-pressed]) {
+  background: var(--state-hover);
   color: var(--text-primary);
 }
 
-.app__editor > .editor-titlebar {
-  flex: 0 0 auto;
-  border-radius: 0;
+.sidebar-view-switcher [data-slot="toggle"]:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
 }
 
-.editor-search-trigger {
-  display: inline-flex;
+.sidebar-content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-titlebar {
+  gap: 2px;
+  padding-inline-start: 4px;
+  background: var(--surface-editor);
+}
+
+.editor-titlebar-search {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 160px;
   align-items: center;
-  gap: 8px;
-  width: min(520px, 100%);
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--surface-sidebar) 55%, transparent);
+  justify-content: center;
+  padding-inline: 4px;
+}
+
+.workspace-status-controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-inline: 4px;
+}
+
+.workspace-status-controls .status-bar-primary:empty {
+  display: none !important;
+}
+
+.phone-workspace-toolbar {
+  flex: 0 0 auto;
+  padding: 5px 6px;
+  background: var(--surface-editor);
+}
+
+@container editor (max-width: 400px) {
+  .editor-titlebar .titlebar-history {
+    display: none;
+  }
+
+  .editor-titlebar .window-chrome-button {
+    width: 32px;
+  }
+}
+
+.vault-menu-trigger[data-slot] {
+  min-width: 0;
+  gap: 6px;
+  border-radius: 6px;
   color: var(--text-secondary);
+}
+
+.vault-menu-trigger[data-slot]:is(:hover, [data-open]) {
+  background: var(--state-hover);
+  color: var(--text-primary);
+}
+
+.vault-menu-trigger[data-placement="sidebar"] {
+  height: 34px;
+  flex: 1;
+  justify-content: flex-start;
+  gap: 7px;
+  padding-inline: 5px 6px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.vault-menu-trigger-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.vault-menu-trigger[data-placement="sidebar"] .vault-menu-trigger-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--surface-button);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vault-menu-trigger-label {
+  max-width: min(10rem, 25vw);
+}
+
+.vault-menu-trigger[data-placement="sidebar"] .vault-menu-trigger-label {
+  min-width: 0;
+  max-width: none;
+  text-align: start;
+}
+
+.vault-menu-trigger .vault-menu-trigger-caret {
+  color: var(--text-secondary);
+}
+
+.vault-menu-trigger[data-placement="sidebar"] .vault-menu-trigger-label {
+  font-size: 13px;
+}
+
+html[data-touch-input] .app-shell {
+  --workspace-header-height: 48px;
+}
+
+.vault-menu-popover[data-slot] {
+  z-index: 1000;
+  width: 264px;
+  max-width: min(calc(100vw - 16px), var(--available-width, 100vw));
+  max-height: min(calc(100vh - 16px), var(--available-height, 100vh));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  background: var(--surface-popover);
+  box-shadow: 0 6px 20px var(--shadow-dialog);
+}
+
+.vault-menu-popover[data-multi-workspace] {
+  width: 352px;
+}
+
+.vault-menu-divider {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border-subtle);
+}
+
+.editor-search-trigger[data-slot] {
+  width: min(360px, 100%);
+  height: 28px;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-sidebar);
+  color: color-mix(in srgb, var(--text-secondary) 83%, var(--text-primary));
   font-size: 12px;
   font-weight: 500;
 }
 
-.editor-search-trigger:hover {
-  background: var(--surface-sidebar);
+.editor-search-trigger[data-slot]:hover {
+  background: var(--state-hover);
   color: var(--text-primary);
-}
-
-.sidebar-vault-footer {
-  margin-top: auto;
-}
-
-/* The main workspace shows the vault name in the sidebar footer, so the status
-   bar keeps only the vault switcher icon (no second copy of the name). */
-body[data-sidebar-visible='true'] .app__status-bar [data-testid="status-vault-trigger"] > span {
-  display: none;
 }
