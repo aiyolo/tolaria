@@ -689,7 +689,7 @@ The `search_vault` Tauri command runs the scan in a blocking Tokio task and retu
 
 The note-list search field combines client-side scoped filtering with that same command: title, snippet, and visible-property matches resolve immediately, while backend body-content hits use `search_vault` with frontmatter excluded before adding matching paths for the currently visible workspace roots without displaying matched body text in the note row.
 
-The full-text `SearchPanel` renders as a docked sidebar text-search view. The vertical activity bar uses folder, tag, and search toggles to switch the sidebar between the file tree, classification navigation, and text search; the app keeps the last query so the docked panel restores it after remounts. File search is separate: the sidebar search field opens a centered title-only `SearchPanel` dialog that matches file names and note titles without showing content snippets.
+The full-text `SearchPanel` renders as a docked sidebar text-search view. The sidebar view switcher (Search, Files, Tags) swaps the sidebar content between the file tree, classification navigation, and text search; the app keeps the last query so the docked panel restores it after remounts. File search is separate: the editor titlebar's search trigger opens a centered, modal title-only `SearchPanel` dialog (`role="dialog"`; Tab cycles inside it and dismissing it returns focus to the trigger) that matches file names and note titles without showing content snippets, and whose footer shows a keyboard chord only for the content search.
 
 ## Vault Cache System
 
