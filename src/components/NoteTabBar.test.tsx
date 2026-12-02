@@ -54,6 +54,19 @@ describe('NoteTabBar', () => {
     expect(onCloseTab).toHaveBeenCalledWith('/vault/b.md')
   })
 
+  it('closes a background tab on middle click without switching to it', () => {
+    const onCloseTab = vi.fn()
+    const onSelectTab = vi.fn()
+    render(<NoteTabBar tabs={tabs} activeTabPath="/vault/b.md" onSelectTab={onSelectTab} onCloseTab={onCloseTab} />)
+
+    const backgroundTab = screen.getByRole('tab', { name: 'Alpha' })
+    fireEvent.mouseDown(backgroundTab, { button: 1 })
+    fireEvent(backgroundTab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+
+    expect(onCloseTab).toHaveBeenCalledWith('/vault/a.md')
+    expect(onSelectTab).not.toHaveBeenCalled()
+  })
+
   it('returns to the preserved search results', () => {
     const onReturnToSearch = vi.fn()
     render(

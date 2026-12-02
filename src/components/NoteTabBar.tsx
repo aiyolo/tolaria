@@ -36,6 +36,15 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onRet
               value={tab.entry.path}
               className="group flex h-9 max-w-56 shrink-0 items-center gap-1.5 border-r border-border/60 px-3 text-xs font-medium text-muted-foreground data-[selected]:bg-[var(--surface-editor)] data-[selected]:text-foreground hover:bg-[var(--state-hover)] hover:text-foreground"
               title={tab.entry.title}
+              // Browser-style: a middle click closes the tab under the pointer.
+              onMouseDown={(event) => {
+                if (event.button === 1) event.preventDefault()
+              }}
+              onAuxClick={(event) => {
+                if (event.button !== 1) return
+                event.preventDefault()
+                onCloseTab(tab.entry.path)
+              }}
             >
               <span className="truncate">{tab.entry.title}</span>
             </TabsTab>
