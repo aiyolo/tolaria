@@ -1,6 +1,4 @@
 import { useCallback, memo } from 'react'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import { Button } from './ui/button'
 import type { FolderCreationParent, FolderNode, SidebarSelection, VaultEntry, ViewDefinition, ViewFile } from '../types'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
@@ -21,7 +19,7 @@ import {
   SidebarTypesLoadingSection,
 } from './sidebar/SidebarLoadingSections'
 import { useSidebarTypeInteractions } from './sidebar/useSidebarTypeInteractions'
-import { translate, type AppLocale } from '../lib/i18n'
+import type { AppLocale } from '../lib/i18n'
 import type { FolderFileActions } from '../hooks/useFileActions'
 import type { AllNotesFileVisibility } from '../utils/allNotesFileVisibility'
 import { isTypeSectionVisible } from '../utils/typeVisibility'
@@ -64,7 +62,6 @@ interface SidebarProps {
   allNotesFileVisibility?: AllNotesFileVisibility
   pluralizeTypeLabels?: boolean
   locale?: AppLocale
-  onSearch?: () => void
   loading?: boolean
   view?: 'files' | 'tags'
 }
@@ -702,21 +699,6 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-sidebar-foreground">
-      {props.onSearch && props.view !== 'tags' && (
-        <div className="sidebar-quick-open">
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={props.onSearch}
-            aria-label={translate(locale, 'search.filePlaceholder')}
-            className="sidebar-search-trigger"
-            data-testid="sidebar-search-trigger"
-          >
-            <MagnifyingGlass size={16} />
-            <span className="sidebar-search-placeholder">{translate(locale, 'search.filePlaceholder')}</span>
-          </Button>
-        </div>
-      )}
       <SidebarRuntimeNavigation props={props} runtime={runtime} />
       <SidebarInteractionOverlays locale={locale} runtime={runtime} />
     </div>

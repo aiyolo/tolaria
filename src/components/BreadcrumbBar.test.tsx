@@ -197,6 +197,30 @@ function mockCollapsedBreadcrumbOverflow() {
   }
 }
 
+function mockExpandedBreadcrumbOverflow() {
+  const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(0)
+    return 1
+  })
+  const cancelFrame = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {})
+  const rects = vi.spyOn(Object.getPrototypeOf(document.createElement('div')), 'getBoundingClientRect').mockImplementation(function () {
+    if (this.classList.contains('breadcrumb-bar__actions')) {
+      return DOMRect.fromRect({ x: 1000, y: 0, width: 400, height: 52 })
+    }
+    return DOMRect.fromRect({ x: 0, y: 0, width: 500, height: 52 })
+  })
+  const scrollWidths = vi.spyOn(Object.getPrototypeOf(document.createElement('div')), 'scrollWidth', 'get').mockImplementation(function () {
+    return this.classList.contains('breadcrumb-bar__actions') ? 400 : 500
+  })
+
+  return () => {
+    requestFrame.mockRestore()
+    cancelFrame.mockRestore()
+    rects.mockRestore()
+    scrollWidths.mockRestore()
+  }
+}
+
 function mockOscillatingBreadcrumbOverflow() {
   const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
     callback(0)
@@ -772,24 +796,32 @@ describe('BreadcrumbBar — action buttons always right-aligned', () => {
   })
 
   it('does not duplicate visible lower-priority toolbar actions in the permanent overflow menu', async () => {
-    render(
-      <BreadcrumbBar
-        entry={baseEntry}
-        {...defaultProps}
-        noteWidth="normal"
-        onToggleNoteWidth={vi.fn()}
-        onRevealFile={vi.fn()}
-        onCopyFilePath={vi.fn()}
-        onEnterNeighborhood={vi.fn()}
-      />,
-    )
+    // jsdom reports zero widths, which reads as "no room for the title"; give the
+    // bar the geometry of a wide window so every toolbar button stays visible.
+    const restoreMeasurement = mockExpandedBreadcrumbOverflow()
 
-    const menu = await openOverflowMenu()
-    expect(within(menu).queryByRole('menuitem', { name: 'Switch to wide note width' })).not.toBeInTheDocument()
-    expect(within(menu).queryByRole('menuitem', { name: 'Reveal in Finder' })).not.toBeInTheDocument()
-    expect(within(menu).queryByRole('menuitem', { name: 'Copy file path' })).not.toBeInTheDocument()
-    expect(within(menu).queryByRole('menuitem', { name: "Open note's neighborhood" })).not.toBeInTheDocument()
-    expect(within(menu).getByRole('menuitem', { name: 'Copy note deeplink' })).toBeInTheDocument()
+    try {
+      render(
+        <BreadcrumbBar
+          entry={baseEntry}
+          {...defaultProps}
+          noteWidth="normal"
+          onToggleNoteWidth={vi.fn()}
+          onRevealFile={vi.fn()}
+          onCopyFilePath={vi.fn()}
+          onEnterNeighborhood={vi.fn()}
+        />,
+      )
+
+      const menu = await openOverflowMenu()
+      expect(within(menu).queryByRole('menuitem', { name: 'Switch to wide note width' })).not.toBeInTheDocument()
+      expect(within(menu).queryByRole('menuitem', { name: 'Reveal in Finder' })).not.toBeInTheDocument()
+      expect(within(menu).queryByRole('menuitem', { name: 'Copy file path' })).not.toBeInTheDocument()
+      expect(within(menu).queryByRole('menuitem', { name: "Open note's neighborhood" })).not.toBeInTheDocument()
+      expect(within(menu).getByRole('menuitem', { name: 'Copy note deeplink' })).toBeInTheDocument()
+    } finally {
+      restoreMeasurement()
+    }
   })
 
   it('exposes lower-priority actions when overflow hides their toolbar buttons', async () => {

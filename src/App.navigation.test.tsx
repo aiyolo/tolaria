@@ -13,17 +13,25 @@ import {
 	mockCommandResults,
 	mockEntries,
 	render,
-	SLOW_APP_READY_TIMEOUT_MS,
 } from "./App.testUtils";
+import { SIDEBAR_VIEW_EVENT } from "./utils/sidebarViewEvents";
 
 describe("App.navigation", () => {
-	it("renders sidebar with correct default selection (All Notes)", async () => {
+	it("renders the folder tree by default and the classification nav with All Notes", async () => {
 		render(<App />);
 		await waitFor(() => {
-			// "All Notes" should be rendered as the selected nav item
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
-			expect(screen.getByText("Archive")).toBeInTheDocument();
+			expect(screen.getByTestId("editor-search-trigger")).toBeInTheDocument();
+			expect(screen.getByText("FOLDERS")).toBeInTheDocument();
 		});
+
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "tags" }));
+		});
+
+		// "All Notes" should be rendered as a classification nav item, next to Archive
+		expect(await screen.findByText("All Notes")).toBeInTheDocument();
+		expect(screen.getByText("Archive")).toBeInTheDocument();
+		expect(screen.queryByText("FOLDERS")).not.toBeInTheDocument();
 	});
 
 	it("defaults to All Notes when explicit organization is disabled in vault config", async () => {
@@ -48,6 +56,10 @@ describe("App.navigation", () => {
 		);
 
 		render(<App />);
+		await screen.findByTestId("editor-search-trigger");
+		act(() => {
+			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "tags" }));
+		});
 
 		await waitFor(() => {
 			expect(
@@ -60,10 +72,7 @@ describe("App.navigation", () => {
 	// Organizing waits for the editor and a possible note switch; keep this long test explicit.
 	it("renders status bar", async () => {
 		render(<App />);
-		// StatusBar should be present
-		await waitFor(() => {
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
-		});
+		await screen.findByTestId("editor-search-trigger");
 		// The status bar element should exist in the DOM
 		const appShell = document.querySelector(".app-shell");
 		expect(appShell).toBeInTheDocument();
@@ -97,8 +106,10 @@ describe("App.navigation", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Switch vault" }));
 		fireEvent.click(screen.getByTestId("vault-menu-item-Work Vault"));
 
+		// The switched vault scans in the background: the files view shows its
+		// folder skeleton until the new entries arrive.
 		expect(
-			await screen.findByTestId("sidebar-loading-favorites"),
+			await screen.findByTestId("sidebar-loading-folders"),
 		).toBeInTheDocument();
 		expect(
 			screen.queryByTestId("startup-shell-fallback"),
@@ -116,55 +127,9 @@ describe("App.navigation", () => {
 		});
 	});
 
-	it("clears the Git setup dialog when switching to a Git-enabled vault", async () => {
-		mockCommandResults.load_vault_list = {
-			vaults: [
-				{ label: "Missing Git", path: "/work" },
-				{ label: "Git Vault", path: "/vault-2" },
-			],
-			active_vault: "/work",
-			hidden_defaults: [],
-		};
-		mockCommandResults.is_git_repo = ({
-			vaultPath,
-		}: {
-			vaultPath?: string;
-		} = {}) => vaultPath === "/vault-2";
-
-		render(<App />);
-
-		expect(
-			await screen.findByTestId(
-				"status-missing-git",
-				{},
-				{ timeout: SLOW_APP_READY_TIMEOUT_MS },
-			),
-		).toBeInTheDocument();
-		fireEvent.click(screen.getByTestId("status-missing-git"));
-		expect(
-			await screen.findByText("Enable Git for this vault?"),
-		).toBeInTheDocument();
-
-		fireEvent.click(screen.getByTestId("status-vault-trigger"));
-		fireEvent.click(screen.getByTestId("vault-menu-item-Git Vault"));
-
-		await waitFor(() => {
-			expect(screen.getByTestId("status-vault-trigger")).toHaveTextContent(
-				"Git Vault",
-			);
-		});
-		await waitFor(() => {
-			expect(
-				screen.queryByText("Enable Git for this vault?"),
-			).not.toBeInTheDocument();
-		});
-	});
-
 	it("Cmd+1 hides the folder navigation and Cmd+3 restores it", async () => {
 		render(<App />);
-		await waitFor(() => {
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
-		});
+		await screen.findByTestId("editor-search-trigger");
 
 		expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
 		expect(document.querySelector(".app__editor")).toBeInTheDocument();
@@ -188,9 +153,7 @@ describe("App.navigation", () => {
 		};
 
 		render(<App />);
-		await waitFor(() => {
-			expect(screen.getByText("All Notes")).toBeInTheDocument();
-		});
+		await screen.findByTestId("editor-search-trigger");
 
 		invoke.mockClear();
 
@@ -227,9 +190,7 @@ describe("App.navigation", () => {
 
 		try {
 			render(<App />);
-			await waitFor(() => {
-				expect(screen.getByText("All Notes")).toBeInTheDocument();
-			});
+			await screen.findByTestId("editor-search-trigger");
 
 			invoke.mockClear();
 

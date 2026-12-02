@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { VaultEntry } from "../types";
 import type { Sidebar } from "./Sidebar";
+import { SIDEBAR_GROUP_HEADER_PADDING } from "./sidebar/sidebarStyles";
 import {
 	buildSidebarEntry,
 	mockEntries,
@@ -115,7 +116,11 @@ describe("Sidebar.favorites", () => {
 			const countChip =
 				within(favoritesHeader).getByTestId("sidebar-count-chip");
 
-			expect(favoritesHeader).toHaveStyle({ padding: "8px 8px 8px 12px" });
+			// The group header shares the Types/Folders header padding so the count
+			// chips line up in one column.
+			expect(favoritesHeader).toHaveStyle({
+				padding: SIDEBAR_GROUP_HEADER_PADDING.withCount,
+			});
 			expect(countChip).toHaveStyle({
 				background: "var(--muted)",
 				height: "18px",

@@ -12,7 +12,7 @@ import { useUpdater } from "./hooks/useUpdater";
 
 async function waitForAppShell() {
 	await waitFor(() => {
-		expect(screen.getByText("All Notes")).toBeInTheDocument();
+		expect(screen.getByTestId("editor-search-trigger")).toBeInTheDocument();
 		expect(typeof window.__laputaTest?.dispatchBrowserMenuCommand).toBe(
 			"function",
 		);

@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest'
 import { resolvePlatformCapabilities } from './platformCapabilities'
 
 describe('resolvePlatformCapabilities', () => {
+  // Git controls are removed from this desktop product profile
+  // (`PRODUCT_FEATURES.git`), so every backend reports git as unavailable.
   test('tauri backend keeps desktop features but hides removed ones', () => {
     const capabilities = resolvePlatformCapabilities('tauri')
 
-    expect(capabilities.git).toBe(true)
+    expect(capabilities.git).toBe(false)
     expect(capabilities.mcp).toBe(false)
     expect(capabilities.updater).toBe(false)
     expect(capabilities.multiWindow).toBe(true)
@@ -17,7 +19,7 @@ describe('resolvePlatformCapabilities', () => {
   test('mock backend keeps desktop features but hides removed ones', () => {
     const capabilities = resolvePlatformCapabilities('mock')
 
-    expect(capabilities.git).toBe(true)
+    expect(capabilities.git).toBe(false)
     expect(capabilities.mcp).toBe(false)
     expect(capabilities.updater).toBe(false)
     expect(capabilities.multiWindow).toBe(true)

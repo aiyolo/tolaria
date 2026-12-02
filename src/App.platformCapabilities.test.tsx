@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
 
@@ -100,20 +100,19 @@ describe("App platform capabilities", () => {
 
 		render(<App />);
 
-		const statusBar = await screen.findByTestId("status-bar");
-		await waitFor(() => expect(statusBar).toHaveTextContent("Contribute"));
-		expect(within(statusBar).getByTestId("status-sync-pill")).toHaveAttribute(
-			"role",
-			"status",
-		);
-		expect(statusBar).not.toHaveTextContent(/changes|commit|not synced/i);
+		// The workspace controls live in the editor titlebar; a remote shell shows
+		// the web sync pill there instead of the git badges.
+		const controls = await screen.findByTestId("workspace-status-controls");
+		const syncPill = await within(controls).findByTestId("status-sync-pill");
+		expect(syncPill).toHaveAttribute("role", "status");
+		expect(controls).not.toHaveTextContent(/changes|commit|not synced/i);
 	});
 
-	test("hides the git status in the status bar without a remote server", async () => {
+	test("hides the git status in the workspace controls without a remote server", async () => {
 		render(<App />);
 
-		const statusBar = await screen.findByTestId("status-bar");
-		await waitFor(() => expect(statusBar).toHaveTextContent("Contribute"));
-		expect(statusBar).not.toHaveTextContent(/Changes|Commit|Not synced/i);
+		const controls = await screen.findByTestId("workspace-status-controls");
+		expect(within(controls).queryByTestId("status-sync-pill")).not.toBeInTheDocument();
+		expect(controls).not.toHaveTextContent(/Changes|Commit|Not synced/i);
 	});
 });
