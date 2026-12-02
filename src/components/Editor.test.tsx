@@ -1,6 +1,7 @@
 import { screen, fireEvent, act, within, waitFor } from '@testing-library/react'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { formatShortcutDisplay } from '../hooks/appCommandCatalog'
+import { APP_COMMAND_EVENT_NAME, APP_COMMAND_IDS } from '../hooks/appCommandDispatcher'
 import { RUNTIME_STYLE_NONCE } from '../lib/runtimeStyleNonce'
 import type { VaultEntry } from '../types'
 import { bindVaultConfigStore, resetVaultConfigStore } from '../utils/vaultConfigStore'
@@ -44,6 +45,22 @@ describe('Editor', () => {
 
     expect(dragRegion).toHaveAttribute('data-tauri-drag-region')
     expect(dragRegion).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('runs the normal search and create commands from the desktop empty state', () => {
+    renderEditor()
+    const commands: string[] = []
+    const controller = new AbortController()
+    window.addEventListener(APP_COMMAND_EVENT_NAME, (event) => {
+      commands.push((event as CustomEvent<string>).detail)
+    }, { signal: controller.signal })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Search notes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Create new note' }))
+      expect(commands).toEqual([APP_COMMAND_IDS.fileQuickOpen, APP_COMMAND_IDS.fileNewNote])
+    } finally {
+      controller.abort()
+    }
   })
 
   it('pastes SQL wildcard plain text without treating the asterisk as Markdown', () => {

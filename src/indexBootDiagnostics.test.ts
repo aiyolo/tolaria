@@ -39,6 +39,7 @@ describe('index startup script', () => {
     expect(rootContent).toContain('id="tolaria-boot-shell"')
     expect(rootContent).toContain('class="startup-shell-fallback"')
     expect(rootContent).toContain('aria-hidden="true"')
+    expect(rootContent).not.toContain('startup-shell-fallback__list')
   })
 
   it('captures the static startup shell markup for the React fallback', () => {
@@ -56,7 +57,8 @@ describe('index startup script', () => {
 
     const capturedNode = Reflect.get(window, STARTUP_SHELL_FALLBACK_NODE_KEY)
     expect(capturedNode).toBeInstanceOf(Node)
-    expect((capturedNode as Element).querySelector('.startup-shell-fallback__editor-title')).not.toBeNull()
+    expect((capturedNode as Element).querySelector('.startup-shell-fallback__workspace')).not.toBeNull()
+    expect((capturedNode as Element).querySelector('.startup-shell-fallback__search')).not.toBeNull()
   })
 
   it('does not show the boot overlay for ResizeObserver loop notifications', () => {

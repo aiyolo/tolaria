@@ -6,6 +6,7 @@ import { TOLARIA_FIRST_LAUNCH_DOCS_URL } from '@/constants/feedback'
 
 const dragRegionMouseDown = vi.fn()
 const openExternalUrl = vi.fn()
+const { featureFlags } = vi.hoisted(() => ({ featureFlags: { git: true } }))
 
 vi.mock('../hooks/useDragRegion', () => ({
   useDragRegion: () => ({ onMouseDown: dragRegionMouseDown }),
@@ -13,6 +14,7 @@ vi.mock('../hooks/useDragRegion', () => ({
 vi.mock('@/utils/url', () => ({
   openExternalUrl: (...args: unknown[]) => openExternalUrl(...args),
 }))
+vi.mock('@/lib/productFeatures', () => ({ PRODUCT_FEATURES: featureFlags }))
 
 const defaultProps = {
   mode: 'welcome' as const,
@@ -30,6 +32,7 @@ const defaultProps = {
 describe('WelcomeScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    featureFlags.git = true
   })
 
   describe('welcome mode', () => {
@@ -115,14 +118,24 @@ describe('WelcomeScreen', () => {
       expect(onOpenFolder).toHaveBeenCalledOnce()
     })
 
-    it('cycles onboarding actions with Tab and activates the selected action with Enter', () => {
+    it('moves between onboarding actions with the arrow keys', () => {
       const onCreateEmptyVault = vi.fn()
       render(<WelcomeScreen {...defaultProps} onCreateEmptyVault={onCreateEmptyVault} />)
 
-      fireEvent.keyDown(window, { key: 'Tab' })
+      fireEvent.keyDown(window, { key: 'ArrowDown' })
       fireEvent.keyDown(window, { key: 'Enter' })
 
       expect(onCreateEmptyVault).toHaveBeenCalledOnce()
+    })
+
+    it('lets Tab leave the action list to reach the documentation link', () => {
+      featureFlags.git = false
+      render(<WelcomeScreen {...defaultProps} />)
+      expect(screen.getByTestId('welcome-create-new')).toHaveFocus()
+
+      const openFolder = screen.getByTestId('welcome-open-folder')
+      openFolder.focus()
+      expect(fireEvent.keyDown(openFolder, { key: 'Tab' })).toBe(true)
     })
 
     it('disables all buttons while creating', () => {
@@ -202,6 +215,7 @@ describe('WelcomeScreen', () => {
     it('keeps the existing-vault action label in the friendly recovery state', () => {
       render(<WelcomeScreen {...missingProps} />)
       expect(screen.getByTestId('welcome-open-folder')).toHaveTextContent('Open existing vault')
+      expect(screen.getByTestId('welcome-open-folder')).toHaveFocus()
     })
   })
 

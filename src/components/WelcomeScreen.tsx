@@ -1,6 +1,5 @@
 import { ArrowUpRight, CircleNotch as Loader2, FolderOpen, Plus, Rocket } from '@phosphor-icons/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { OnboardingShell } from './OnboardingShell'
 import { Button } from '@/components/ui/button'
 import tolariaIcon from '@/assets/tolaria-icon.svg'
@@ -25,8 +24,6 @@ interface WelcomeScreenProps {
 }
 
 interface WelcomeScreenPresentation {
-  heroBackground: string
-  heroIcon: ReactNode
   openFolderLabel: string
   subtitle: string
   templateDescription: string
@@ -45,12 +42,12 @@ function isWelcomeActivationKey(event: globalThis.KeyboardEvent): boolean {
 }
 
 function isWelcomeNavigationKey(event: globalThis.KeyboardEvent): boolean {
-  return event.key === 'Tab' || event.key === 'ArrowDown' || event.key === 'ArrowUp'
+  return event.key === 'ArrowDown' || event.key === 'ArrowUp'
 }
 
-function nextWelcomeActionIndex(currentIndex: number, event: globalThis.KeyboardEvent, actionCount: number): number {
-  const direction = event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey) ? -1 : 1
-  return (currentIndex + direction + actionCount) % actionCount
+function primaryWelcomeAction(mode: WelcomeScreenProps['mode'], offline: boolean) {
+  if (mode === 'vault-missing') return 'open'
+  return PRODUCT_FEATURES.git && !offline ? 'template' : 'empty'
 }
 
 function focusBelongsToWelcomeActions(
@@ -79,147 +76,6 @@ function triggerWelcomeAction(actionIndex: number, actions: WelcomeAction[]): vo
   if (action && !action.disabled) action.run()
 }
 
-const CARD_STYLE: React.CSSProperties = {
-  width: 'min(520px, 100%)',
-  background: 'var(--background)',
-  borderRadius: 12,
-  border: '1px solid var(--border)',
-  padding: 48,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 24,
-}
-
-const ICON_WRAP_STYLE: React.CSSProperties = {
-  width: 64,
-  height: 64,
-  borderRadius: 16,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-}
-
-const BRAND_ICON_STYLE: React.CSSProperties = {
-  width: 64,
-  height: 64,
-  display: 'block',
-}
-
-const TITLE_STYLE: React.CSSProperties = {
-  fontSize: 28,
-  fontWeight: 700,
-  letterSpacing: 0,
-  color: 'var(--foreground)',
-  textAlign: 'center',
-  margin: 0,
-}
-
-const SUBTITLE_STYLE: React.CSSProperties = {
-  fontSize: 14,
-  lineHeight: 1.6,
-  color: 'var(--muted-foreground)',
-  textAlign: 'center',
-  margin: 0,
-}
-
-const DIVIDER_STYLE: React.CSSProperties = {
-  width: '100%',
-  height: 1,
-  background: 'var(--border)',
-}
-
-const OPTION_BTN_STYLE: React.CSSProperties = {
-  width: '100%',
-  borderRadius: 8,
-  border: '1px solid var(--border)',
-  background: 'var(--background)',
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  gap: 14,
-  padding: '14px 16px',
-  textAlign: 'left',
-  transition: 'background 0.15s',
-}
-
-const OPTION_ICON_STYLE: React.CSSProperties = {
-  width: 36,
-  height: 36,
-  borderRadius: 8,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-}
-
-const OPTION_TEXT_STYLE: React.CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-}
-
-const OPTION_LABEL_STYLE: React.CSSProperties = {
-  fontSize: 14,
-  fontWeight: 600,
-  color: 'var(--foreground)',
-  margin: 0,
-  overflowWrap: 'anywhere',
-  whiteSpace: 'normal',
-}
-
-const OPTION_DESC_STYLE: React.CSSProperties = {
-  fontSize: 12,
-  color: 'var(--muted-foreground)',
-  margin: 0,
-  marginTop: 2,
-  overflowWrap: 'anywhere',
-  whiteSpace: 'normal',
-}
-
-const ERROR_STYLE: React.CSSProperties = {
-  fontSize: 13,
-  color: 'var(--destructive)',
-  textAlign: 'center',
-  margin: 0,
-}
-
-const STATUS_STYLE: React.CSSProperties = {
-  fontSize: 13,
-  color: 'var(--muted-foreground)',
-  textAlign: 'center',
-  margin: 0,
-}
-
-const DOCS_PROMPT_STYLE: React.CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  fontSize: 12,
-  color: 'var(--muted-foreground)',
-  textAlign: 'center',
-}
-
-const ERROR_BLOCK_STYLE: React.CSSProperties = {
-  width: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 10,
-}
-
-const RETRY_BUTTON_STYLE: React.CSSProperties = {
-  borderRadius: 8,
-  border: '1px solid var(--border)',
-  background: 'var(--background)',
-  color: 'var(--foreground)',
-  cursor: 'pointer',
-  padding: '8px 12px',
-  fontSize: 13,
-  fontWeight: 600,
-}
-
 interface OptionButtonProps {
   icon: React.ReactNode
   iconBg: string
@@ -231,7 +87,7 @@ interface OptionButtonProps {
   disabled: boolean
   loading?: boolean
   testId: string
-  autoFocus?: boolean
+  primary?: boolean
   buttonRef?: React.RefObject<HTMLButtonElement | null>
 }
 
@@ -247,37 +103,29 @@ function OptionButton(options: OptionButtonProps) {
     disabled,
     loading,
     testId,
-    autoFocus = false,
+    primary,
     buttonRef,
   } = options
-  const [hover, setHover] = useState(false)
 
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="lg"
-      style={{
-        ...OPTION_BTN_STYLE,
-        background: hover ? 'var(--sidebar)' : 'var(--background)',
-        opacity: disabled ? 0.7 : 1,
-      }}
       onClick={onClick}
       disabled={disabled}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
       data-testid={testId}
-      autoFocus={autoFocus}
-      className="h-auto justify-start shadow-none"
+      data-primary={primary || undefined}
+      className="welcome-option"
       ref={buttonRef}
     >
-      <div style={{ ...OPTION_ICON_STYLE, background: iconBg }}>
-        {loading ? <Loader2 size={18} className="animate-spin" style={{ color: 'var(--muted-foreground)' }} /> : icon}
-      </div>
-      <div style={OPTION_TEXT_STYLE}>
-        <p style={OPTION_LABEL_STYLE}>{loading ? (loadingLabel ?? label) : label}</p>
-        <p style={OPTION_DESC_STYLE}>{loading ? (loadingDescription ?? description) : description}</p>
-      </div>
+      <span className="welcome-option-icon" style={{ background: iconBg }} aria-hidden="true">
+        {loading ? <Loader2 size={18} className="animate-spin" /> : icon}
+      </span>
+      <span className="welcome-option-copy">
+        <span className="welcome-option-label">{loading ? (loadingLabel ?? label) : label}</span>
+        <span className="welcome-option-description">{loading ? (loadingDescription ?? description) : description}</span>
+      </span>
     </Button>
   )
 }
@@ -288,30 +136,11 @@ function getWelcomeScreenPresentation(
   isOffline: boolean,
   locale: AppLocale,
 ): WelcomeScreenPresentation {
-  if (mode === 'welcome') {
-    return {
-      heroBackground: 'transparent',
-      heroIcon: <img src={tolariaIcon} alt="Tolaria icon" style={BRAND_ICON_STYLE} />,
-      openFolderLabel: translate(locale, 'onboarding.welcome.openExisting'),
-      subtitle: translate(locale, 'onboarding.welcome.subtitle'),
-      templateDescription: isOffline
-        ? translate(locale, 'onboarding.welcome.templateOffline', {
-            path: defaultVaultPath,
-          })
-        : translate(locale, 'onboarding.welcome.templateDescription'),
-      title: translate(locale, 'onboarding.welcome.title'),
-    }
-  }
-
   return {
-    heroBackground: 'transparent',
-    heroIcon: <img src={tolariaIcon} alt="Tolaria icon" style={BRAND_ICON_STYLE} />,
     openFolderLabel: translate(locale, 'onboarding.welcome.openExisting'),
-    subtitle: translate(locale, 'onboarding.welcome.missingSubtitle'),
+    subtitle: translate(locale, mode === 'welcome' ? 'onboarding.welcome.subtitle' : 'onboarding.welcome.missingSubtitle'),
     templateDescription: isOffline
-      ? translate(locale, 'onboarding.welcome.templateOffline', {
-          path: defaultVaultPath,
-        })
+      ? translate(locale, 'onboarding.welcome.templateOffline', { path: defaultVaultPath })
       : translate(locale, 'onboarding.welcome.templateDescription'),
     title: translate(locale, 'onboarding.welcome.title'),
   }
@@ -343,13 +172,12 @@ function useWelcomeActionButtons({
   )
 
   useEffect(() => {
-    void mode
     if (busy) return
-
-    // WKWebView can ignore `autoFocus`; move focus explicitly so keyboard-only
-    // onboarding always starts on the guided template flow.
-    focusWelcomeAction(actionButtonRefs, 0)
-  }, [actionButtonRefs, busy, mode])
+    const preferred = primaryWelcomeAction(mode, isOffline)
+    const ref = preferred === 'open' ? openFolderActionRef
+      : preferred === 'template' ? templateActionRef : createEmptyActionRef
+    ref.current?.focus()
+  }, [busy, isOffline, mode])
 
   useEffect(() => {
     if (busy) return
@@ -361,7 +189,11 @@ function useWelcomeActionButtons({
       const actionIndex = getFocusedWelcomeActionIndex(activeElement, actionButtonRefs)
       if (isWelcomeNavigationKey(event)) {
         event.preventDefault()
-        focusWelcomeAction(actionButtonRefs, nextWelcomeActionIndex(actionIndex, event, actionButtonRefs.length))
+        const enabled = actions.flatMap((action, index) => action.disabled ? [] : [index])
+        const current = enabled.indexOf(actionIndex)
+        const direction = event.key === 'ArrowUp' ? -1 : 1
+        const next = current < 0 ? 0 : (current + direction + enabled.length) % enabled.length
+        focusWelcomeAction(actionButtonRefs, enabled[next])
         return
       }
 
@@ -384,28 +216,20 @@ function useWelcomeActionButtons({
 
 function WelcomeHeader({ presentation }: { presentation: WelcomeScreenPresentation }) {
   return (
-    <>
-      <div
-        style={{
-          ...ICON_WRAP_STYLE,
-          background: presentation.heroBackground,
-        }}
-      >
-        {presentation.heroIcon}
+    <header className="welcome-intro">
+      <img src={tolariaIcon} alt="Tolaria icon" width={40} height={40} />
+      <div>
+        <h1>{presentation.title}</h1>
+        <p>{presentation.subtitle}</p>
       </div>
-
-      <div style={{ textAlign: 'center' }}>
-        <h1 style={TITLE_STYLE}>{presentation.title}</h1>
-        <p style={{ ...SUBTITLE_STYLE, marginTop: 8 }}>{presentation.subtitle}</p>
-      </div>
-    </>
+    </header>
   )
 }
 
 function WelcomeActions(
   options: Pick<
     WelcomeScreenProps,
-    'creatingAction' | 'isOffline' | 'onCreateEmptyVault' | 'onCreateVault' | 'onOpenFolder'
+    'mode' | 'creatingAction' | 'isOffline' | 'onCreateEmptyVault' | 'onCreateVault' | 'onOpenFolder'
   > & {
     busy: boolean
     createEmptyActionRef: WelcomeActionButtonRef
@@ -421,6 +245,7 @@ function WelcomeActions(
     creatingAction,
     isOffline,
     locale,
+    mode,
     onCreateEmptyVault,
     onCreateVault,
     onOpenFolder,
@@ -428,15 +253,9 @@ function WelcomeActions(
     presentation,
     templateActionRef,
   } = options
+  const primary = primaryWelcomeAction(mode, isOffline)
   return (
-    <div
-      style={{
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-      }}
-    >
+    <div className="welcome-actions">
       {PRODUCT_FEATURES.git && <OptionButton
         icon={<Rocket size={18} style={{ color: 'var(--accent-purple)' }} />}
         iconBg="var(--accent-purple-light)"
@@ -448,7 +267,7 @@ function WelcomeActions(
         disabled={busy || isOffline}
         loading={creatingAction === 'template'}
         testId="welcome-create-vault"
-        autoFocus
+        primary={primary === 'template'}
         buttonRef={templateActionRef}
       />}
 
@@ -463,6 +282,7 @@ function WelcomeActions(
         disabled={busy}
         loading={creatingAction === 'empty'}
         testId="welcome-create-new"
+        primary={primary === 'empty'}
         buttonRef={createEmptyActionRef}
       />
 
@@ -474,6 +294,7 @@ function WelcomeActions(
         onClick={onOpenFolder}
         disabled={busy}
         testId="welcome-open-folder"
+        primary={primary === 'open'}
         buttonRef={openFolderActionRef}
       />
     </div>
@@ -487,7 +308,7 @@ function WelcomeTemplateStatus({
   if (creatingAction !== 'template') return null
 
   return (
-    <p style={STATUS_STYLE} data-testid="welcome-status" role="status" aria-live="polite">
+    <p className="welcome-status" data-testid="welcome-status" role="status" aria-live="polite">
       {translate(locale, 'onboarding.welcome.templateStatus')}
     </p>
   )
@@ -504,15 +325,14 @@ function WelcomeError({
   if (!error) return null
 
   return (
-    <div style={ERROR_BLOCK_STYLE}>
-      <p style={ERROR_STYLE} data-testid="welcome-error" role="alert" aria-live="assertive">
+    <div className="welcome-error-block">
+      <p className="welcome-error" data-testid="welcome-error" role="alert" aria-live="assertive">
         {error}
       </p>
       {canRetryTemplate && (
         <Button
           type="button"
           variant="outline"
-          style={RETRY_BUTTON_STYLE}
           onClick={onRetryCreateVault}
           data-testid="welcome-retry-template"
           className="shadow-none"
@@ -526,7 +346,7 @@ function WelcomeError({
 
 function WelcomeDocsLink({ locale }: { locale: AppLocale }) {
   return (
-    <div style={DOCS_PROMPT_STYLE}>
+    <div className="welcome-docs">
       <span>{translate(locale, 'onboarding.welcome.docsPrompt')}</span>
       <Button
         type="button"
@@ -569,30 +389,30 @@ export function WelcomeScreen(options: WelcomeScreenProps) {
   })
 
   return (
-    <OnboardingShell style={{ background: 'var(--sidebar)' }} contentStyle={CARD_STYLE} testId="welcome-screen">
-        <WelcomeHeader presentation={presentation} />
-        <div style={DIVIDER_STYLE} />
-        <WelcomeActions
-          busy={busy}
-          createEmptyActionRef={createEmptyActionRef}
-          creatingAction={creatingAction}
-          isOffline={isOffline}
-          locale={locale}
-          onCreateEmptyVault={onCreateEmptyVault}
-          onCreateVault={onCreateVault}
-          onOpenFolder={onOpenFolder}
-          openFolderActionRef={openFolderActionRef}
-          presentation={presentation}
-          templateActionRef={templateActionRef}
-        />
-        <WelcomeTemplateStatus creatingAction={creatingAction} locale={locale} />
-        <WelcomeError
-          canRetryTemplate={canRetryTemplate}
-          error={error}
-          locale={locale}
-          onRetryCreateVault={onRetryCreateVault}
-        />
-        <WelcomeDocsLink locale={locale} />
+    <OnboardingShell className="welcome-shell" contentClassName="welcome-content" testId="welcome-screen">
+      <WelcomeHeader presentation={presentation} />
+      <WelcomeActions
+        busy={busy}
+        createEmptyActionRef={createEmptyActionRef}
+        creatingAction={creatingAction}
+        isOffline={isOffline}
+        locale={locale}
+        mode={mode}
+        onCreateEmptyVault={onCreateEmptyVault}
+        onCreateVault={onCreateVault}
+        onOpenFolder={onOpenFolder}
+        openFolderActionRef={openFolderActionRef}
+        presentation={presentation}
+        templateActionRef={templateActionRef}
+      />
+      <WelcomeTemplateStatus creatingAction={creatingAction} locale={locale} />
+      <WelcomeError
+        canRetryTemplate={canRetryTemplate}
+        error={error}
+        locale={locale}
+        onRetryCreateVault={onRetryCreateVault}
+      />
+      <WelcomeDocsLink locale={locale} />
     </OnboardingShell>
   )
 }

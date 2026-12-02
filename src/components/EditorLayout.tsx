@@ -1,15 +1,9 @@
 import type { useCreateBlockNote } from "@blocknote/react";
 import type { ReactNode } from "react";
-import {
-	APP_COMMAND_IDS,
-	getAppCommandShortcutDisplay,
-} from "../hooks/appCommandCatalog";
 import type { FrontmatterOpOptions } from "../hooks/frontmatterOps";
-import { useDragRegion } from "../hooks/useDragRegion";
-import { useTouchInput } from "../hooks/useTouchInput";
 import type { AiAgentId, AiAgentReadiness } from "../lib/aiAgents";
 import type { AiTarget } from "../lib/aiTargets";
-import { type AppLocale, translate } from "../lib/i18n";
+import type { AppLocale } from "../lib/i18n";
 import type {
 	GitCommit,
 	NoteStatus,
@@ -26,60 +20,9 @@ import { FilePreview } from "./FilePreview";
 import type { FrontmatterValue } from "./Inspector";
 import type { RawEditorFindRequest } from "./RawEditorFindBar";
 import { ResizeHandle } from "./ResizeHandle";
-import { TouchEmptyState } from "./TouchEmptyState";
+import { EditorEmptyState } from "./EditorEmptyState";
 
 import type { ImageImportErrorHandler, Tab } from "./useEditorSetup";
-
-function KeyboardEmptyState({ locale }: { locale: AppLocale }) {
-	// The web build shows its browser-safe shortcuts (TOL-194).
-	const quickOpenShortcut = getAppCommandShortcutDisplay(
-		APP_COMMAND_IDS.fileQuickOpen,
-	) ?? "";
-	const newNoteShortcut = getAppCommandShortcutDisplay(
-		APP_COMMAND_IDS.fileNewNote,
-	) ?? "";
-
-	return (
-		<>
-			<p className="m-0 text-[15px]">
-				{translate(locale, "editor.empty.selectNote")}
-			</p>
-			<span className="text-xs text-muted-foreground">
-				{translate(locale, "editor.empty.shortcuts", {
-					quickOpen: quickOpenShortcut,
-					newNote: newNoteShortcut,
-				})}
-			</span>
-		</>
-	);
-}
-
-function EditorEmptyState({ locale = "en" }: { locale?: AppLocale }) {
-	const breadcrumbBarHeight = 52;
-	const { onMouseDown } = useDragRegion();
-	// A finger on the web build gets buttons instead of chords (TOL-24).
-	const touchInput = useTouchInput();
-
-	return (
-		<div className="flex flex-1 flex-col overflow-hidden">
-			<div
-				aria-hidden="true"
-				data-tauri-drag-region
-				data-testid="editor-empty-state-drag-region"
-				className="shrink-0"
-				onMouseDown={onMouseDown}
-				style={{ height: breadcrumbBarHeight }}
-			/>
-			<div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-				{touchInput ? (
-					<TouchEmptyState locale={locale} />
-				) : (
-					<KeyboardEmptyState locale={locale} />
-				)}
-			</div>
-		</div>
-	);
-}
 
 export function EditorLayout(options: {
 	tabs: Tab[];

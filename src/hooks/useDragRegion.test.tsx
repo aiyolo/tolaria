@@ -2,11 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDragRegion } from './useDragRegion'
 
-const { invoke, startDragging } = vi.hoisted(() => ({
+const { invoke, startDragging, isTauri } = vi.hoisted(() => ({
   invoke: vi.fn().mockResolvedValue(undefined),
   startDragging: vi.fn().mockResolvedValue(undefined),
+  isTauri: vi.fn(() => true),
 }))
 
+vi.mock('../mock-tauri', () => ({ isTauri }))
 vi.mock('@tauri-apps/api/core', () => ({
   invoke,
 }))
@@ -33,6 +35,14 @@ function DragRegionHarness() {
 describe('useDragRegion', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    isTauri.mockReturnValue(true)
+  })
+
+  it('leaves browser pointer events alone', () => {
+    isTauri.mockReturnValue(false)
+    render(<DragRegionHarness />)
+    expect(fireEvent.mouseDown(screen.getByTestId('drag-surface'), { button: 0 })).toBe(true)
+    expect(startDragging).not.toHaveBeenCalled()
   })
 
   it('starts dragging from the background surface', () => {

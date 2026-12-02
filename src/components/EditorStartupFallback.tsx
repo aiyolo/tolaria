@@ -1,6 +1,6 @@
-import { formatShortcutDisplay } from '../hooks/appCommandCatalog'
-import { translate, type AppLocale } from '../lib/i18n'
+import type { AppLocale } from '../lib/i18n'
 import type { ReactNode } from 'react'
+import { EditorEmptyState } from './EditorEmptyState'
 
 interface EditorStartupFallbackProps {
   activeTabPath: string | null
@@ -22,27 +22,11 @@ function LoadingBreadcrumb() {
   )
 }
 
-function EmptyEditor({ locale = 'en' }: { locale?: AppLocale }) {
-  const quickOpen = formatShortcutDisplay({ display: '⌘P / ⌘O' })
-  const newNote = formatShortcutDisplay({ display: '⌘N' })
-  return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div aria-hidden="true" data-tauri-drag-region className="h-[52px] shrink-0" />
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-        <p className="m-0 text-[15px]">{translate(locale, 'editor.empty.selectNote')}</p>
-        <span className="text-xs text-muted-foreground">
-          {translate(locale, 'editor.empty.shortcuts', { quickOpen, newNote })}
-        </span>
-      </div>
-    </div>
-  )
-}
-
 export function EditorStartupFallback(props: EditorStartupFallbackProps) {
   const showEmpty = !props.isVaultLoading && props.activeTabPath === null
   return (
     <div className="editor flex min-h-0 flex-col overflow-hidden bg-background text-foreground" data-testid="editor-module-loading">
-      {showEmpty ? <EmptyEditor locale={props.locale} /> : <LoadingBreadcrumb />}
+      {showEmpty ? <EditorEmptyState locale={props.locale} /> : <LoadingBreadcrumb />}
       {props.showAIChat ? props.aiWorkspaceSurface : null}
     </div>
   )

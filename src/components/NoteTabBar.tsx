@@ -18,8 +18,9 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onRet
   if (!activeTabPath || tabs.length === 0) return null
 
   return (
-    <div className="note-tab-bar flex h-9 min-w-0 shrink-0 items-center border-b border-border/60 bg-[var(--sidebar)]" data-testid="note-tab-bar">
+    <div className="note-tab-bar flex h-9 min-w-0 shrink-0 items-center gap-1 border-b border-border/60 bg-[var(--sidebar)] pr-1" data-testid="note-tab-bar">
       <Tabs
+        className="min-w-0"
         value={activeTabPath}
         onValueChange={(value) => {
           if (value) onSelectTab(value)
@@ -27,7 +28,7 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onRet
       >
         <TabsList
           aria-label={translate(locale, 'tabs.openNotes')}
-          className="flex h-9 min-w-0 max-w-[min(72vw,960px)] items-stretch overflow-x-auto"
+          className="flex h-9 min-w-0 items-stretch overflow-x-auto [scrollbar-width:thin]"
         >
           {tabs.map((tab) => (
             <TabsTab
@@ -41,29 +42,28 @@ export function NoteTabBar({ tabs, activeTabPath, onSelectTab, onCloseTab, onRet
           ))}
         </TabsList>
       </Tabs>
-      <div className="ml-auto flex shrink-0 items-center gap-1">
-        {onReturnToSearch && returnToSearchLabel ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="shrink-0 gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={onReturnToSearch}
-          >
-            <MagnifyingGlass size={13} />
-            <span className="hidden sm:inline">{returnToSearchLabel}</span>
-          </Button>
-        ) : null}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
+        aria-label={translate(locale, 'tabs.close')}
+        title={translate(locale, 'tabs.close')}
+        onClick={() => onCloseTab(activeTabPath)}
+      >
+        <X size={14} />
+      </Button>
+      {onReturnToSearch && returnToSearchLabel && (
         <Button
           variant="ghost"
-          size="icon-xs"
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-          aria-label={translate(locale, 'tabs.close')}
-          title={translate(locale, 'tabs.close')}
-          onClick={() => onCloseTab(activeTabPath)}
+          size="xs"
+          className="ml-auto shrink-0 gap-1.5 text-muted-foreground hover:text-foreground"
+          aria-label={returnToSearchLabel}
+          onClick={onReturnToSearch}
         >
-          <X size={14} />
+          <MagnifyingGlass size={13} />
+          <span className="hidden sm:inline">{returnToSearchLabel}</span>
         </Button>
-      </div>
+      )}
     </div>
   )
 }

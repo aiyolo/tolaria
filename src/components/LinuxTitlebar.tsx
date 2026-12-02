@@ -118,7 +118,7 @@ export function SidebarNavIcons({ locale, sidebarVisible, showToggle = true, sho
   const chromeState = useTitlebarChromeState(true)
   const isSidebarVisible = sidebarVisible ?? chromeState.sidebarVisible
   return (
-    <div className="flex h-full shrink-0 items-center gap-0.5 px-1" data-no-drag>
+    <div className="titlebar-navigation flex h-full shrink-0 items-center gap-0.5 px-1" data-no-drag>
       {showToggle && (
         <TitlebarIconButton
           locale={locale}

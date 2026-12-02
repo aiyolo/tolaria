@@ -14,14 +14,9 @@ describe('StartupShellFallback', () => {
     const capturedShell = document.createElement('div')
     const sidebar = document.createElement('div')
     sidebar.className = 'startup-shell-fallback__sidebar'
-    const list = document.createElement('div')
-    list.className = 'startup-shell-fallback__list'
     const editor = document.createElement('div')
     editor.className = 'startup-shell-fallback__editor'
-    const editorTitle = document.createElement('div')
-    editorTitle.className = 'startup-shell-fallback__editor-title'
-    editor.append(editorTitle)
-    capturedShell.append(sidebar, list, editor)
+    capturedShell.append(sidebar, editor)
     Reflect.set(window, STARTUP_SHELL_FALLBACK_NODE_KEY, capturedShell)
 
     render(<StartupShellFallback />)
@@ -29,20 +24,20 @@ describe('StartupShellFallback', () => {
     const shell = screen.getByTestId('startup-shell-fallback')
     expect(shell.getAttribute('aria-hidden')).toBe('true')
     expect(shell.querySelector('.startup-shell-fallback__sidebar')).not.toBeNull()
-    expect(shell.querySelector('.startup-shell-fallback__editor-title')).not.toBeNull()
+    expect(shell.querySelector('.startup-shell-fallback__editor')).not.toBeNull()
   })
 
   it('falls back to the static boot shell when the capture script has not run', () => {
     const bootShell = document.createElement('div')
     bootShell.id = 'tolaria-boot-shell'
-    const list = document.createElement('div')
-    list.className = 'startup-shell-fallback__list'
-    bootShell.append(list)
+    const sidebar = document.createElement('div')
+    sidebar.className = 'startup-shell-fallback__sidebar'
+    bootShell.append(sidebar)
     document.body.replaceChildren(bootShell)
 
     render(<StartupShellFallback />)
 
     const shell = screen.getByTestId('startup-shell-fallback')
-    expect(shell.querySelector('.startup-shell-fallback__list')).not.toBeNull()
+    expect(shell.querySelector('.startup-shell-fallback__sidebar')).not.toBeNull()
   })
 })

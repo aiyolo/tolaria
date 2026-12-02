@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useRef } from 'react'
+import { isTauri } from '../mock-tauri'
 
 const NO_DRAG_SELECTOR = [
   'button',
@@ -31,7 +32,7 @@ type DragRegionMouseEvent = React.MouseEvent | MouseEvent
 export function useDragRegion<T extends HTMLElement = HTMLElement>() {
   const dragRegionRef = useRef<T | null>(null)
   const onMouseDown = useCallback((e: DragRegionMouseEvent) => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || !isTauri()) return
     if (isDragDisabledTarget(e.target)) return
     e.preventDefault()
     if (e.detail === 2) {

@@ -34,7 +34,7 @@ if (typeof Element.prototype.getAnimations !== "function") {
 describe("App", () => {
 	it("restores the sidebar from the title bar and keeps the view controls inside it", async () => {
 		render(<App />);
-		await screen.findByTestId("sidebar-search-trigger");
+		await screen.findByTestId("editor-search-trigger");
 		act(() => {
 			window.dispatchEvent(new CustomEvent(APP_COMMAND_EVENT_NAME, { detail: "view-editor-only" }));
 		});
@@ -50,9 +50,10 @@ describe("App", () => {
 		expect(document.body.dataset.sidebarView).toBe("tags");
 		expect(screen.queryByTestId("activity-bar")).not.toBeInTheDocument();
 	});
-	it("opens file search in a centered dialog from the sidebar", async () => {
+	it("opens file search in a centered dialog from the title bar", async () => {
 		render(<App />);
-		await screen.findByRole("button", { name: "Search files by name..." });
+		const titlebar = await screen.findByTestId("editor-titlebar");
+		expect(within(titlebar).getByRole("button", { name: "Search files by name..." })).toBeInTheDocument();
 		const agent = createAgent();
 		const search = agent.snapshot().find((entry) => entry.label === "Search files by name..." && !entry.offPage);
 		expect(search?.actions).toContain("press");
@@ -67,7 +68,7 @@ describe("App", () => {
 
 	it("keeps folders and classifications in separate sidebar views", async () => {
 		render(<App />);
-		await screen.findByTestId("sidebar-search-trigger");
+		await screen.findByTestId("editor-search-trigger");
 		expect(screen.getByText("FOLDERS")).toBeInTheDocument();
 		expect(screen.queryByText("All Notes")).not.toBeInTheDocument();
 		act(() => {
@@ -85,7 +86,7 @@ describe("App", () => {
 
 	it("switches the sidebar between files and search from titlebar view events", async () => {
 		render(<App />);
-		await screen.findByTestId("sidebar-search-trigger");
+		await screen.findByTestId("editor-search-trigger");
 
 		act(() => {
 			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "search" }));
@@ -98,13 +99,13 @@ describe("App", () => {
 			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "files" }));
 		});
 
-		expect(await screen.findByTestId("sidebar-search-trigger")).toBeInTheDocument();
+		expect(await screen.findByTestId("editor-search-trigger")).toBeInTheDocument();
 		expect(document.body.dataset.sidebarView).toBe("files");
 	});
 
 	it("toggles the sidebar from the titlebar command event", async () => {
 		render(<App />);
-		await screen.findByTestId("sidebar-search-trigger");
+		await screen.findByTestId("editor-search-trigger");
 		expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
 
 		act(() => {
@@ -161,13 +162,13 @@ describe("App", () => {
 	it("renders the four-panel layout", async () => {
 		render(<App />);
 		expect(
-			await screen.findByTestId("sidebar-search-trigger", {}, { timeout: 5000 }),
+			await screen.findByTestId("editor-search-trigger", {}, { timeout: 5000 }),
 		).toBeInTheDocument();
 	});
 
 	it("publishes the sidebar edge so overlays can align the pane divider", async () => {
 		render(<App />);
-		await screen.findByTestId("sidebar-search-trigger");
+		await screen.findByTestId("editor-search-trigger");
 		expect(document.body.dataset.sidebarRight).toBe("250");
 		expect(
 			document.body.style.getPropertyValue("--pane-divider-left"),
@@ -198,7 +199,7 @@ describe("App", () => {
 
 		render(<App />);
 
-		await screen.findByTestId("sidebar-search-trigger");
+		await screen.findByTestId("editor-search-trigger");
 		act(() => {
 			window.dispatchEvent(new CustomEvent(SIDEBAR_VIEW_EVENT, { detail: "tags" }));
 		});
@@ -228,7 +229,7 @@ describe("App", () => {
 		render(<App />);
 		await waitFor(
 			() => {
-				expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
+				expect(screen.getByTestId("editor-search-trigger")).toBeInTheDocument();
 				expect(document.querySelector(".app__sidebar")).toBeInTheDocument();
 				expect(document.querySelector(".app__editor")).toBeInTheDocument();
 			},
@@ -268,7 +269,7 @@ describe("App", () => {
 			expect(
 				screen.queryByTestId("startup-shell-fallback"),
 			).not.toBeInTheDocument();
-			expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
+			expect(screen.getByTestId("editor-search-trigger")).toBeInTheDocument();
 		});
 	});
 
@@ -348,7 +349,7 @@ describe("App", () => {
 	it("registers keyboard shortcuts without error", async () => {
 		render(<App />);
 		await waitFor(() => {
-			expect(screen.getByTestId("sidebar-search-trigger")).toBeInTheDocument();
+			expect(screen.getByTestId("editor-search-trigger")).toBeInTheDocument();
 		});
 
 		// Cmd+S with no pending changes shows "Nothing to save"
@@ -371,7 +372,7 @@ describe("App", () => {
 
 		try {
 			render(<App />);
-			await screen.findByTestId("sidebar-search-trigger");
+			await screen.findByTestId("editor-search-trigger");
 
 			fireEvent.keyDown(window, { key: "n", code: "KeyN", metaKey: true });
 

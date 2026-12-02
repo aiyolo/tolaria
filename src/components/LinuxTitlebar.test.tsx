@@ -28,6 +28,7 @@ vi.mock('../utils/platform', () => ({
   isMac: () => false,
   shouldUseCustomWindowChrome: vi.fn(),
 }))
+vi.mock('../mock-tauri', () => ({ isTauri: () => true }))
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke,
