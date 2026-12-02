@@ -50,18 +50,22 @@ describe("App", () => {
 		expect(document.body.dataset.sidebarView).toBe("tags");
 		expect(screen.queryByTestId("activity-bar")).not.toBeInTheDocument();
 	});
-	it("opens file search in a centered dialog from the title bar", async () => {
+	it("opens the unified search in a centered dialog from the title bar", async () => {
 		render(<App />);
 		const titlebar = await screen.findByTestId("editor-titlebar");
-		expect(within(titlebar).getByRole("button", { name: "Search files by name..." })).toBeInTheDocument();
+		expect(within(titlebar).getByRole("button", { name: "Search in all notes..." })).toBeInTheDocument();
 		const agent = createAgent();
-		const search = agent.snapshot().find((entry) => entry.label === "Search files by name..." && !entry.offPage);
+		const search = agent.snapshot().find((entry) => entry.label === "Search in all notes..." && !entry.offPage);
 		expect(search?.actions).toContain("press");
 		await act(async () => {
-			const result = await agent.act({ steps: [{ ref: "Search files by name...", action: "press" }] });
+			const result = await agent.act({ steps: [{ ref: "Search in all notes...", action: "press" }] });
 			expect(result.ok).toBe(true);
 		});
-		expect(await screen.findByPlaceholderText("Search files by name...")).toBeInTheDocument();
+		const dialog = await screen.findByRole("dialog", { name: "Search in all notes..." });
+		expect(within(dialog).getByPlaceholderText("Search in all notes...")).toBeInTheDocument();
+		// Titles and body text are searched, with the scope and type filters available.
+		expect(within(dialog).getByText("Titles")).toBeInTheDocument();
+		expect(within(dialog).getByTestId("search-type-filter")).toBeInTheDocument();
 		expect(screen.queryByTestId("sidebar-search-panel")).not.toBeInTheDocument();
 		expect(document.querySelector(".fixed")).not.toBeNull();
 	});
@@ -356,6 +360,21 @@ describe("App", () => {
 		fireEvent.keyDown(window, { key: "s", metaKey: true });
 		await waitFor(() => {
 			expect(screen.getByText("Nothing to save")).toBeInTheDocument();
+		});
+	});
+
+	it("opens the unified search dialog from Cmd+F while no note is open", async () => {
+		render(<App />);
+		await screen.findByTestId("editor-search-trigger");
+
+		// Nothing is open to find inside, so the chord searches the vault instead.
+		fireEvent.keyDown(window, { key: "f", code: "KeyF", metaKey: true });
+
+		expect(
+			await screen.findByRole("dialog", { name: "Search in all notes..." }),
+		).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByPlaceholderText("Search in all notes...")).toHaveFocus();
 		});
 	});
 

@@ -69,17 +69,38 @@ describe('editor find shortcut routing', () => {
     })
   })
 
-  it('yields Cmd+F outside the editor scope so note-list search can handle it', () => {
+  it('yields Cmd+F outside the editor scope while a note is open', () => {
     const actions = makeActions()
-    const noteList = document.createElement('div')
-    noteList.tabIndex = 0
+    const scope = document.createElement('div')
+    scope.setAttribute('data-editor-find-scope', 'true')
+    document.body.appendChild(scope)
+    const outside = document.createElement('div')
+    outside.tabIndex = 0
 
-    withFocusedElement(noteList, () => {
+    try {
+      withFocusedElement(outside, () => {
+        const event = commandF()
+        handleAppKeyboardEvent(actions, event)
+
+        expect(event.defaultPrevented).toBe(false)
+        expect(actions.onFindInNote).not.toHaveBeenCalled()
+      })
+    } finally {
+      scope.remove()
+    }
+  })
+
+  it('runs Cmd+F when no editor is mounted so the vault search can open', () => {
+    const actions = makeActions()
+    const outside = document.createElement('div')
+    outside.tabIndex = 0
+
+    withFocusedElement(outside, () => {
       const event = commandF()
       handleAppKeyboardEvent(actions, event)
 
-      expect(event.defaultPrevented).toBe(false)
-      expect(actions.onFindInNote).not.toHaveBeenCalled()
+      expect(event.defaultPrevented).toBe(true)
+      expect(actions.onFindInNote).toHaveBeenCalledOnce()
     })
   })
 })

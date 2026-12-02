@@ -119,7 +119,9 @@ async function resolveVaultScan(page: Page): Promise<void> {
 }
 
 async function expectLoadedVaultSearch(page: Page): Promise<void> {
-  await expect(page.getByTestId('note-list-container')).toBeVisible({ timeout: 15_000 })
+  // The folder sidebar and the editor titlebar replace the startup shell.
+  await expect(page.getByTestId('editor-search-trigger')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('FOLDERS')).toBeVisible()
   await expect(page.getByTestId('startup-shell-fallback')).not.toBeVisible()
   await expect(page.getByTestId('vault-loading-skeleton')).not.toBeVisible()
   await expect(page.getByTestId('status-vault-reloading')).not.toBeVisible()

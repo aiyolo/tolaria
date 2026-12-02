@@ -1353,8 +1353,15 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     pdfExportRef.current?.('app_command')
   }, [pdfExportRef])
   const findInNoteCommand = useCallback(() => {
-    findInNoteRef.current?.({ replace: false })
-  }, [findInNoteRef])
+    // Without a searchable note there is nothing to find inside, so the chord
+    // opens the vault-wide search dialog instead of doing nothing.
+    const openTab = notes.tabs.find((tab) => tab.entry.path === notes.activeTabPath)
+    if (openTab && openTab.entry.fileKind !== 'binary') {
+      findInNoteRef.current?.({ replace: false })
+      return
+    }
+    dialogs.openFileSearch()
+  }, [dialogs, findInNoteRef, notes.activeTabPath, notes.tabs])
   const replaceInNoteCommand = useCallback(() => {
     findInNoteRef.current?.({ replace: true })
   }, [findInNoteRef])
@@ -1745,12 +1752,12 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
                         variant="ghost"
                         type="button"
                         onClick={dialogs.openFileSearch}
-                        aria-label={translate(appLocale, 'search.filePlaceholder')}
+                        aria-label={translate(appLocale, 'search.placeholder')}
                         className="editor-search-trigger"
                         data-testid="editor-search-trigger"
                       >
                         <MagnifyingGlass size={15} />
-                        <span className="truncate">{translate(appLocale, 'search.filePlaceholder')}</span>
+                        <span className="truncate">{translate(appLocale, 'search.placeholder')}</span>
                       </Button>
                     )}
                   />
@@ -1884,7 +1891,6 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
         />
         <SearchPanel
           open={dialogs.showFileSearch}
-          mode="file"
           vaultPath={resolvedPath}
           entries={visibleEntries}
           onSelectNote={notes.handleSelectNote}

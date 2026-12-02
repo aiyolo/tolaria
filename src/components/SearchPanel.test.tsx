@@ -700,11 +700,12 @@ describe('SearchPanel', () => {
     opener.remove()
   })
 
-  it('shows the find-in-vault shortcut only for the content search', () => {
+  it('shows the find-in-vault shortcut only in the docked view it opens', () => {
     const findInVaultShortcut = /Shift\+F|⇧F/
     const { unmount } = render(
-      <SearchPanel open mode="file" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+      <SearchPanel open vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
     )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByText(findInVaultShortcut)).not.toBeInTheDocument()
 
     unmount()

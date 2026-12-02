@@ -75,6 +75,10 @@ function isEditorFindScopeFocused(): boolean {
   return active.closest('[data-editor-find-scope="true"]') !== null
 }
 
+function hasMountedEditorFindScope(): boolean {
+  return typeof document !== 'undefined' && document.querySelector('[data-editor-find-scope="true"]') !== null
+}
+
 function selectionBelongsToEditor(editor: Element, selection: Selection): boolean {
   const { anchorNode, focusNode } = selection
   if (!anchorNode || !focusNode) return false
@@ -116,7 +120,10 @@ function handleRichEditorCreateLinkShortcut(event: KeyboardEvent): boolean {
 export function handleAppKeyboardEvent(actions: KeyboardActions, event: KeyboardEvent) {
   const commandId = findShortcutCommandIdForEvent(event)
   if (commandId === null) return
-  if (commandId === APP_COMMAND_IDS.editFindInNote && !isEditorFindScopeFocused()) return
+  // With a note open, Cmd+F belongs to the editor scope; with no editor mounted
+  // there is nothing to find inside, so the command reaches the handler, which
+  // opens the vault-wide search instead.
+  if (commandId === APP_COMMAND_IDS.editFindInNote && !isEditorFindScopeFocused() && hasMountedEditorFindScope()) return
   if (
     commandId === APP_COMMAND_IDS.viewCommandPalette
     && handleRichEditorCreateLinkShortcut(event)

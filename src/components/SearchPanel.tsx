@@ -598,7 +598,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               compact
               fileOnly={mode === 'file'}
             />
-            <SearchFooter locale={locale} mode={mode} compact />
+            <SearchFooter locale={locale} layout={layout} compact />
           </div>
         )
       }
@@ -648,7 +648,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               onHover={handleResultHover}
               fileOnly={mode === 'file'}
             />
-            <SearchFooter locale={locale} mode={mode} />
+            <SearchFooter locale={locale} layout={layout} />
           </div>
         </div>
       )
@@ -783,10 +783,11 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       )
     }
 
-    function SearchFooter({ locale, mode = 'all', compact = false }: { locale: AppLocale; mode?: SearchPanelProps['mode']; compact?: boolean }) {
-      // Only the content search has a keyboard shortcut of its own; the titlebar
-      // file-name search is reached from its trigger, so it shows no chord.
-      const shortcut = mode === 'file' ? undefined : getAppCommandShortcutDisplay(APP_COMMAND_IDS.editFindInVault)
+    function SearchFooter({ locale, layout = 'dialog', compact = false }: { locale: AppLocale; layout?: SearchPanelProps['layout']; compact?: boolean }) {
+      // The docked view is what the find-in-vault chord opens, so only it shows
+      // the chord; the centered dialog is reached from the titlebar trigger and
+      // has no chord of its own.
+      const shortcut = layout === 'sidebar' ? getAppCommandShortcutDisplay(APP_COMMAND_IDS.editFindInVault) : undefined
       return (
         <div className={cn('flex items-center justify-between gap-3 border-t border-border/60 py-2 text-[10px] text-muted-foreground/60', compact ? 'px-3' : 'px-4')}>
           <span>{translate(locale, 'search.keyboardHint')}</span>
