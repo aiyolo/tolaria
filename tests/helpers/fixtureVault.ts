@@ -530,13 +530,14 @@ async function installFixtureVaultInitScript({ page, vaultPath, isGitRepo, folde
   })
 }
 
-async function waitForFixtureVaultReady({ page, expectedTitle }: FixturePageArgs & { expectedTitle: string }): Promise<void> {
+async function waitForFixtureVaultReady({ page }: FixturePageArgs & { expectedTitle: string }): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => Boolean(window.__mockHandlers?.list_vault))
-  await page.locator('[data-testid="note-list-container"]').waitFor({ timeout: FIXTURE_VAULT_READY_TIMEOUT })
-  await expect(page.getByText(expectedTitle, { exact: true }).first()).toBeVisible({
-    timeout: FIXTURE_VAULT_READY_TIMEOUT,
-  })
+  // The two-column workspace replaces the startup shell with the folder sidebar
+  // and the editor titlebar; notes inside folders show once that folder expands.
+  await page.getByTestId('editor-search-trigger').waitFor({ timeout: FIXTURE_VAULT_READY_TIMEOUT })
+  await page.getByTestId('startup-shell-fallback').waitFor({ state: 'detached', timeout: FIXTURE_VAULT_READY_TIMEOUT })
+  await expect(page.getByText('FOLDERS', { exact: true })).toBeVisible({ timeout: FIXTURE_VAULT_READY_TIMEOUT })
 }
 
 export async function openFixtureVault(

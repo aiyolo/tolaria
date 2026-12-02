@@ -54,6 +54,14 @@ export function installFixtureVaultDesktopBridgeInBrowser(): void {
 	});
 	Object.defineProperty(window, "__TAURI_INTERNALS__", {
 		configurable: true,
-		value: { invoke },
+		// Mirror the real bridge shape: the window API reads the current window
+		// label from metadata before it invokes anything.
+		value: {
+			invoke,
+			metadata: {
+				currentWindow: { label: "main" },
+				currentWebview: { label: "main" },
+			},
+		},
 	});
 }
