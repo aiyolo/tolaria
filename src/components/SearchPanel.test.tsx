@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { SearchPanel } from './SearchPanel'
 import type { VaultEntry } from '../types'
@@ -662,6 +662,56 @@ describe('SearchPanel', () => {
     fireEvent.change(input, { target: { value: 'api' } })
     await waitFor(() => expect(screen.getByText('How to Design AI-first APIs')).toBeInTheDocument())
     expect(screen.queryByText('Content')).not.toBeInTheDocument()
+  })
+
+  it('marks the centered dialog as a modal dialog', () => {
+    render(
+      <SearchPanel open mode="file" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+
+    const dialog = screen.getByRole('dialog', { name: 'Search files by name...' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(within(dialog).getByText('↑↓ navigate · Enter open · Esc close')).toBeInTheDocument()
+  })
+
+  it('keeps Tab inside the modal dialog and returns focus to its opener when dismissed', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const props = { mode: 'file' as const, vaultPath: '/vault', entries: MOCK_ENTRIES, onSelectNote: vi.fn(), onClose: vi.fn() }
+    const { rerender } = render(<SearchPanel open {...props} />)
+
+    const dialog = screen.getByRole('dialog')
+    const input = within(dialog).getByPlaceholderText('Search files by name...')
+    // The dialog focuses its field on the next tick, like a native sheet.
+    await waitFor(() => expect(input).toHaveFocus())
+    fireEvent.change(input, { target: { value: 'ai-apis.md' } })
+    expect(within(dialog).getByText('How to Design AI-first APIs')).toBeInTheDocument()
+
+    const focusable = [...dialog.querySelectorAll<HTMLElement>('input, button, [role="option"]')].filter((element) => element.tabIndex >= 0)
+    expect(focusable.length).toBeGreaterThan(1)
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(focusable[focusable.length - 1])
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Tab' })
+    expect(input).toHaveFocus()
+
+    rerender(<SearchPanel open={false} {...props} />)
+    expect(opener).toHaveFocus()
+    opener.remove()
+  })
+
+  it('shows the find-in-vault shortcut only for the content search', () => {
+    const findInVaultShortcut = /Shift\+F|⇧F/
+    const { unmount } = render(
+      <SearchPanel open mode="file" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+    expect(screen.queryByText(findInVaultShortcut)).not.toBeInTheDocument()
+
+    unmount()
+    render(
+      <SearchPanel open layout="sidebar" vaultPath="/vault" entries={MOCK_ENTRIES} onSelectNote={vi.fn()} onClose={vi.fn()} />,
+    )
+    expect(screen.getByText(findInVaultShortcut)).toBeInTheDocument()
   })
 
   it('matches the filename without invoking body search', async () => {

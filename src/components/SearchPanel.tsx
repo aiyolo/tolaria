@@ -14,6 +14,7 @@ import { getTypeIcon } from './NoteItem'
 import { NoteTitleIcon } from './NoteTitleIcon'
 import { WorkspaceInitialsBadge } from './WorkspaceInitialsBadge'
 import { useDateDisplayFormat } from '../hooks/useAppPreferences'
+import { APP_COMMAND_IDS, getAppCommandShortcutDisplay } from '../hooks/appCommandCatalog'
 import { translate, type AppLocale } from '../lib/i18n'
 
 interface SearchPanelProps {
@@ -455,9 +456,59 @@ function useSearchPanelController({ open, vaultPath, entries, onSelectNote, onCl
   }
 }
 
+const DIALOG_FOCUSABLE_SELECTOR = [
+  'input:not([disabled])',
+  'button:not([disabled])',
+  '[role="option"]:not([aria-disabled="true"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+/**
+ * The centered search dialog is modal: Tab cycles inside it, and closing it
+ * without picking a result hands focus back to the control that opened it.
+ */
+function useModalDialogFocus(open: boolean, layout: SearchPanelProps['layout'], panelRef: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    if (!open || layout !== 'dialog') return undefined
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    return () => {
+      // Selecting a result moves focus into the opened note; only a dismissed
+      // dialog leaves focus on <body>, and that is when the opener gets it back.
+      if (!opener || !document.contains(opener)) return
+      const active = document.activeElement
+      if (active === document.body || active === null) opener.focus()
+    }
+  }, [layout, open])
+
+  const handleTab = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab' || layout !== 'dialog') return
+    const panel = panelRef.current
+    if (!panel) return
+    const focusable = [...panel.querySelectorAll<HTMLElement>(DIALOG_FOCUSABLE_SELECTOR)].filter(
+      (element) => element.tabIndex >= 0 && !element.hidden && element.getAttribute('aria-hidden') !== 'true',
+    )
+    if (focusable.length === 0) return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+    const outside = !panel.contains(active)
+    if (event.shiftKey && (active === first || outside)) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (active === last || outside)) {
+      event.preventDefault()
+      first.focus()
+    }
+  }, [layout, panelRef])
+
+  return handleTab
+}
+
 export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, initialQuery, onQueryChange, layout = 'dialog', mode = 'all', locale = 'en' }: SearchPanelProps) {
   const dateDisplayFormat = useDateDisplayFormat()
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const handleDialogTab = useModalDialogFocus(open, layout, panelRef)
   const {
         elapsedMs,
         entryLookup,
@@ -547,7 +598,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               compact
               fileOnly={mode === 'file'}
             />
-            <SearchFooter locale={locale} />
+            <SearchFooter locale={locale} mode={mode} compact />
           </div>
         )
       }
@@ -560,7 +611,14 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
             className="absolute inset-0 z-0 cursor-default border-0 bg-transparent p-0"
             onClick={onClose}
           />
-          <div className="relative z-10 flex max-h-[76vh] w-[720px] max-w-[94vw] flex-col self-start overflow-hidden rounded-xl border border-[var(--border-dialog)] bg-popover shadow-[0_8px_32px_var(--shadow-dialog)]">
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={searchPlaceholder}
+            onKeyDown={handleDialogTab}
+            className="relative z-10 flex max-h-[76vh] w-[720px] max-w-[94vw] flex-col self-start overflow-hidden rounded-xl border border-[var(--border-dialog)] bg-popover shadow-[0_8px_32px_var(--shadow-dialog)]"
+          >
             <SearchInput ref={inputRef} query={query} loading={loading} onChange={setQuery} onClear={() => setQuery('')} locale={locale} placeholder={searchPlaceholder} />
             {mode !== 'file' && (
               <SearchFilterBar
@@ -590,7 +648,7 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
               onHover={handleResultHover}
               fileOnly={mode === 'file'}
             />
-            <SearchFooter locale={locale} />
+            <SearchFooter locale={locale} mode={mode} />
           </div>
         </div>
       )
@@ -725,11 +783,14 @@ export function SearchPanel({ open, vaultPath, entries, onSelectNote, onClose, i
       )
     }
 
-    function SearchFooter({ locale }: { locale: AppLocale }) {
+    function SearchFooter({ locale, mode = 'all', compact = false }: { locale: AppLocale; mode?: SearchPanelProps['mode']; compact?: boolean }) {
+      // Only the content search has a keyboard shortcut of its own; the titlebar
+      // file-name search is reached from its trigger, so it shows no chord.
+      const shortcut = mode === 'file' ? undefined : getAppCommandShortcutDisplay(APP_COMMAND_IDS.editFindInVault)
       return (
-        <div className="flex items-center justify-between border-t border-border/60 px-4 py-2 text-[10px] text-muted-foreground/60">
+        <div className={cn('flex items-center justify-between gap-3 border-t border-border/60 py-2 text-[10px] text-muted-foreground/60', compact ? 'px-3' : 'px-4')}>
           <span>{translate(locale, 'search.keyboardHint')}</span>
-          <span className="font-mono">Ctrl+Shift+F</span>
+          {shortcut && <span className="font-mono">{shortcut}</span>}
         </div>
       )
     }
